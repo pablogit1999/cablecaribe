@@ -1,0 +1,63 @@
+<odoo>
+    <data>
+        <record id="invoice_conciliation_form_inherit_view_move_form" model="ir.ui.view">
+            <field name="name">invoice.conciliation.form</field>
+            <field name="model">account.move</field>
+            <field name="inherit_id" ref="account.view_move_form"/>
+            <field name="arch" type="xml">
+                <xpath expr='//notebook' position="inside">
+                    <page name="invoice_conciliation" string="Cruce de Facturas"
+                          invisible="move_type not in ['out_invoice', 'in_invoice', 'in_receipt', 'out_receipt']">
+                        <div class="row"
+                             invisible="state not in 'posted' or payment_state == 'paid'">
+                            <div class="col-4 oe_grey text-justify">
+                                Usar esta opción si desea cruzar montos de una factura cliente con una factura
+                                proveedor, dicho proceso se realizara si es el mismo contacto
+                                y ambas facturas se encuentren en estado <strong>publicado</strong>.
+                            </div>
+                            <div class="col-2">
+                                <button class="btn-primary ml-4" type="object" string="Ver Cuentas"
+                                        name="open_view_move" invisible="state not in 'posted' or payment_state == 'paid'"/>
+                            </div>
+                            <div class="col-4 oe_grey text-justify">
+                                Usar esta opción si desea cruzar un monto específico de la factura con una cuenta
+                                contable.
+                            </div>
+                            <div class="col-2">
+                                <button class="btn-primary  ml-4" type="object" string="Generar Asiento"
+                                        name="open_view_move_others" invisible="state not in 'posted'"/>
+                            </div>
+                        </div>
+                        <div>
+                            <br/>
+                            <h4>Asientos de cruce</h4>
+                            <br/>
+                            <field name="account_move_ids" nolabel="1" readonly="True" mode="tree">
+                                <tree>
+                                    <field name="name"/>
+                                    <field name="ref"/>
+                                    <field name="date"/>
+                                    <field name="journal_id"/>
+                                    <field name="state" decoration-info="state == 'posted'"
+                                           decoration-muted="state == 'cancel'" widget="badge"/>
+                                    <field name="amount_total_signed"/>
+                                </tree>
+                            </field>
+                        </div>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+        <record id="action_server_invoice_conciliation_other" model="ir.actions.server">
+            <field name="name">Cruce de Facturas (Cuentas Contables)</field>
+            <field name="type">ir.actions.server</field>
+            <field name="state">code</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="code">
+                action = records.open_view_move_others()
+            </field>
+            <field name="binding_model_id" ref="account.model_account_move"/>
+        </record>
+    </data>
+</odoo>

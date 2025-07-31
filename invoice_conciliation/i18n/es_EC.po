@@ -1,0 +1,256 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* invoice_conciliation
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-04-18 20:08+0000\n"
+"PO-Revision-Date: 2024-04-18 15:18-0500\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es_EC\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.4.2\n"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__move_line_id
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__conciliation_line_ids
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_account_wizard_form_view
+msgid "Apuntes Contables"
+msgstr "Apuntes Contables"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__move
+msgid "Asiento Contable"
+msgstr "Asiento Contable"
+
+#. module: invoice_conciliation
+#: model:ir.model,name:invoice_conciliation.model_invoice_conciliation_wizard
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__conciliation_id
+msgid "Asientos de Cruce"
+msgstr "Asientos de Cruce"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_account_bank_statement_line__account_move_ids
+#: model:ir.model.fields,field_description:invoice_conciliation.field_account_move__account_move_ids
+#: model:ir.model.fields,field_description:invoice_conciliation.field_account_payment__account_move_ids
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_conciliation_form_inherit_view_move_form
+msgid "Asientos de cruce"
+msgstr "Asientos de cruce"
+
+#. module: invoice_conciliation
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_account_wizard_form_view
+msgid "Cargar Apuntes"
+msgstr "Cargar Apuntes"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__create_uid
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__create_date
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__create_date
+msgid "Created on"
+msgstr "Creado en"
+
+#. module: invoice_conciliation
+#: model:ir.actions.act_window,name:invoice_conciliation.invoice_conciliation_act_window
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_conciliation_form_inherit_view_move_form
+msgid "Cruce de Facturas"
+msgstr "Cruce de Facturas"
+
+#. module: invoice_conciliation
+#: model:ir.actions.server,name:invoice_conciliation.action_server_invoice_conciliation_other
+msgid "Cruce de Facturas (Cuentas Contables)"
+msgstr "Cruce de Facturas (Cuentas Contables)"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__analytic_account_id
+msgid "Cuenta Analítica"
+msgstr "Cuenta Analítica"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__account_id
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__account_id
+msgid "Cuenta Contable"
+msgstr "Cuenta Contable"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__currency_id
+msgid "Currency"
+msgstr "Moneda"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__description
+msgid "Descripción"
+msgstr "Descripción"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__journal_id
+msgid "Diario"
+msgstr "Diario"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__display_name
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__display_name
+msgid "Display Name"
+msgstr "Mostrar nombre"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__partner_id
+msgid "Empresa"
+msgstr "Empresa"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__counterpart_partner_id
+msgid "Empresa Contraparte"
+msgstr "Empresa Contraparte"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_account_bank_statement_line__conciliation_move_id
+#: model:ir.model.fields,field_description:invoice_conciliation.field_account_move__conciliation_move_id
+#: model:ir.model.fields,field_description:invoice_conciliation.field_account_payment__conciliation_move_id
+msgid "Factura de Cruce"
+msgstr "Factura de Cruce"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__invoice_ids
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_account_wizard_form_view
+msgid "Facturas"
+msgstr "Facturas"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__date
+msgid "Fecha"
+msgstr "Fecha"
+
+#. module: invoice_conciliation
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_conciliation_form_inherit_view_move_form
+msgid "Generar Asiento"
+msgstr "Generar Asiento"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__id
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__id
+msgid "ID"
+msgstr "ID"
+
+#. module: invoice_conciliation
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_account_wizard_form_view
+msgid "Invoice Conciliate"
+msgstr "Conciliar facturas"
+
+#. module: invoice_conciliation
+#: model:ir.model,name:invoice_conciliation.model_account_move
+msgid "Journal Entry"
+msgstr "Asiento contable"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard____last_update
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard____last_update
+msgid "Last Modified on"
+msgstr "Última modificación el"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__write_uid
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__write_date
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: invoice_conciliation
+#: model:ir.model,name:invoice_conciliation.model_invoice_conciliation_line_wizard
+msgid "Lineas de Asiento de Cruce"
+msgstr "Lineas de Asiento de Cruce"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__amount
+msgid "Monto"
+msgstr "Monto"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__amount
+msgid "Monto a cruzar"
+msgstr "Monto a cruzar"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__total_amount
+msgid "Monto total"
+msgstr "Monto total"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__amount_total
+msgid "Monto total a Cruzar"
+msgstr "Monto total a Cruzar"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__name
+msgid "Nombre"
+msgstr "Nombre"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__flag
+msgid "Otras Cuentas"
+msgstr "Otras Cuentas"
+
+#. module: invoice_conciliation
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_account_wizard_form_view
+msgid "Realizar Cruce"
+msgstr "Realizar Cruce"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,help:invoice_conciliation.field_invoice_conciliation_line_wizard__total_amount
+msgid "The residual amount on a journal item expressed in the company currency."
+msgstr "Importe residual de una partida del diario expresado en la moneda de la empresa."
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__type
+msgid "Tipo"
+msgstr "Tipo"
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_wizard__total_invoice
+msgid "Total Invoice"
+msgstr "Factura total"
+
+#. module: invoice_conciliation
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_conciliation_form_inherit_view_move_form
+msgid ""
+"Usar esta opción si desea cruzar montos de una factura cliente con una factura\n"
+"                                    proveedor, dicho proceso se realizara si es el mismo contacto\n"
+"                                    y ambas facturas se encuentren en estado <strong>publicado</strong>."
+msgstr ""
+"Usar esta opción si desea cruzar montos de una factura cliente con una factura\n"
+"                                    proveedor, dicho proceso se realizara si es el mismo contacto\n"
+"                                    y ambas facturas se encuentren en estado <strong>publicado</strong>."
+
+#. module: invoice_conciliation
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_conciliation_form_inherit_view_move_form
+msgid ""
+"Usar esta opción si desea cruzar un monto específico de la factura con una cuenta\n"
+"                                    contable."
+msgstr ""
+"Usar esta opción si desea cruzar un monto específico de la factura con una cuenta\n"
+"                                    contable."
+
+#. module: invoice_conciliation
+#: model:ir.model.fields,field_description:invoice_conciliation.field_invoice_conciliation_line_wizard__validate
+msgid "Validar"
+msgstr "Validar"
+
+#. module: invoice_conciliation
+#: model_terms:ir.ui.view,arch_db:invoice_conciliation.invoice_conciliation_form_inherit_view_move_form
+msgid "Ver Cuentas"
+msgstr "Ver Cuentas"

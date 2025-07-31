@@ -1,0 +1,79 @@
+<odoo>
+    <data>
+        <record model="ir.ui.view" id="view_cr_electronic_invoice_emails_form">
+            <field name="name">cr_electronic_invoice_emails_form</field>
+            <field name="model">cr_electronic_invoice_emails</field>
+            <field name="arch" type="xml">
+                <form string="Correo Electrónico">
+                    <sheet>
+                        <group>
+                            <field name="server_id"/>
+                            <field name="partner_id"/>
+                            <field name="email"/>
+                            <field name="email_body" widget="html"/>
+                            <field name="xml_factura_nombre"/>
+                            <field name="xml_factura"/>
+                            <field name="pdf_factura_nombre"/>
+                            <field name="pdf_factura"/>
+                            <field name="log"/>
+                        </group>
+                        <group>
+                            <field name="currency_id"/>
+
+                            <field name="invoice_id"/>
+                        </group>
+                        <group>
+                           <button string="Crear factura" type="object" name="crear_factura"/>
+                            <button string="Actualizar Factura" type="object" name="update_invoice"
+                                    confirm="Esta acción va a sobrescribir la factura"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record model="ir.ui.view" id="view_cr_electronic_invoice_emails_tree">
+            <field name="name">cr_electronic_invoice_emails_tree</field>
+            <field name="model">cr_electronic_invoice_emails</field>
+            <field name="arch" type="xml">
+                <tree>
+                    <field name="partner_id"/>
+                    <field name="name"/>
+                    <field name="fecha"/>
+                    <field name="estado"/>
+                </tree>
+            </field>
+        </record>
+
+        <record model="ir.actions.act_window" id="action_cr_electronic_invoice_emails">
+            <field name="name">Importación de facturas de proveedores</field>
+            <field name="res_model">cr_electronic_invoice_emails</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+        <record id="action_recalculate_lines" model="ir.actions.server">
+            <field name="name">Calcular lineas</field>
+            <field name="type">ir.actions.server</field>
+            <field name="state">code</field>
+            <field name="model_id" ref="cr_electronic_invoice_emails.model_cr_electronic_invoice_emails"/>
+            <field name="code">
+                for data in records:
+                    data.update_invoice()
+            </field>
+            <field name="binding_model_id" ref="cr_electronic_invoice_emails.model_cr_electronic_invoice_emails"/>
+        </record>
+
+        <menuitem
+                parent="menu_cr_electronic_invoice_emails"
+                id="menu_cr_electronic_invoice_supplier"
+                action="action_cr_electronic_invoice_emails"
+                name="Facturas de proveedores"
+                sequence="8"/>
+
+        <menuitem
+                id="menu_cr_electronic_invoice_emails"
+                name="Proveedores"
+                sequence="10"/>
+
+    </data>
+</odoo>

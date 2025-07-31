@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+account_invoice,account_invoice,invoice_conciliation.model_invoice_conciliation_wizard,,1,1,1,1
+account_invoice_line,account_invoice_line,invoice_conciliation.model_invoice_conciliation_line_wizard,,1,1,1,1
+account_account,account_account,account.model_account_account,,1,1,1,1

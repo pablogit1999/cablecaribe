@@ -1,0 +1,119 @@
+<?xml version="1.0"?>
+<odoo>
+
+    <record id="view_cr_electronic_invoice_servers_tree" model="ir.ui.view">
+        <field name="name">cr_electronic_invoice_serverslist</field>
+        <field name="model">cr_electronic_invoice_servers</field>
+        <field name="arch" type="xml">
+            <tree decoration-info="state == 'draft'" string="Servidores POP/IMAP">
+                <field name="name"/>
+                <field name="server" invisible="1"
+                       readonly="state != False"/>
+                <field name="server_type"/>
+                <field name="is_ssl"/>
+                <field name="date"/>
+                <field name="correos_ids" string="Email Count"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_cr_electronic_invoice_servers_form" model="ir.ui.view">
+        <field name="name">cr_electronic_invoice_servers.form</field>
+        <field name="model">cr_electronic_invoice_servers</field>
+        <field name="arch" type="xml">
+            <form string="Servidor Importacion de Facturas de Proveedores">
+                <header invisible="server_type == 'local'">
+                    <button string="Test &amp; Confirm" type="object" name="button_confirm_login" state="draft"/>
+                    <button string="Descargar correos" type="object" name="fetch_mail" state="done"/>
+                    <button string="Resetear confirmación" type="object" name="set_draft" state="done"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group col="4">
+                        <field name="name"/>
+                        <field name="server_type"/>
+                        <field name="date"/>
+                        <field name="log"/>
+                    </group>
+                    <notebook>
+                        <page string="Credenciales de acceso" name="server_login_details">
+                            <group>
+                                <group invisible="server_type == 'local'"
+                                       string="Información">
+                                    <field name="server" colspan="2"
+                                           required="server_type != 'local'"
+                                           readonly="state not in ['draft']"/>
+
+                                    <field name="port"
+                                           readonly="state not in ['draft']"
+                                           required="server_type != 'local'"
+                                           options="{'format': false}"/>
+
+                                    <field name="is_ssl"/>
+                                </group>
+
+                                <group invisible="server_type == 'local'"
+                                       string="Credenciales">
+                                    <field string="Usuario" name="user"
+                                           required="server_type != 'local'"
+                                           readonly="state not in ['draft']"/>
+                                    <field string="Clave" name="password" password="True"
+                                           required="server_type != 'local'"
+                                           readonly="state not in ['draft']"/>
+                                </group>
+
+                                <group invisible="server_type != 'local'"
+                                       string="Configuration">
+                                    <field name="configuration"/>
+                                    <field name="script" widget="url"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Avanzado" name="advanced_options" groups="base.group_no_one">
+                            <group string="Opciones avanzadas" col="4">
+                                <field name="priority"
+                                       readonly="state not in ['draft']"/>
+                                <field name="attach"/>
+                                <field name="original"/>
+                                <field name="active" widget="boolean_toggle"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_cr_electronic_invoice_servers_search" model="ir.ui.view">
+        <field name="name">cr_electronic_invoice_servers.search</field>
+        <field name="model">cr_electronic_invoice_servers</field>
+        <field name="arch" type="xml">
+            <search string="Buscar servidor de importación">
+                <field name="name" string="Servidor importación"/>
+                <filter string="IMAP" name="imap" domain="[('server_type', '=', 'imap')]" help="Server type IMAP."/>
+                <filter string="POP" name="pop" domain="[('server_type', '=', 'pop')]" help="Server type POP."/>
+                <separator/>
+                <filter string="SSL" name="ssl" domain="[('is_ssl', '=', True)]" help="If SSL required."/>
+                <separator/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_cr_electronic_invoice_servers_tree" model="ir.actions.act_window">
+        <field name="name">Servidores de correo para importación de facturas de proveedores</field>
+        <field name="res_model">cr_electronic_invoice_servers</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_cr_electronic_invoice_servers_tree"/>
+        <field name="search_view_id" ref="view_cr_electronic_invoice_servers_search"/>
+    </record>
+
+    <menuitem
+            parent="menu_cr_electronic_invoice_emails"
+            id="menu_action_cr_electronic_invoice_servers_tree"
+            action="action_cr_electronic_invoice_servers_tree"
+            name="Servidores"
+            sequence="7"/>
+
+</odoo>

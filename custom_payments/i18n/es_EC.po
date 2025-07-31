@@ -1,0 +1,197 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* custom_payments
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 17.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-07-03 15:49+0000\n"
+"PO-Revision-Date: 2024-07-03 10:57-0500\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es_EC\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.4.3\n"
+
+#. module: custom_payments
+#. odoo-python
+#: code:addons/custom_payments/models/account_payment.py:0
+#, python-format
+msgid "A payment must always belongs to a bank or cash journal."
+msgstr "Un pago siempre debe pertenecer a un banco o diario de caja."
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__account_id
+msgid "Account"
+msgstr "Cuenta"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__move_id
+msgid "Account Move"
+msgstr "Movimiento de cuenta"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_account_payment__custom_account_id
+msgid "Account payment"
+msgstr "Pago de cuenta"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__amount
+#: model_terms:ir.ui.view,arch_db:custom_payments.account_payment_form_inherit
+msgid "Amount"
+msgstr "Monto"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__account_analytic_id
+msgid "Analytic Account"
+msgstr "Cuenta Analítica"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: custom_payments
+#: model_terms:ir.ui.view,arch_db:custom_payments.account_payment_form_inherit
+msgid "Custom Payments"
+msgstr "Pagos personalizados"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__name
+msgid "Description"
+msgstr "Descripción"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__display_name
+msgid "Display Name"
+msgstr "Nombre a mostrar"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__id
+msgid "ID"
+msgstr "ID"
+
+#. module: custom_payments
+#. odoo-python
+#: code:addons/custom_payments/models/account_payment.py:0
+#, python-format
+msgid ""
+"Journal Entry %s is not valid. In order to proceed, the journal items must "
+"include one and only one outstanding payments/receipts account."
+msgstr ""
+"La entrada de diario %s no es válida. Para continuar, los artículos del "
+"diario deben incluir una y sólo una cuenta de pagos/recibos pendientes."
+
+#. module: custom_payments
+#. odoo-python
+#: code:addons/custom_payments/models/account_payment.py:0
+#, python-format
+msgid ""
+"Journal Entry %s is not valid. In order to proceed, the journal items must "
+"include one and only one receivable/payable account (with an exception of "
+"internal transfers)."
+msgstr ""
+"La entrada de diario %s no es válida. Para continuar, los artículos del "
+"diario deben incluir una y sólo una cuenta por cobrar/por pagar (con "
+"excepción de las transferencias internas)."
+
+#. module: custom_payments
+#. odoo-python
+#: code:addons/custom_payments/models/account_payment.py:0
+#, python-format
+msgid ""
+"Journal Entry %s is not valid. In order to proceed, the journal items must "
+"share the same currency."
+msgstr ""
+"La entrada de diario %s no es válida. Para continuar, los artículos del "
+"diario deben compartir la misma moneda."
+
+#. module: custom_payments
+#: model:ir.model,name:custom_payments.model_account_move_line
+msgid "Journal Item"
+msgstr "Apunte contable"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_account_move_line__payment_line_id
+msgid "Line of payment"
+msgstr "Línea de pago"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_account_payment__account_payment_line_ids
+msgid "Lines of payment"
+msgstr "Líneas de pagos"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__aml_id
+msgid "Move line to reconcile"
+msgstr "Mover línea para conciliar"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__move_ids
+msgid "Moves created"
+msgstr "Movimientos creados"
+
+#. module: custom_payments
+#: model:ir.model,name:custom_payments.model_account_payment
+msgid "Pagos"
+msgstr "Pagos"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__partner_id
+msgid "Partner"
+msgstr "Socio"
+
+#. module: custom_payments
+#: model:ir.model.fields,field_description:custom_payments.field_payment_line__payment_id
+msgid "Payment"
+msgstr "Pago"
+
+#. module: custom_payments
+#: model:ir.model.fields,help:custom_payments.field_account_payment__custom_account_id
+msgid ""
+"This account will be used instead of the default one as the target account "
+"for the payment"
+msgstr ""
+"Esta cuenta se utilizará en lugar de la predeterminada como cuenta de "
+"destino del pago"
+
+#. module: custom_payments
+#: model:ir.model.fields,help:custom_payments.field_account_payment__account_payment_line_ids
+msgid "Use this field to add lines of payment to the payment"
+msgstr "Utilice este campo para añadir líneas de pago al pago"
+
+#. module: custom_payments
+#. odoo-python
+#: code:addons/custom_payments/models/account_payment.py:0
+#, python-format
+msgid ""
+"You can't create a new payment without an outstanding payments/receipts "
+"account set either on the company or the %s payment method in the %s "
+"journal."
+msgstr ""
+"No se puede crear un nuevo pago sin una cuenta de pagos/recibos pendientes "
+"establecida en la empresa o en el método de pago %s en el diario %s."
+
+#. module: custom_payments
+#: model:ir.model,name:custom_payments.model_payment_line
+msgid "payment.line"
+msgstr "payment.line"

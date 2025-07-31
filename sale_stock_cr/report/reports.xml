@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <record id="sale_stock_cr.report_sales_vs_costs_xlsx" model="ir.actions.report">
+            <field name="name">Ventas vs Costos XLSX</field>
+            <field name="model">wizard.sales.vs.costs</field>
+            <field name="type">ir.actions.report</field>
+            <field name="report_name">sale_stock_cr.report_sales_vs_costs_xlsx</field>
+            <field name="report_type">xlsx</field>
+            <field name="report_file">report_profit_loss</field>
+        </record>
+    </data>
+</odoo>

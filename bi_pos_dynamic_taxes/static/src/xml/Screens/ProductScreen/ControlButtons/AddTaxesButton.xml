@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="bi_pos_dynamic_taxes.AddTaxesButton" owl="1">
+        <t>
+            <button class="control-button" t-on-click="() => this.onClick()">
+                Taxes Included
+            </button>
+        </t>
+   </t>
+</templates>

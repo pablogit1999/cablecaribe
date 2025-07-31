@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--<templates id="pos_dynamic_tax_template" inherit_id="point_of_sale.template" xml:space="preserve">-->
+<templates id="pos_dynamic_tax_template" inherit_id="point_of_sale.template" xml:space="preserve">
+
+    <t t-name="OrderWidget" t-inherit="point_of_sale.OrderWidget" t-inherit-mode="extension" owl="1">
+		<xpath expr="//div[hasclass('order-summary')]" position="replace">
+            <t t-if="env.services.pos.mainScreen.component.name == 'ProductScreen'">
+                <div t-if="props.total or props.tax" class="order-summary w-100 py-2 px-3 bg-100 text-end fw-bolder fs-2 lh-sm">
+                        Total:
+                        <span t-esc="props.total" class="total"/>
+                    <t t-if="env.services.pos.config.modify_taxes_line">
+                        <div class="fs-6 text-muted subentry">
+                            Taxes: <span t-esc="props.tax" class="tax"/>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div t-if="props.tax" class="fs-6 text-muted subentry">
+                            Taxes: <span t-esc="props.tax" class="tax"/>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </xpath>
+    </t>
+</templates>

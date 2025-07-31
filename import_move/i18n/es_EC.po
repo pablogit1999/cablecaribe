@@ -1,0 +1,120 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* import_move
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-04-18 20:05+0000\n"
+"PO-Revision-Date: 2024-04-18 15:07-0500\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es_EC\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.4.2\n"
+
+#. module: import_move
+#. odoo-python
+#: code:addons/contigo_16_community/account/import_move/wizard/import_move.py:0
+#: code:addons/import_move/wizard/import_move.py:0
+#: model_terms:ir.ui.view,arch_db:import_move.wizard_import_move_view_form
+#, python-format
+msgid "Asiento Contable"
+msgstr "Asiento Contable"
+
+#. module: import_move
+#: model:ir.model,name:import_move.model_wizard_import_move
+msgid "Asistente para importar asientos contables"
+msgstr "Asistente para importar asientos contables"
+
+#. module: import_move
+#: model_terms:ir.ui.view,arch_db:import_move.wizard_import_move_view_form
+msgid "Cancel"
+msgstr "Cancelar"
+
+#. module: import_move
+#: model:ir.model.fields,field_description:import_move.field_wizard_import_move__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: import_move
+#: model:ir.model.fields,field_description:import_move.field_wizard_import_move__create_date
+msgid "Created on"
+msgstr "Creado en"
+
+#. module: import_move
+#: model:ir.model.fields,field_description:import_move.field_wizard_import_move__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: import_move
+#: model:ir.model.fields,field_description:import_move.field_wizard_import_move__file_select
+msgid "Excel"
+msgstr "Excel"
+
+#. module: import_move
+#: model:ir.model.fields,field_description:import_move.field_wizard_import_move__id
+msgid "ID"
+msgstr "ID"
+
+#. module: import_move
+#: model_terms:ir.ui.view,arch_db:import_move.wizard_import_move_view_form
+msgid "Importar"
+msgstr "Importar"
+
+#. module: import_move
+#: model:ir.actions.act_window,name:import_move.wizard_import_move_act_window
+#: model:ir.ui.menu,name:import_move.wizard_import_move_menu
+msgid "Importar Asiento Contable"
+msgstr "Importar Asiento Contable"
+
+#. module: import_move
+#. odoo-python
+#: code:addons/contigo_16_community/account/import_move/wizard/import_move.py:0
+#: code:addons/import_move/wizard/import_move.py:0
+#, python-format
+msgid "Ingrese una fecha"
+msgstr "Ingrese una fecha"
+
+#. module: import_move
+#: model:ir.model.fields,field_description:import_move.field_wizard_import_move____last_update
+msgid "Last Modified on"
+msgstr "Última modificación el"
+
+#. module: import_move
+#: model:ir.model.fields,field_description:import_move.field_wizard_import_move__write_uid
+msgid "Last Updated by"
+msgstr "Actualizado última vez por"
+
+#. module: import_move
+#: model:ir.model.fields,field_description:import_move.field_wizard_import_move__write_date
+msgid "Last Updated on"
+msgstr "Ultima actualización en"
+
+#. module: import_move
+#. odoo-python
+#: code:addons/contigo_16_community/account/import_move/wizard/import_move.py:0
+#: code:addons/import_move/wizard/import_move.py:0
+#, python-format
+msgid "No existe el diario"
+msgstr "No existe el diario"
+
+#. module: import_move
+#. odoo-python
+#: code:addons/contigo_16_community/account/import_move/wizard/import_move.py:0
+#: code:addons/import_move/wizard/import_move.py:0
+#, python-format
+msgid "No existe las siguientes cuentas contables: "
+msgstr "No existe las siguientes cuentas contables: "
+
+#. module: import_move
+#. odoo-python
+#: code:addons/contigo_16_community/account/import_move/wizard/import_move.py:0
+#: code:addons/import_move/wizard/import_move.py:0
+#, python-format
+msgid "No hay ningún archivo excel que procesar!"
+msgstr "No hay ningún archivo excel que procesar!"

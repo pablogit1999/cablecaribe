@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="wizard_import_move_view_form" model="ir.ui.view">
+            <field name="name">wizard.import.move.view.form</field>
+            <field name="model">wizard.import.move</field>
+            <field name="arch" type="xml">
+                <form string="Asiento Contable">
+                    <sheet>
+                        <group>
+                            <field name="file_select"/>
+                        </group>
+                    </sheet>
+                    <footer>
+                        <button name="import_file" string="Importar" type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-default" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="wizard_import_move_act_window" model="ir.actions.act_window">
+            <field name="name">Importar Asiento Contable</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">wizard.import.move</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+        <menuitem id="wizard_import_move_menu" name="Importar Asiento Contable"
+                  action="wizard_import_move_act_window"
+                  sequence="20"
+                  parent="account.menu_finance_entries_accounting_miscellaneous"/>
+    </data>
+</odoo>

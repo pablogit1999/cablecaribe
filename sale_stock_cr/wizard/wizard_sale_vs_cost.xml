@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="wizard_sales_vs_costs_form_view" model="ir.ui.view">
+            <field name="name">wizard.sales.vs.costs.form.view</field>
+            <field name="model">wizard.sales.vs.costs</field>
+            <field name="arch" type="xml">
+                <form string="Sales vs Cost">
+                    <group>
+                        <group>
+                            <field name="date_start"/>
+                        </group>
+                        <group>
+                            <field name="date_end"/>
+                        </group>
+                    </group>
+                    <footer>
+                        <button name="action_get_report_xls" string="XLSX" type="object" class="btn-primary"/>
+                        <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="wizard_sales_vs_costs_act_window" model="ir.actions.act_window">
+            <field name="name">Informe Ventas vs Costos</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">wizard.sales.vs.costs</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+        <menuitem name="Informe Ventas vs Costos" id="wizard_sales_vs_costs_menu" parent="sale.menu_sale_report"
+                  action="wizard_sales_vs_costs_act_window" sequence="410" />
+
+    </data>
+</odoo>

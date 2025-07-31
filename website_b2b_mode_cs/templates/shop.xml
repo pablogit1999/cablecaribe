@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="products_bits" inherit_id="website_sale.products" name="Products">
+        <xpath expr="//div[@id='wrap']" position="before">
+            <t t-set="b2b_enabled" t-value="website.sudo()._get_b2b_config(request.env.user).get('b2b_enabled')"/>
+        </xpath>
+    </template>
+    <!-- Hide price from shop -->
+    <template id="website_sale_products_cs" inherit_id="website_sale.products_item" name="Products">
+        <xpath expr="//div[@class='product_price']" position="replace">
+            <t t-if="b2b_enabled">
+                <div class="d-flex align-items-center">
+                    <a href="web/login" class="text-primary" alt="Login" title="Login">Login </a><p class="px-1 m-0">|</p>
+                    <a href="web/signup" class="text-primary" alt="Signup" title="Signup"> Signup </a>
+                    <span class="ps-1"> to see price</span>
+                </div>
+            </t> 
+            <t t-else="">
+                <div class="product_price" itemprop="offers" itemscope="itemscope" itemtype="http://schema.org/Offer">
+                    <t t-if="'base_price' in template_price_vals and (template_price_vals['base_price'] &gt; template_price_vals['price_reduce']) and (template_price_vals['price_reduce'] or not website.prevent_zero_price_sale)">
+                        <del t-attf-class="text-muted me-1 h6 mb-0" style="white-space: nowrap;">
+                            <em class="small" t-esc="template_price_vals['base_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" />
+                        </del>
+                    </t>
+                    <span class="h6 mb-0" t-if="template_price_vals['price_reduce'] or not website.prevent_zero_price_sale" t-esc="template_price_vals['price_reduce']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                    <span class="h6 mb-0" t-else="" t-field="website.prevent_zero_price_sale_text"/>
+                    <span itemprop="price" style="display:none;" t-esc="template_price_vals['price_reduce']" />
+                    <span itemprop="priceCurrency" style="display:none;" t-esc="website.currency_id.name" />
+                </div>
+            </t> 
+            
+        </xpath>
+    </template>
+    <!-- Hide add to cart button in b2b -->
+    <template id="products_add_to_cart_cs" inherit_id="website_sale.products_add_to_cart" name="Add To cart button">
+        <xpath expr="//a[@t-if='product._website_show_quick_add()']" position="replace">
+            <t t-if="not b2b_enabled">
+                <a t-if="product._website_show_quick_add()"
+                    href="#" role="button" class="btn btn-primary a-submit" aria-label="Shopping cart" title="Shopping cart">
+                    <span class="fa fa-shopping-cart"/>
+                </a>
+            </t> 
+        </xpath>
+    </template>
+    <!-- Hide Price from cart product page -->
+    <template id="product_price_cs" inherit_id="website_sale.product_price" name="product price">
+        <xpath expr="//div[@itemprop='offers']" position="replace">
+            <t t-if="website.sudo()._get_b2b_config(request.env.user).get('b2b_enabled')">
+                <div class="d-flex align-items-center py-3">
+                    <a href="web/login" class="text-primary" alt="Login" title="Login"><h6>Login</h6> </a><p class="px-1 m-0">|</p>
+                    <a href="web/signup" class="text-primary" alt="Signup" title="Signup"><h6>Signup</h6></a>
+                    <h6 class="ps-1"> to see price</h6>
+                </div>
+            </t> 
+            <t t-else="">
+                <div itemprop="offers" itemscope="itemscope" itemtype="http://schema.org/Offer" t-attf-class="product_price mt-2 mb-3 {{'d-none' if combination_info['prevent_zero_price_sale'] else 'd-inline-block'}}">
+                    <h3 class="css_editable_mode_hidden">
+                        <span class="oe_price"
+                              style="white-space: nowrap;"
+                              t-out="combination_info['price']"
+                              t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                        <span itemprop="price" style="display:none;" t-out="combination_info['price']"/>
+                        <span itemprop="priceCurrency" style="display:none;" t-esc="website.currency_id.name"/>
+                        <span t-attf-class="text-danger oe_default_price ms-1 h5 {{'' if combination_info['has_discounted_price'] and not combination_info['compare_list_price'] else 'd-none'}}"
+                              style="text-decoration: line-through; white-space: nowrap;"
+                              t-esc="combination_info['list_price']"
+                              t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"
+                            itemprop="listPrice"
+                        />
+                        <t t-if="is_view_active('website_sale.tax_indication')" t-call="website_sale.tax_indication"/>
+                        <del t-if="combination_info['compare_list_price'] and (combination_info['compare_list_price'] &gt; combination_info['price'])">
+                            <bdi dir="inherit">
+                            <span t-esc="combination_info['compare_list_price']"
+                                  groups="website_sale.group_product_price_comparison"
+                                  t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                            </bdi>
+                        </del>
+                    </h3>
+                    <h3 class="css_non_editable_mode_hidden decimal_precision" t-att-data-precision="str(website.currency_id.decimal_places)">
+                        <span t-field="product.list_price"
+                              t-options="{'widget': 'monetary', 'display_currency': product.currency_id}"/>
+                        <t t-if="is_view_active('website_sale.tax_indication')" t-call="website_sale.tax_indication"/>
+                        <del t-if="combination_info['compare_list_price'] and (combination_info['compare_list_price'] &gt; combination_info['price'])">
+                            <bdi dir="inherit">
+                            <span t-field="product.compare_list_price"
+                                  groups="website_sale.group_product_price_comparison"
+                                  t-options="{'widget': 'monetary', 'display_currency': product.currency_id}"/>
+                            </bdi>
+                        </del>
+                    </h3>
+                </div>
+                <div id="product_unavailable" t-attf-class="{{'d-flex' if combination_info['prevent_zero_price_sale'] else 'd-none'}}">
+                    <h3 class="fst-italic" t-field="website.prevent_zero_price_sale_text"/>
+                </div>
+            </t>
+        </xpath>
+        <xpath expr="//div[@id='product_unavailable']" position="replace"> 
+        </xpath>
+    </template>
+    <template id="product" inherit_id="website_sale.product" name="Product">
+        <xpath expr="//div[@id='add_to_cart_wrap']" position="before">
+            <t t-set="b2b_enabled" t-value="website.sudo()._get_b2b_config(request.env.user).get('b2b_enabled')" /> 
+        </xpath>
+        <xpath expr="//a[@id='add_to_cart']" position="replace"> 
+            <a t-if="not b2b_enabled" data-animation-selector=".o_wsale_product_images" role="button" id="add_to_cart" t-attf-class="btn btn-primary js_check_product a-submit flex-grow-1" href="#">
+                <i class="fa fa-shopping-cart me-2"/>
+                Add to cart
+            </a> 
+        </xpath>
+        
+    </template>
+    <template id="product_buy_now" inherit_id="website_sale.product_buy_now" name="product buy now">
+        <xpath expr="//a[contains(@t-attf-class, 'o_we_buy_now')]" position="replace">
+            <t t-set="b2b_enabled" t-value="website.sudo()._get_b2b_config(request.env.user).get('b2b_enabled')" />
+            <a t-if="not b2b_enabled" role="button" t-attf-class="btn btn-outline-primary o_we_buy_now ms-1 #{'btn-lg' if ctaSizeBig else ''}" href="/login">
+                <i class="fa fa-bolt me-2"/>
+                Buy now
+            </a>
+        </xpath>
+    </template>
+    <!-- Hide Price from wishlist -->
+    <template id="product_wishlist" inherit_id="website_sale_wishlist.product_wishlist" name="template_name">
+        <xpath expr="//section" position="before">
+            <t t-set="b2b_enabled" t-value="website.sudo()._get_b2b_config(request.env.user).get('b2b_enabled')" />
+        </xpath>
+        <xpath expr="//td[@class='align-middle o_wish_price']" position="replace"> 
+            <t t-if="b2b_enabled">
+                <td class="d-flex align-items-center justify-content-center">
+                    <div class="d-flex align-items-center">
+                        <a href="web/login" class="text-primary" alt="Login" title="Login">Login </a><p class="px-1 m-0">|</p>
+                        <a href="web/signup" class="text-primary" alt="Signup" title="Signup"> Signup </a> 
+                    </div>
+                    <span class="ps-1"> to see price</span>
+                </td>
+            </t> 
+            <t t-else="">
+                <td class="align-middle" t-if="combination_info['prevent_zero_price_sale']">
+                    <span t-field="website.prevent_zero_price_sale_text"/>
+                </td>
+                <td class="align-middle o_wish_price" t-else="">
+                    <t t-out="combination_info['price']"
+                       t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                    <small t-if="combination_info['base_unit_price']" class="cart_product_base_unit_price d-block text-muted" groups="website_sale.group_show_uom_price">
+                        <t t-call='website_sale.base_unit_price'><t t-set='product' t-value='wish.product_id' /></t>
+                    </small>
+                </td>
+            </t>
+        </xpath> 
+        <xpath expr="//span[@t-field='website.prevent_zero_price_sale_text']" position="replace">
+        </xpath>
+        <xpath expr="//td[hasclass('td-wish-btn')]" position="attributes">
+            <attribute name="t-if">not b2b_enabled</attribute>
+        </xpath>
+    </template>
+    <!-- Hide Price from cpmarison -->
+    <template id="product_product" inherit_id="website_sale_comparison.product_product" name="Product Product">
+        <xpath expr="//h6" position="replace">
+            <t t-set="b2b_enable" t-value="website.sudo()._get_b2b_config(request.env.user).get('b2b_enabled')"/>
+            <t t-if="b2b_enable">
+                <a t-att-href="product.website_url"><t t-esc="combination_info['display_name']" /></a><br/>
+                <div class="d-flex align-items-center">
+                    <a href="web/login" class="text-primary" alt="Login" title="Login">Login </a><p class="px-1 m-0">|</p>
+                    <a href="web/signup" class="text-primary" alt="Signup" title="Signup"> Signup </a>
+                    <span class="ps-1"> to see price</span>
+                </div>
+            </t> 
+            <t t-else="">
+                <h6>
+                    <a t-att-href="product.website_url"><t t-esc="combination_info['display_name']" /></a><br/>
+                    <div t-attf-class="{{'d-none' if combination_info['prevent_zero_price_sale'] else ''}}">
+                        <del t-if="combination_info['compare_list_price'] and (combination_info['compare_list_price'] &gt; combination_info['price'])"
+                             t-attf-class="text-danger mr8"
+                             style="white-space: nowrap;"
+                             t-esc="combination_info['compare_list_price']"
+                             t-options="{'widget': 'monetary', 'display_currency': website.currency_id}" />
+                        <del t-else=""
+                             t-attf-class="text-danger mr8 {{'' if combination_info['has_discounted_price'] else 'd-none'}}"
+                             style="white-space: nowrap;"
+                             t-esc="combination_info['list_price']"
+                             t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                        <span t-out="combination_info['price']"
+                              t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                    </div>
+                    <div t-attf-class="{{'' if combination_info['prevent_zero_price_sale'] else 'd-none'}}" t-field="website.prevent_zero_price_sale_text"/>
+                </h6>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- alternatives -->
+    <template id="price_dynamic_filter_template_product_product_cs" name="Product">
+        <t t-set="b2b_enabled" t-value="website.sudo()._get_b2b_config(request.env.user).get('b2b_enabled')" />
+        <t t-if="b2b_enabled">
+            <div class="d-flex align-items-center">
+                <a href="web/login" class="text-primary" alt="Login" title="Login">Login </a><p class="px-1 m-0">|</p>
+                <a href="web/signup" class="text-primary" alt="Signup" title="Signup"> Signup </a>
+                <span class="ps-1"> to see price</span>
+            </div>
+        </t> 
+        <t t-else="">
+            <t t-set="record_price" t-value="record._get_contextual_price_tax_selection()"/>
+            <t t-if="not website.prevent_zero_price_sale or record_price">
+                <span t-esc="record_price" class="fw-bold"
+                    t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                <del t-if="data.get('has_discounted_price')" class="text-danger ms-1 h6" style="white-space: nowrap;"
+                    t-esc="data['list_price']"
+                    t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+            </t>
+            <t t-else="">
+                <span t-field="website.prevent_zero_price_sale_text"/>
+            </t>
+        </t>
+    </template>
+    <template id="dynamic_filter_template_product_product_add_to_cart_cs" inherit_id="website_sale.dynamic_filter_template_product_product_add_to_cart" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+    <template id="dynamic_filter_template_product_product_view_detail_cs" inherit_id="website_sale.dynamic_filter_template_product_product_view_detail" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+    <template id="dynamic_filter_template_product_product_mini_price_cs" inherit_id="website_sale.dynamic_filter_template_product_product_mini_price" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>  
+    <template id="dynamic_filter_template_product_product_centered_cs" inherit_id="website_sale.dynamic_filter_template_product_product_centered" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+    <template id="dynamic_filter_template_product_product_borderless_1_cs" inherit_id="website_sale.dynamic_filter_template_product_product_borderless_1" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+    <template id="dynamic_filter_template_product_product_borderless_2_cs" inherit_id="website_sale.dynamic_filter_template_product_product_borderless_2" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+    <template id="dynamic_filter_template_product_product_banner_cs" inherit_id="website_sale.dynamic_filter_template_product_product_banner" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+    <template id="dynamic_filter_template_product_product_horizontal_card_cs" inherit_id="website_sale.dynamic_filter_template_product_product_horizontal_card" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+    <template id="dynamic_filter_template_product_product_horizontal_card_2_cs" inherit_id="website_sale.dynamic_filter_template_product_product_horizontal_card_2" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+    <template id="dynamic_filter_template_product_product_card_group_cs" inherit_id="website_sale.dynamic_filter_template_product_product_card_group" name="template_name">
+        <xpath expr="//t[@t-call='website_sale.price_dynamic_filter_template_product_product']" position="replace">
+            <t t-call="website_b2b_mode_cs.price_dynamic_filter_template_product_product_cs"/>
+        </xpath>
+    </template>
+</odoo>

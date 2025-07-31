@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_stock_inventory_manager,stock.inventory,model_wizard_sales_vs_costs,sales_team.group_sale_salesman,1,1,1,1
+access_stock_inventory_account,stock.inventory,model_wizard_sales_vs_costs,account.group_account_manager,1,1,1,1
