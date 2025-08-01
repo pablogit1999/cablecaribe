@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
     <data>
 
@@ -17,24 +17,20 @@
                             <field name="amount_untaxed"/>
                             <field name="tax_ids" widget="many2many_tags" options="{'no_create': True}"/>
                             <field name="amount_total"/>
-                            <field name="analytic_distribution" widget="analytic_distribution"
-                                groups="analytic.group_analytic_accounting"
-                                optional="show"
-                                options="{'product_field': 'product_id', 'force_applicability': 'optional'}"
-                            />
+                            <field name="analytic_distribution" widget="analytic_distribution" groups="analytic.group_analytic_accounting" optional="show" options="{'product_field': 'product_id', 'force_applicability': 'optional'}"/>
                             <field name="description"/>
                          </group>
                          <group>
                             <field name="journal_id"/>
-                            <field name="journal_document_type_id" string="Document Type" attrs="{'invisible': [('use_documents', '=', False)], 'required': [('use_documents', '=', True)]}"/>
-                            <field name="document_number" attrs="{'invisible': ['|', ('use_documents', '=', False), ('l10n_latam_manual_document_number', '=', False)], 'required': [('l10n_latam_manual_document_number', '=', True), ('use_documents', '=', True)]}"/>
+                            <field name="journal_document_type_id" string="Document Type" invisible="not use_documents" required="use_documents"/>
+                            <field name="document_number" invisible="not use_documents or not l10n_latam_manual_document_number" required="l10n_latam_manual_document_number and use_documents"/>
                             <field name="company_id" invisible="1"/>
                             <field name="invoice_date"/>
                             <field name="date" groups="base.group_no_one"/>
                          </group>
                     </group>
                     <footer>
-                        <button string='Confirm' name="confirm" type="object" class="btn-primary"/>
+                        <button string="Confirm" name="confirm" type="object" class="btn-primary"/>
                         <button string="Cancel" class="btn-default" special="cancel"/>
                     </footer>
                </form>

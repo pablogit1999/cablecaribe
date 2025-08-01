@@ -1,7 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- © 2016 ADHOC SA
-     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
-
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
 
 <!-- hide default payments menus -->
@@ -80,14 +77,14 @@
                 <field name="company_currency_id" invisible="1"/>
                 <field name="other_currency" invisible="1"/>
                 <field name="force_amount_company_currency" invisible="1"/>
-                <label for="amount_company_currency" string="(on company currency)" attrs="{'invisible': [('other_currency', '=', False)]}"/>
-                <div name="amount_company_currency" class="o_row" attrs="{'invisible': [('other_currency', '=', False)]}">
-                    x <field name="exchange_rate"/> = <field name="amount_company_currency" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                <label for="amount_company_currency" string="(on company currency)" invisible="not other_currency"/>
+                <div name="amount_company_currency" class="o_row" invisible="not other_currency">
+                    x <field name="exchange_rate"/> = <field name="amount_company_currency" readonly="state != 'draft'"/>
                 </div>
             </div>
 
             <button name="button_open_invoices" position="before">
-                <button name="button_open_payment_group" attrs="{'invisible': [('payment_group_id', '=', False)]}" type="object" class="oe_stat_button" icon="fa-circle">
+                <button name="button_open_payment_group" invisible="not payment_group_id" type="object" class="oe_stat_button" icon="fa-circle">
                     Payment Group
                 </button>
             </button>
@@ -192,11 +189,11 @@
                                 <div class="row">
                                     <div class="col-6">
                                         <span><field name="payment_type" widget="radio"/></span>
-                                        <span><field name="amount" /></span>
+                                        <span><field name="amount"/></span>
                                     </div>
                                     <div class="col-6">
                                         <span class="float-end">
-                                           <field name="date" />
+                                           <field name="date"/>
                                            <field name="ref" string="Memo"/>
                                         </span>
                                     </div>

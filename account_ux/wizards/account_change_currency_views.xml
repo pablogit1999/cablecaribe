@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
     <record id="view_account_change_currency" model="ir.ui.view">
         <field name="name">Change Currency</field>
@@ -10,7 +10,7 @@
                     <field name="currency_from_id"/>
                     <field name="currency_to_id" domain="[('id', '!=', currency_from_id)]"/>
                     <field name="change_type" widget="radio"/>
-                    <field name="currency_rate" groups="!account_ux.group_restrict_change_currency_exchange" attrs="{'invisible':[('change_type', '=', 'currency')]}"/>
+                    <field name="currency_rate" groups="!account_ux.group_restrict_change_currency_exchange" invisible="change_type == 'currency'"/>
                     <field name="currency_rate" groups="account_ux.group_restrict_change_currency_exchange" readonly="1"/>
                 </group>
                 <footer>

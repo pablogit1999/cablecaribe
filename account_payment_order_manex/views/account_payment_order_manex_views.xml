@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2025 Manexware S.A.
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+
+<odoo>
+    <data>
+
+        <record id="view_account_payment_order_manex_inherit_account_payment_line_tree" model="ir.ui.view">
+            <field name="name">account.payment.order.manex.inherit.account.payment.line.tree</field>
+            <field name="model">account.payment.line</field>
+            <field name="inherit_id" ref="account_payment_order.account_payment_line_tree"/>
+            <field name="arch" type="xml">
+                <xpath expr="//tree/field[@name='payment_type']" position="after">
+                    <field name="company_currency_id" string="Moneda de la empresa"/>
+                </xpath>
+            </field>
+        </record>
+
+
+        <record model="ir.ui.view" id="account_payment_order_manex_tree_view">
+            <field name="name">account.payment.order.manex.tree</field>
+            <field name="model">account.payment.order</field>
+            <field name="inherit_id" ref="account_payment_order.account_payment_order_tree"/>
+            <field name="arch" type="xml">
+                <xpath expr="//tree" position="attributes">
+                    <attribute name="decoration-danger">state == 'generated'</attribute>
+                    <attribute name="decoration-info">state == 'draft'</attribute>
+                    <attribute name="decoration-warning">state == 'open'</attribute>
+                    <attribute name="decoration-success">state == 'uploaded'</attribute>
+                    <attribute name="decoration-muted">state == 'cancel'</attribute>
+                </xpath>
+            </field>
+        </record>
+
+    </data>
+</odoo>
