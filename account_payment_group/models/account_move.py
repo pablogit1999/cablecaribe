@@ -20,7 +20,7 @@ class AccountMove(models.Model):
         ' will be automatically paid with this journal. As manual payment'
         'method is used, only journals with manual method are shown.',
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        # states={'draft': [('readonly', False)]},
         # use copy false for two reasons:
         # 1. when making refund it's safer to make pay now empty (specially if automatic refund validation is enable)
         # 2. on duplicating an invoice it's safer also
@@ -193,11 +193,11 @@ class AccountMove(models.Model):
             where_string, param = super(AccountMove, self)._get_last_sequence_domain(relaxed)
         return where_string, param
 
-    @api.model
-    def _search(self, args, offset=0, limit=None, order=None, count=False, access_rights_uid=None):
-        if self._context.get('without_payment_group'):
-            args += [('payment_group_id', '=', False)]
-        return super()._search(args, offset=offset, limit=limit, order=order, count=count, access_rights_uid=access_rights_uid)
+    # @api.model
+    # def _search(self, args, offset=0, limit=None, order=None, count=False, access_rights_uid=None):
+    #     if self._context.get('without_payment_group'):
+    #         args += [('payment_group_id', '=', False)]
+    #     return super()._search(args, offset=offset, limit=limit, order=order, count=count, access_rights_uid=access_rights_uid)
 
     def _auto_init(self):
         super()._auto_init()
