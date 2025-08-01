@@ -19,7 +19,7 @@
 ##############################################################################
 {
     'name': 'Account UX',
-    'version': "17.0.1.0.0",
+    'version': "17.0.2.10.0",
     'category': 'Accounting',
     'sequence': 14,
     'summary': '',
@@ -45,6 +45,10 @@
         'views/account_partial_reconcile_views.xml',
         'views/account_account_views.xml',
         'views/account_move_views.xml',
+        'views/account_payment_views.xml',
+        'views/res_config_settings_views.xml',
+        'views/report_payment_receipt_templates.xml',
+        'reports/account_invoice_report_view.xml',
     ],
     'demo': [
     ],
@@ -54,4 +58,5 @@
     # instale
     'auto_install': True,
     'application': False,
+    'post_load': 'monkey_patches',
 }
