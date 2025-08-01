@@ -19,10 +19,10 @@ class AccountCashboxSession(models.Model):
     _description = 'Cashbox session'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    cashbox_id = fields.Many2one('account.cashbox', required=True,states={'draft': [('readonly', False)]}, readonly=True)
-    name = fields.Char(required=True, compute='_compute_name', store=True, readonly=False, states={'draft': [('readonly', False)]})
+    cashbox_id = fields.Many2one('account.cashbox', required=True, readonly=True)
+    name = fields.Char(required=True, compute='_compute_name', store=True, readonly=False)
     restrict_users = fields.Boolean(related="cashbox_id.restrict_users")
-    user_ids = fields.Many2many('res.users',  readonly=True,states={'draft': [('readonly', False)]},
+    user_ids = fields.Many2many('res.users',  readonly=True,
                                 tracking=True, compute='_compute_user_ids', store=True)
     opening_date = fields.Datetime(readonly=True, copy=False)
     closing_date = fields.Datetime(readonly=True, copy=False)
