@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="payment_provider_form_onvopaycard" model="ir.ui.view">
+        <field name="name">payment.provider.form.onvopaycard</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_form"/>
+        <field name="arch" type="xml">
+            <group name="provider_credentials" position='inside'>
+                <group invisible="code != 'onvopaycard'">
+                    <field name="onvopaycard_secret_key"/>
+                    <field name="onvopaycard_public_key"/>
+                    <field name="save_token"/>
+                    <field name="onvopaycard_enviar_mensaje_reintento"/>
+                    <field name="pay_retry_mail_template_id"
+                           invisible="onvopaycard_enviar_mensaje_reintento == False"/>
+                    <field name="onvopaycard_enviar_mensaje_fallido"/>
+                    <field name="pay_fail_mail_template_id"
+                           invisible="onvopaycard_enviar_mensaje_fallido == False"/>
+                    <field name="auto_pay_retries"/>
+                    <field name="auto_pay_retry_hours"/>
+                </group>             
+            </group>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_project_form_inherit_isp" model="ir.ui.view">
+        <field name="name">project.project.form.inherit.isp</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="is_fsm_isp"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_task_form_isp" model="ir.ui.view">
+        <field name="name">project.task.form.isp</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="sale_order_id" readonly="1"/>
+            </xpath>
+            <xpath expr="//notebook/page[@name='description_page']" position="after">
+                <page name="installation_tasks_page" string="Instalación ONUs">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_create_device_delivery"
+                                title="Mover dispositivo a la ubicación del cliente"
+                                type="object" string="Mover"/>
+                        <button name="action_activate_device" type="object" title="Activar dispositivo"
+                                string="Autorizar"/>
+                        <button name="%(action_fsm_add_material)d"
+                        class="btn-primary"
+                        string="Mover material a la ubicación del cliente"
+                        type="action"
+                        help="Add the material you deliver to the customer, marking whether or not it is billable."
+                />
+                    </div>
+                    <group>
+                        <group string="Equipos instalados">
+                            <field name="subscription_device_id"/>
+                            <field name="equipment_delivery_picking_id"/>
+                        </group>
+                        <group string="Confirmación de la instalación">
+                            <field name="subscription_service_address"/>
+                            <field name="task_checklist_ok"/>
+                        </group>
+                    </group>
+
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="project_task_view_tree_equipment" model="ir.ui.view">
+        <field name="name">project.task.view.tree.equipment</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="industry_fsm.project_task_view_list_fsm"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="equipment_ids" widget="many2many_tags"
+                       string="Equipment" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="onvopaycard_s2s_form">
+        <div name="o_authorize_form"
+             class="o_authorize_form">
+            <input type="hidden" name="data_set" data-create-route="/payment/onvopaycard/s2s/create_json_3ds"/>
+            <input type="hidden" name="acquirer_id" t-att-value="id"/>
+            <input type="hidden" name="metodopago" id="metodopago" t-attf-value="card"/>
+            <input t-if="return_url" type="hidden" name="return_url" t-att-value="return_url"/>
+            <input t-if="partner_id" type="hidden" name="partner_id" t-att-value="partner_id"/>
+
+            <div class="o_onvopaycard_form">
+                <div class="form-group col-lg-12">
+                    <label class="col-form-label">Tarjeta</label>
+                    <input type="tel" name="cc_number" id="cc_number" class="form-control"
+                           placeholder="Número de tarjeta" data-is-required="true"/>
+                    <div class="card_placeholder"></div>
+                    <div class="visa"></div>
+                    <input type="hidden" name="cc_brand" id="cc_brand" value=""/>
+                </div>
+                <div class="row col-lg-12">
+                    <div class="col-sm-5 form-group">
+                        <label>Titular</label>
+                        <div t-att-class="'form-group' if bootstrap_formatting else 'form-group'">
+                            <input type="text" name="cc_holder_name" id="cc_holder_name" class="form-control"
+                                   placeholder="Nombre" data-is-required="true"/>
+                        </div>
+                    </div>
+                    <div class="col-sm-4 form-group">
+                        <label>Expiración</label>
+                        <div t-att-class="'form-group' if bootstrap_formatting else 'form-group'">
+                            <input type="text" name="cc_expiry" id="cc_expiry" class="form-control" maxlength="7"
+                                   placeholder="Fecha Expiración (Mes / Año)" data-is-required="true"/>
+                        </div>
+                    </div>
+                    <div class="col-sm-3 form-group">
+                        <label>CVC</label>
+                        <input type="text" name="cc_cvc" id="cc_cvc" class="form-control" maxlength="4"
+                               placeholder="Código seguridad" data-is-required="true"/>
+                    </div>
+<!--                    <div t-att-class="'form-group col-lg-12' if bootstrap_formatting else 'form-group'">-->
+<!--                        <p><br/>&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--                            <h4>-->
+<!--                                <input style="font-size:18px" checked="checked" type="checkbox" name="autopay"-->
+<!--                                       id="autopay" data-is-required="false"/>-->
+<!--                                Activar cargo automático-->
+<!--                            </h4>-->
+<!--                            <p>-->
+<!--                                Por este medio autorizo debitar todos los meses, de forma automática y por tiempo-->
+<!--                                indefinido, el monto correspondiente a mi facturación mensual, así como cualquier otro-->
+<!--                                cargo que sea incluido por concepto de excedentes o servicios adicionales, a la tarjeta-->
+<!--                                de crédito/débito utilizada.-->
+<!--                                <br/>&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--                            </p>-->
+<!--                        </p>-->
+<!--                    </div>-->
+                </div>
+            </div>
+        </div>
+    </template>
+</odoo>

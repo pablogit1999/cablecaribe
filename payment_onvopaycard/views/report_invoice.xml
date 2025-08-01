@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@name='comment']" position="before">
+            <div id="electronic_data" class="row mt-4 mb-4">
+                <a t-attf-href="{{o.company_id.website}}/my/invoices/{{o.id}}?access_token={{o.access_token}}" target="_blank"><img t-attf-src="data:image/*;base64,{{o.company_id.pay_icon}}" style="width:150px;height:150px;"/></a>
+            </div>
+        </xpath>
+    </template>
+</odoo>

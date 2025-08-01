@@ -1,0 +1,23 @@
+{
+    'name': 'Manexware Odoo API GTI',
+    'version': '17.0.1.0.0',
+    'license': 'LGPL-3',
+    'category': 'Extra Tools',
+
+    'author': 'Manexware S.A.',
+    'website': 'https://manexware.com/',
+
+    'images': [
+        'static/description/cover.png',
+        'static/description/icon.png',
+    ],
+
+    'depends': ['mail', 'product', 'cr_electronic_invoice', 'contract', 'account', 'smartolt_connector'],
+
+    'data': [
+        'security/security.xml',
+        'security/ir.model.access.csv',
+    ],
+
+    'installable': True,
+}

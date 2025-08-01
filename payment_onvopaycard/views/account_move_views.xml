@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account_move_form_onvopaycard" model="ir.ui.view">
+        <field name="name">account.move.form.onvopaycard</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[3]" position="after">
+                <page name="onvopaycard_invoice_data" string="Cargo automático"
+                      invisible="auto_pay_retry_hours == False">
+                    <group id="onvopaycard_tab_group" col="2">
+                        <group name="onvopaycar_info_group" colspan="2">
+                            <group string="Información" name="onvopaycard_info_group1" colspan="2">
+                                <field name="auto_pay_retry_hours" string="Intervalo en horas entre cada intento de cargo" readonly="1"/>
+                                <field name="auto_pay_attempts" string="Intentos de cargo automático realizados" readonly="1"/>
+                                <field name="auto_pay_failed" string="Ultimo intento de cargo" readonly="1"/>
+                                <!--button name="cargo_automatico" type="object" attrs="{'invisible': [('amount_residual', '=', 0)]}" string="Ejecutar cargo automático"/-->
+                            </group>
+                        </group>
+                    </group>
+                </page>
+            </xpath>            
+        </field>
+    </record>
+</odoo>

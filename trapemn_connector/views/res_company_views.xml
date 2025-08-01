@@ -1,0 +1,21 @@
+<odoo>
+
+ <record id="res_company_view_form" model="ir.ui.view">
+        <field name="name">res.company.view.form</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='branches']" position="after">
+                <page string="TRAPEMN" name="trapemn">
+                    <group>
+                            <field name="t_active" widget="boolean_toggle"/>
+                            <field name="t_url"/>
+                            <field name="t_api_token"/>
+                            <field name="t_description"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

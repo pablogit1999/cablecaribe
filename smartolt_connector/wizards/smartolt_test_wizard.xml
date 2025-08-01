@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="smartolt_test_wizard_form" model="ir.ui.view">
+            <field name="name">smartolt_test_wizard_form</field>
+            <field name="model">smartolt.test.wizard</field>
+            <field name="arch" type="xml">
+                <form string="_form">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="url" readonly="1"/>
+                                <field name="external_id"/>
+                                <field name="olt_id"/>
+                            </group>
+                            <group>
+                                <field name="token" readonly="1"/>
+                                <field name="serial"/>
+                                <field name="zone_id"/>
+                                <field name="authorize"/>
+                            </group>
+                        </group>
+                        <group>
+                            <field name="message" widget="json"/>
+                            <field name="payload_authorize" invisible="authorize == False"/>
+                        </group>
+                        <footer>
+                            <button name="action_get_data" type="object" string="Credenciales"/>
+                            <button name="action_get_olts" type="object" string="OLTs"/>
+                            <button name="action_get_types" type="object" string="ONUs types"/>
+                            <button name="action_get_zones" type="object" string="Zones"/>
+                            <button name="action_get_odbs" type="object" string="ODBs"/>
+                            <button name="action_get_profiles" type="object" string="Speed profiles"/>
+                            <button name="action_get_vlans" type="object" string="VLANs"/>
+                            <button name="action_get_billing" type="object" string="Billing Details"/>
+                            <button name="action_get_unconfigured_onus" type="object" string="Unconfigured ONUs"/>
+                            <button name="action_get_unconfigured_onus_olt" type="object" string="Unconfigured ONUs by OLT"/>
+                            <button name="action_get_all_onu_status" type="object" string="All ONU Status"/>
+                            <button name="action_get_onu_status" type="object" string="ONU Status"/>
+                            <button name="action_get_onu_details" type="object" string="ONU Detalle"/>
+                            <button name="action_get_onu_details_sn" type="object" string="ONU Detalle SN"/>
+                             <button name="action_authorize_onu" type="object" string="ONU Authorize"/>
+                            <button name="action_enable_onu" type="object" string="ONU Enable"/>
+                            <button name="action_disable_onu" type="object" string="ONU Disable"/>
+                            <button name="action_enable_catv" type="object" string="CATV Enable"/>
+                            <button name="action_disable_catv" type="object" string="CATV Disable"/>
+                            <button name="action_all_onus_gps" type="object" string="ONUs GPS"/>
+                            <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                        </footer>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record model="ir.actions.act_window" id="action_smartolt_test_wizard">
+            <field name="name">Pruebas SmartOLT"</field>
+            <field name="res_model">smartolt.test.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+sale_subscription_isp.access_cc_isp_plan,access_cc_isp_plan,sale_subscription_isp.model_cc_isp_plan,base.group_user,1,1,1,1
+sale_subscription_isp.access_cc_isp_quintil,access_cc_isp_quintil,sale_subscription_isp.model_cc_isp_quintil,base.group_user,1,1,1,1
