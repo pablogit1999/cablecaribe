@@ -15,7 +15,7 @@
     },
     "depends": [
         "account_ux",
-        # "l10n_latam_account_sequence",
+        "l10n_latam_invoice_document",
     ],
     "data": [
         'security/security.xml',
@@ -30,12 +30,12 @@
         'views/account_journal_dashboard_view.xml',
         'views/report_payment_group.xml',
         'data/decimal_precision_data.xml',
-        'data/l10n_latam.document.type.csv',
-        'data/mail_template_data.xml',
+        # 'data/l10n_latam.document.type.csv',
+        #'data/mail_template_data.xml',
         'data/account_payment_data.xml',
         'data/ir_actions_server_data.xml',
     ],
     "demo": [
     ],
-    'post_init_hook': 'post_init_hook',
+    # 'post_init_hook': 'post_init_hook',
 }

@@ -20,7 +20,7 @@ class AccountPaymentGroup(models.Model):
         'account.payment.receiptbook',
         'ReceiptBook',
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        # states={'draft': [('readonly', False)]},
         auto_join=True,
         check_company=True,
         compute='_compute_receiptbook',
@@ -36,7 +36,9 @@ class AccountPaymentGroup(models.Model):
     )
     document_number = fields.Char(
         compute='_compute_document_number', inverse='_inverse_document_number',
-        string='Document Number', readonly=True, states={'draft': [('readonly', False)]})
+        string='Document Number', readonly=True,
+        #states={'draft': [('readonly', False)]}
+    )
     company_id = fields.Many2one(
         'res.company',
         string='Company',
@@ -45,7 +47,7 @@ class AccountPaymentGroup(models.Model):
         change_default=True,
         default=lambda self: self.env.company,
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        #states={'draft': [('readonly', False)]},
     )
     payment_methods = fields.Char(
         string='Payment Methods',
@@ -62,7 +64,7 @@ class AccountPaymentGroup(models.Model):
         string='Partner',
         required=True,
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        #states={'draft': [('readonly', False)]},
         tracking=True,
         change_default=True,
         index=True,
@@ -79,13 +81,13 @@ class AccountPaymentGroup(models.Model):
         required=True,
         copy=False,
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        #states={'draft': [('readonly', False)]},
         index=True,
     )
     communication = fields.Char(
         string='Memo',
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        #states={'draft': [('readonly', False)]},
     )
     notes = fields.Text(
         string='Notes'
@@ -106,7 +108,7 @@ class AccountPaymentGroup(models.Model):
     unreconciled_amount = fields.Monetary(
         string='Adjustment / Advance',
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        #states={'draft': [('readonly', False)]},
     )
     # reconciled_amount = fields.Monetary(compute='_compute_amounts')
     to_pay_amount = fields.Monetary(
@@ -115,7 +117,7 @@ class AccountPaymentGroup(models.Model):
         string='To Pay Amount',
         # string='Total To Pay Amount',
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        #states={'draft': [('readonly', False)]},
         tracking=True,
     )
     payments_amount = fields.Monetary(
@@ -149,7 +151,7 @@ class AccountPaymentGroup(models.Model):
         help='This lines are the ones the user has selected to be paid.',
         copy=False,
         readonly=True,
-        states={'draft': [('readonly', False)]},
+        #states={'draft': [('readonly', False)]},
         check_company=True
     )
     matched_move_line_ids = fields.Many2many(
@@ -174,9 +176,9 @@ class AccountPaymentGroup(models.Model):
         string='Payment Lines',
         copy=False,
         readonly=True,
-        states={
-            'draft': [('readonly', False)],
-            'confirmed': [('readonly', False)]},
+        #states={
+        #    'draft': [('readonly', False)],
+        #    'confirmed': [('readonly', False)]},
         auto_join=True,
     )
     move_line_ids = fields.Many2many(
