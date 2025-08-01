@@ -6,15 +6,16 @@
         <field name="inherit_id" ref="account.view_account_payment_register_form"/>
         <field name="arch" type="xml">
             <field name="journal_id" position="before">
+                <!-- campo auxiliar invisible -->
                 <field name="requiere_account_cashbox_session" invisible="1"/>
-                <!-- filtramos por usuario para que a los admin solo les aparezcan en donde estan involucrados. Total siendo admin se pueden agregar en la que quieran -->
+
+                <!-- nuevo campo con lógica dinámica -->
                 <field
                     name="cashbox_session_id"
                     domain="[('state', '=', 'opened'), ('company_id', '=', company_id), '|', ('user_ids', '=', uid), ('user_ids', '=', False)]"
-                    attrs="{'required': [('requiere_account_cashbox_session', '=', True)]}"
+                    required="cashbox_session_required"
                 />
             </field>
-
         </field>
     </record>
 </odoo>
