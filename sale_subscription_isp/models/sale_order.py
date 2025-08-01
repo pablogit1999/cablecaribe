@@ -24,7 +24,7 @@ class SaleOrder(models.Model):
     plan_type = fields.Selection(
         string='Plan_type',
         selection=[('simple', 'Simple'),
-                   ('duo', 'DUO'), ],
+                   ('duo', 'DUO'),('tv', 'TV'), ],
         default='duo',
         required=False, )
 
