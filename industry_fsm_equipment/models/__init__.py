@@ -5,4 +5,4 @@ from . import task
 from . import project_project
 from . import project_task
 from . import sale_order
-from . import account_payment
+from . import account_move
