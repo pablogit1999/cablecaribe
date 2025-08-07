@@ -1,10 +1,10 @@
-.. |company| replace:: ADHOC SA
+.. |company| replace:: Manexware S.A.
 
-.. |company_logo| image:: https://raw.githubusercontent.com/ingadhoc/maintainer-tools/master/resources/adhoc-logo.png
-   :alt: ADHOC SA
-   :target: https://www.adhoc.com.ar
+.. |company_logo| image:: https://www.manexware.com/web/image/website/1/logo/Manexware?unique=53a99f7
+   :alt: Manexware S.A.
+   :target: https://www.manexware.com
 
-.. |icon| image:: https://raw.githubusercontent.com/ingadhoc/maintainer-tools/master/resources/adhoc-icon.png
+.. |icon| image:: https://www.manexware.com/web/image/website/1/logo/Manexware?unique=53a99f7
 
 .. image:: https://img.shields.io/badge/license-AGPL--3-blue.png
    :target: https://www.gnu.org/licenses/agpl
@@ -45,9 +45,6 @@ Bug Tracker
 ===========
 
 Bugs are tracked on `GitHub Issues
-<https://github.com/ingadhoc/account_payment/issues>`_. In case of trouble, please
-check there if your issue has already been reported. If you spotted it first,
-help us smashing it by providing a detailed and welcomed feedback.
 
 Credits
 =======
@@ -55,7 +52,7 @@ Credits
 Images
 ------
 
-* |company| |icon|
+* |company|
 
 Contributors
 ------------
@@ -67,4 +64,4 @@ Maintainer
 
 This module is maintained by the |company|.
 
-To contribute to this module, please visit https://www.adhoc.com.ar.
+To contribute to this module, please visit https://www.manexware.com.

@@ -1,21 +1,15 @@
-# © 2022 juanpgarza - Juan Pablo Garza <juanp@juanpgarza.com>
-# © 2023 ADHOC SA
-# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
+# Copyright 2025 Manexware S.A.
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+
 {
     "name": "Cashbox management",
     "summary": "Introduces concept cashbox and accounting journal sessions",
     "version": "17.0.1.0.0",
     "category": "Accounting",
-    "website": "www.adhoc.com.ar",
-    "author": "juanpgarza, ADHOC SA",
+    "website": "www.manexware.com",
+    "author": "Manuel Vega",
     "license": "AGPL-3",
-    "depends": [
-        "account_payment_group",
-        # la dependencia con payment group es solo para forzar utilizar el método parcheado
-        # _compute_available_journal_ids. En v17 depreciaríamos payment group y ya no seria necesario
-        # ademas, al depender de payment group, por ahora no implementamos los wizard de payment register
-        # ya que los mismos no se usan con payment group
-        ],
+    "depends": ["account_payment_group",],
     "demo": [
         'demo/cashbox_demo.xml',
     ],
@@ -26,9 +20,9 @@
         'views/account_cashbox.xml',
         'views/res_users_views.xml',
         'views/account_payment.xml',
-        'views/menuitem.xml',
+        'views/cashbox_menu.xml',
         'wizards/account_cashbox_payment_import.xml',
-        'wizards/account_payment_register.xml',
+        'wizards/cashbox_wizards_views.xml',
         ],
     "installable": True,
     "application": False,

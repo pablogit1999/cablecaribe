@@ -1,0 +1,42 @@
+<odoo>
+    <report
+        id="report_cashbox_arqueo_pdf"
+        string="Arqueo de Caja"
+        model="account.cashbox.session"
+        report_type="qweb-pdf"
+        name="account_cashbox.report_cashbox_arqueo"
+        file="cashbox.report_cashbox_arqueo"
+    />
+    <template id="report_cashbox_arqueo">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <h2>Arqueo de Caja: <t t-esc="session.name"/></h2>
+                <p><strong>Cajero:</strong> <t t-esc="session.user_id.name"/></p>
+                <p><strong>Fecha Apertura:</strong> <t t-esc="session.open_date"/></p>
+                <p><strong>Fecha Cierre:</strong> <t t-esc="session.close_date"/></p>
+                <p><strong>Saldo Inicial:</strong> <t t-esc="session.start_balance"/></p>
+                <p><strong>Saldo Contado:</strong> <t t-esc="session.end_balance"/></p>
+                <p><strong>Diferencia:</strong> <t t-esc="session.difference"/></p>
+                <h3>Detalle de Pagos</h3>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Método de Pago</th>
+                            <th>Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="session.payment_ids" t-as="p">
+                            <tr>
+                                <td><t t-esc="p.payment_method_line_id.name"/></td>
+                                <td><t t-esc="p.amount"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+                <p>___________________ <br/>Firma Cajero</p>
+                <p>___________________ <br/>Firma Contador</p>
+            </t>
+        </t>
+    </template>
+</odoo>
