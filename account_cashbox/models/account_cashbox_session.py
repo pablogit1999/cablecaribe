@@ -1,16 +1,8 @@
-##############################################################################
-# For copyright and license notices, see __manifest__.py file in module root
-# directory
-##############################################################################
-from odoo import models, fields, api, _, Command
-from odoo.exceptions import UserError, ValidationError
+# Copyright 2025 Manexware S.A.
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-POP_SESSION_STATE = [
-    ('draft', 'Draft'),
-    ('opened', 'Opened'),
-    ('closing_control', 'Close control'),
-    ('closed', 'Published'),
-]
+from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 
 class AccountCashboxSession(models.Model):
@@ -19,147 +11,162 @@ class AccountCashboxSession(models.Model):
     _description = 'Cashbox session'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    cashbox_id = fields.Many2one('account.cashbox', required=True, readonly=True)
-    name = fields.Char(required=True, compute='_compute_name', store=True, readonly=False)
+    name = fields.Char(
+        required=True,
+        compute='_compute_name',
+        store=True,
+        readonly=False,
+        states={'draft': [('readonly', False)]}
+    )
+    cashbox_id = fields.Many2one(
+        comodel_name='account.cashbox',
+        required=True,
+        states={'draft': [('readonly', False)]},
+        readonly=True
+    )
     restrict_users = fields.Boolean(related="cashbox_id.restrict_users")
-    user_ids = fields.Many2many('res.users',  readonly=True,
-                                tracking=True, compute='_compute_user_ids', store=True)
+    user_id = fields.Many2one(
+        comodel_name='res.users',
+        readonly=True,
+        states={'draft': [('readonly', False)]},
+        tracking=True,
+        default=lambda self: self.env.user,
+        store=True)
     opening_date = fields.Datetime(readonly=True, copy=False)
     closing_date = fields.Datetime(readonly=True, copy=False)
     state = fields.Selection(
-        POP_SESSION_STATE, required=True, readonly=False, tracking=True,
-        index=True, copy=False, default='draft')
-    line_ids = fields.One2many(
-        'account.cashbox.session.line', 'cashbox_session_id', compute='_compute_line_ids', store=True, readonly=False)
-    payment_ids = fields.One2many('account.payment', 'cashbox_session_id')
-    require_cash_control = fields.Boolean('require_cash_control', compute='_compute_require_cash_control')
-    allow_dates_edition = fields.Boolean(related='cashbox_id.allow_dates_edition')
-    allow_concurrent_sessions = fields.Boolean(related='cashbox_id.allow_concurrent_sessions')
+        selection=[
+            ('draft', 'Draft'),
+            ('opened', 'Opened'),
+            ('closing_control', 'Close control'),
+            ('closed', 'Published'),
+        ],
+        required=True,
+        readonly=False,
+        tracking=True,
+        index=True,
+        copy=False,
+        default='draft')
+    payment_ids = fields.One2many(
+        comodel_name='account.payment',
+        string='Pagos',
+        inverse_name='cashbox_session_id')
+    start_balance = fields.Monetary('Saldo Inicial')
+    end_balance = fields.Monetary('Saldo Final Contado')
+    difference = fields.Monetary(
+        string='Diferencia',
+        compute='_compute_difference')
+    currency_id = fields.Many2one(
+        comodel_name='res.currency',
+        related='cashbox_id.company_id.currency_id',
+        store=True)
+    move_id = fields.Many2one(
+        comodel_name='account.move',
+        string='Asiento Contable')
     company_id = fields.Many2one(related='cashbox_id.company_id', store=True)
 
-    _sql_constraints = [('uniq_name_cashbox', 'unique(name, cashbox_id)', "El nombre de esta sesión de caja debe ser único!")]
-
-    @api.depends('cashbox_id')
-    def _compute_user_ids(self):
-        for rec in self:
-            rec.user_ids = [(4, self.env.uid)] if rec.cashbox_id.restrict_users else False
-
-    @api.depends('cashbox_id')
-    def _compute_name(self):
-        for rec in self:
-            rec.name = False if rec.cashbox_id.allow_concurrent_sessions else '/'
-
-    @api.depends('cashbox_id')
-    def _compute_line_ids(self):
-        for rec in self:
-            balance_start = {}
-            if not rec.allow_concurrent_sessions:
-                # TODO se podria hacer un read group aunque balance_end por ahora no es stored
-                for journal in rec.cashbox_id.cash_control_journal_ids:
-                    leaf = [('cashbox_session_id.cashbox_id', '=', rec.cashbox_id.id),
-                        ('journal_id', '=', journal.id), ('cashbox_session_id.state', '=', 'closed')]
-                    last_session = rec.env['account.cashbox.session'].sudo().search([('cashbox_id', '=', rec.cashbox_id.id), ('state', '=', 'closed')], order="closing_date desc", limit=1)
-                    if last_session:
-                        leaf.append(('cashbox_session_id', '=', last_session.id))
-                    balance_start[journal.id] = rec.env['account.cashbox.session.line'].sudo().search(leaf, limit=1).balance_end_real
-            rec.line_ids = [Command.clear()] + [
-                Command.create({
-                    'journal_id': journal.id,
-                    'balance_start': balance_start.get(journal.id),
-                }) for journal in rec.cashbox_id.journal_ids]
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            account_cashbox = self.env['account.cashbox'].browse(vals['cashbox_id'])
-            if not account_cashbox.allow_concurrent_sessions:
-                vals['name'] = account_cashbox.sequence_id.next_by_id()
-        return super().create(vals_list)
-
-    def action_import_payments(self):
-        view_id = self.env.ref('account_cashbox.cashbox_payment_import_view_form').id
-        view = {
-            "name": _("Import payment"),
-            "view_mode": "form",
-            "view_id": view_id,
-            "view_type": "form",
-            "res_model": "account.cashbox.payment.import",
-            "res_id": False,
-            "type": "ir.actions.act_window",
-            "target": "new",
-            "context": {"default_cashbox_id": self.cashbox_id.id, 'default_cashbox_session_id': self.id},
-        }
-        return view
-
-    @api.depends('cashbox_id.cash_control_journal_ids')
-    def _compute_require_cash_control(self):
-        for rec in self:
-            rec.require_cash_control = bool(len(rec.cashbox_id.cash_control_journal_ids))
-
-    def action_account_cashbox_session_reopen(self):
-        self.state = 'draft'
-
-    def action_account_cashbox_session_open(self):
+    @api.depends('start_balance', 'end_balance')
+    def _compute_difference(self):
         for session in self:
-            values = {}
-            if not session.opening_date:
-                values['opening_date'] = fields.Datetime.now()
-            values['state'] = 'opened'
-            session.write(values)
+            total_payments = sum(session.payment_ids.mapped('amount'))
+            expected = session.start_balance + total_payments
+            session.difference = (session.end_balance or 0) - expected
 
-    def action_closing_control(self):
-        for session in self:
-            values = {}
-            if not session.closing_date:
-                values['closing_date'] = fields.Datetime.now()
-            values['state'] = 'closing_control'
-            session.write(values)
+    def action_open_session(self):
+        """Abrir sesión, validando exclusividad de usuario y caja"""
+        self.ensure_one()
 
-    def action_account_cashbox_session_close(self):
-        self.write({'state': 'closed'})
+        # Validar si el usuario ya tiene otra sesión abierta
+        user_open_session = self.env['cashbox.session'].search([
+            ('user_id', '=', self.env.uid),
+            ('state', '=', 'open'),
+            ('id', '!=', self.id)
+        ], limit=1)
+        if user_open_session:
+            raise UserError("No puedes abrir esta sesión. Ya tienes una sesión abierta en la caja %s."
+                            % user_open_session.cashbox_id.name)
 
-    @api.constrains('state')
-    def _check_session_balance(self):
-        for rec in self.filtered(lambda x: x.state == 'closed'):
-            for line in rec.line_ids.filtered(lambda c: c.journal_id.id in rec.cashbox_id.cash_control_journal_ids.ids):
-                # if amounts are the same do not check
-                if rec.company_id.currency_id.compare_amounts(line.balance_end, line.balance_end_real) == 0:
-                    continue
-                max_diff_in_currency = line.cashbox_session_id.cashbox_id.max_diff
-                if line.journal_id.currency_id:
-                    max_diff_in_currency = line.journal_id.currency_id._convert(
-                        line.cashbox_session_id.cashbox_id.max_diff, line.cashbox_session_id.cashbox_id.company_id.currency_id)
+        # Validar si esta caja ya está abierta por otro usuario
+        box_open_session = self.env['cashbox.session'].search([
+            ('cashbox_id', '=', self.cashbox_id.id),
+            ('state', '=', 'open'),
+            ('id', '!=', self.id)
+        ], limit=1)
+        if box_open_session:
+            raise UserError("Esta caja ya tiene una sesión abierta por %s." % box_open_session.user_id.name)
 
-                diff = abs(line.balance_end - line.balance_end_real)
-                if diff > max_diff_in_currency:
-                    raise ValidationError(_(
-                        'En el diario "%s" el Balance Final Real (%s) excede la máxima diferencia permitida (%s).' % (
-                            line.journal_id.name,
-                            line.balance_end_real,
-                            max_diff_in_currency,
-                        )))
+        self.write({
+            'state': 'open',
+            'open_date': fields.Datetime.now()
+        })
 
-    def action_session_payments(self):
-        view = self.env.ref('account.view_account_payment_tree')
+    def action_open_latest_session(self):
+        """Ir a la última sesión abierta del usuario"""
+        session = self.env['cashbox.session'].search([
+            ('user_id', '=', self.env.uid),
+            ('state', '=', 'open')
+        ], limit=1)
+
+        if not session:
+            raise UserError("No tienes ninguna sesión abierta.")
         return {
-            'name': self.name,
-            'view_type': 'tree',
-            'view_mode': 'tree',
-            'res_model': 'account.payment',
-            'domain': [('cashbox_session_id', '=', self.id)],
-            'view_id': view.id,
             'type': 'ir.actions.act_window',
-            'context': {'search_default_state_posted':True},
+            'name': 'Sesión de Caja',
+            'res_model': 'cashbox.session',
+            'view_mode': 'form',
+            'res_id': session.id,
         }
 
-    @api.ondelete(at_uninstall=False)
-    def _unlink_check_state(self):
-        if any(x.state != 'draft' for x in self):
-            raise UserError(_('You can only delete sessions in "OPEN CONTROL" status.'))
+    def action_close_session(self):
+        if self.state != 'open':
+            raise UserError("Solo se pueden cerrar sesiones abiertas.")
+        return {
+            'name': 'Cerrar Sesión de Caja',
+            'type': 'ir.actions.act_window',
+            'res_model': 'cashbox.close.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_session_id': self.id}
+        }
 
-    @api.constrains('state', 'cashbox_id')
-    def _check_active_cashbox(self):
-        for rec in self.filtered(lambda x: x.state != 'closed' and not x.cashbox_id.allow_concurrent_sessions ):
-            other_opened_sessions = self.search([('state', '!=', 'closed'), ('id', '!=', rec.id), ('cashbox_id', '=', rec.cashbox_id.id)])
-            if other_opened_sessions:
-                raise UserError(_('You can only have one open Session for %s' % rec.cashbox_id.display_name))
+    def action_post_session(self):
+        if self.state != 'closed':
+            raise UserError("Solo se pueden contabilizar sesiones cerradas.")
+
+        if not self.cashbox_id.bank_journal_id:
+            raise UserError("Debe configurar el diario de banco en la caja chica.")
+
+        caja_journal = self.cashbox_id.journal_id
+        banco_journal = self.cashbox_id.bank_journal_id
+
+        grouped_payments = {}
+        for p in self.payment_ids:
+            method = p.payment_method_line_id.name or 'Otro'
+            grouped_payments.setdefault(method, 0)
+            grouped_payments[method] += p.amount
+
+        move_lines = []
+
+        # Movimiento desde Caja Chica (Crédito) hacia Banco (Débito)
+        for method, amount in grouped_payments.items():
+            move_lines.append((0, 0, {
+                'account_id': caja_journal.default_account_id.id,
+                'name': f'Caja Chica {method}',
+                'credit': amount,
+            }))
+            move_lines.append((0, 0, {
+                'account_id': banco_journal.default_account_id.id,
+                'name': f'Depósito Banco {method}',
+                'debit': amount,
+            }))
+
+        move = self.env['account.move'].create({
+            'journal_id': banco_journal.id,
+            'date': fields.Date.today(),
+            'ref': f'Arqueo Caja {self.name}',
+            'line_ids': move_lines,
+        })
+        move.action_post()
+
+        self.move_id = move
+        self.state = 'posted'
