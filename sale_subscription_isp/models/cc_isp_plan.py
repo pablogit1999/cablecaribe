@@ -9,10 +9,13 @@ class CableCaribePlan(models.Model):
     _inherit = ['mail.thread']
     _description = "Cable Caribe Plan"
 
-    smartolt_id = fields.Integer(string='ID')
     name = fields.Char(string='Nombre')
-    speed = fields.Char(string='Velocidad')
-    direction = fields.Char(string='Dirección')
+    smartolt_id_up = fields.Integer(string='ID up')
+    smartolt_id_down = fields.Integer(string='ID down')
+    speed_up = fields.Char(string='Velocidad Up')
+    direction_up = fields.Char(string='Dirección Up')
+    speed_down = fields.Char(string='Velocidad Down')
+    direction_down = fields.Char(string='Dirección Down')
     type = fields.Char(string='Tipo')
     amount = fields.Float(
         string='Monto',
@@ -35,9 +38,38 @@ class CableCaribePlan(models.Model):
         json_data = conn.get_speed_profiles()
         data = json_data['data']['response']
         for plan in data:
-            plan_id = self.env['cc.isp.plan'].search([('smartolt_id', '=', plan['id'])])
-            plan['smartolt_id'] = plan['id']
-            if plan_id:
-                plan_id.write(plan)
+            plan_id = self.env['cc.isp.plan'].search([('name', '=',f"Plan {plan['name']}")], limit=1)
+            vals = {
+                'name': f"Plan {plan['name']}",
+                'type': plan['type'],
+            }
+            if plan['direction'] == 'download':
+                vals.update({
+                    'direction_down': plan['direction'],
+                    'speed_down': plan['speed'],
+                })
             else:
-                self.env['cc.isp.plan'].create(plan)
+                vals.update({
+                    'direction_up': plan['direction'],
+                    'speed_up': plan['speed'],
+                })
+            if plan_id:
+                plan_id.write(vals)
+            else:
+                self.env['cc.isp.plan'].create(vals)
+        self._create_product()
+
+    def _create_product(self):
+        """Busca o crea el producto recurrente"""
+        product_model = self.env['product.product']
+        for plan in self.env['cc.isp.plan'].search([]):
+            product = product_model.search([('name', '=', plan.name)], limit=1)
+            if not product:
+                product_model.create({
+                    'name': f'{plan.name}',
+                    'type': 'service',
+                    'recurring_invoice': True,
+                    'lst_price': 1.0,  # precio de venta
+                    'standard_price': 1.0,  # costo
+                    'cabys_code': '86200',
+                })

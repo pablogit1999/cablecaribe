@@ -9,12 +9,8 @@
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='partner_id']" position="after">
-                <field name="plan_flag" readonly="state!='draft'"/>
-                <field name="plan_type" invisible="not plan_flag" required="not plan_flag" readonly="state!='draft'"/>
-                <field name="plan_isp_id" invisible="not plan_flag" required="not plan_flag" readonly="state!='draft'"/>
-                <field name="quintil_flag" invisible="not plan_flag" required="not plan_flag" readonly="state!='draft'"/>
-                <field name="quintil_id" invisible="not quintil_flag" required="not quintil_flag" readonly="state!='draft'"/>
-                <button name="action_create_order_line" string="Calcular" type="object"/>
+                <field name="quintil_flag" readonly="1"/>
+                <field name="quintil_id" invisible="not quintil_flag" readonly="1"/>
             </xpath>
         </field>
     </record>

@@ -12,19 +12,28 @@
                     <group>
                         <group>
                             <field name="name"/>
-                            <field name="smartolt_id"/>
-                            <field name="speed"/>
-                            <field name="direction"/>
-                            <field name="type"/>
+                            <field name="smartolt_id_up"/>
+                            <field name="speed_up"/>
+                            <field name="direction_up"/>
                         </group>
                         <group>
-                            <field name="amount_duo"/>
-                            <field name="amount"/>
-                            <field name="tv_percent"/>
-                            <field name="sop_percent"/>
-                            <field name="internet_percent"/>
+                            <field name="type"/>
+                            <field name="smartolt_id_down"/>
+                            <field name="speed_down"/>
+                            <field name="direction_down"/>
                         </group>
                     </group>
+                   <group>
+                        <group>
+                         <field name="amount"/>
+                        <field name="tv_percent"/>
+                        <field name="sop_percent"/>
+                    </group>
+                        <group>
+                        <field name="amount_duo"/>
+                        <field name="internet_percent"/>
+                    </group>
+                   </group>
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids" groups="base.group_user"/>
@@ -37,16 +46,16 @@
     <record model="ir.ui.view" id="cc_isp_plan_tree_view">
         <field name="model">cc.isp.plan</field>
         <field name="arch" type="xml">
-            <tree default_order="smartolt_id">
+            <tree default_order="name">
                 <header>
                     <button type="object" name="action_get_profiles" string="Obtener planes" class="btn-primary ms-1"
                             display="always"/>
                 </header>
-                <field name="smartolt_id"/>
                 <field name="name"/>
-                <field name="speed"/>
-                <field name="amount_duo"/>
+                <field name="speed_up"/>
+                <field name="speed_down"/>
                 <field name="amount"/>
+                <field name="amount_duo"/>
             </tree>
         </field>
     </record>
