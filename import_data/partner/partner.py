@@ -159,8 +159,8 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
     procesados += 1
     try:
         # Obtener datos con los nombres exactos de las columnas (ignorando las que no se necesitan)
-        razon_social = str(row[3]).strip()  # Nombre Completos
-        nombre_comercial = str(row[3]).strip()  # Nombre Comercial
+        razon_social = str(row[2]).strip()  # Nombre Completos
+        nombre_comercial = str(row[2]).strip()  # Nombre Comercial
         direccion = str(row[14]).strip()  # Direccion
         correo = str(row[15]).strip()  # Email
 
