@@ -1,6 +1,6 @@
 import openpyxl
 import os
-import Pandas as pd
+import pandas as pd
 
 # Inicializar el modelo PARTNER
 PARTNER = env['res.partner']
