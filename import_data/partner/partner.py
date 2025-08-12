@@ -1,5 +1,6 @@
 import openpyxl
 import os
+import Pandas as pd
 
 # Inicializar el modelo PARTNER
 PARTNER = env['res.partner']
@@ -259,10 +260,10 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
 if commit_counter > 0:
     env.cr.commit()
 
-# Ejecutar el método action_get_economic_activities para todos los contactos creados o actualizados
+# Ejecutar el metodo action_get_economic_activities para todos los contactos creados o actualizados
 contactos_ids = [contacto.id for contacto in contactos_creados]  # Obtener los IDs de los contactos creados o actualizados
 
-# Ejecutar el método en masa para los contactos
+# Ejecutar el metodo en masa para los contactos
 try:
     contactos = PARTNER.browse(contactos_ids)
     contactos.action_get_economic_activities()
