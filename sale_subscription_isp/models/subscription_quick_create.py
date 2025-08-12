@@ -52,6 +52,8 @@ class SubscriptionQuickCreate(models.TransientModel):
         comodel_name='cc.isp.quintil',
         string='Quintil',
         required=False)
+    courtesy = fields.Boolean(string='Como cortesía')
+
 
     def action_create_subscription(self):
         self.ensure_one()
@@ -84,6 +86,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'payment_term_id': self.payment_term_id.id,
             'next_invoice_date': self.start_date + relativedelta(months=1),
             'start_date': self.start_date,
+            'courtesy': self.courtesy,
         })
         subscription.order_line = [(5, 0, 0)]
         plan_isp_id = self.env['cc.isp.plan'].search([('name', '=', self.product_id.name)])
@@ -115,6 +118,18 @@ class SubscriptionQuickCreate(models.TransientModel):
         new_line = self.env['sale.order.line'].sudo().create(data)
         subscription.order_line += new_line
         subscription.order_line[0].price_unit = price_unit
+        product_install_id = self.env['product.product'].search([('default_code', '=', 'install')])
+        data = {
+            'product_id': product_install_id.id,
+            'name': product_install_id.name,
+            'order_id': subscription.id,
+            'product_uom_qty': 1,
+            'product_uom': product_install_id.uom_id.id,
+            'price_unit': product_install_id.list_price,
+            'display_type': None
+        }
+        new_install_line = self.env['sale.order.line'].sudo().create(data)
+        subscription.order_line += new_install_line
         # 4. Confirmar el pedido (si aún no lo está)
         if subscription.state != 'sale':
             subscription.action_confirm()
@@ -126,12 +141,12 @@ class SubscriptionQuickCreate(models.TransientModel):
         invoice_wizard.create_invoices()
 
         # 6. Obtener la factura generada
-        invoice = subscription.invoice_ids.filtered(lambda inv: inv.state == 'draft')
-        if not invoice:
-            raise UserError("No se generó factura para este pedido.")
+        # invoice = subscription.invoice_ids.filtered(lambda inv: inv.state == 'draft')
+        # if not invoice:
+        #     raise UserError("No se generó factura para este pedido.")
 
-        # 7. Validar factura
-        invoice.action_post()
+        # 7. Validar factura contra hacienda
+        # invoice.action_post()
 
         # 8. Registrar pago
         # payment_register = self.env['account.payment.register'].with_context(

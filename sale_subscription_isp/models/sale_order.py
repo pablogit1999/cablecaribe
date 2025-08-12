@@ -15,6 +15,7 @@ class SaleOrder(models.Model):
         string='Quintil',
         required=False)
     activated = fields.Boolean(string="Servicio Activado", default=False)
+    courtesy = fields.Boolean(string='Como cortesía')
 
     def action_activate_service(self):
         for sub in self:
