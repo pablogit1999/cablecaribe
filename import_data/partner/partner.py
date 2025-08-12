@@ -192,7 +192,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
             # Buscar la ciudad, solo si se encontró la provincia
             if provincia:
                 ciudad = env['res.country.county'].search(
-                    [('code', '=', ciudad_codigo), ('state_id', '=', provincia.id)], limit=1)
+                    [('code', '=', '0' + ciudad_codigo), ('state_id', '=', provincia.id)], limit=1)
                 if not ciudad:
                     print(f"❌ Ciudad no encontrada para el código: {ciudad_codigo}")
                     ciudad = None
