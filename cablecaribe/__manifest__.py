@@ -10,7 +10,7 @@
     "license": "OPL-1",
     "category": "Other",
     "version": "17.0.1.0.1",
-    "depends": ["cr_electronic_invoice"],
+    "depends": ["cr_electronic_invoice", "hr"],
     "data": [
         "views/res_partner.xml",
     ],

@@ -6,7 +6,7 @@
         <field name="inherit_id" ref="base.view_res_partner_filter"/>
         <field name="arch" type="xml">
             <xpath expr="//filter[@name='type_company']" position="after">
-                <filter string="Empleado" name="employee_ids" domain="[('employee_ids', '!=', False)]"/>
+                <filter string="Empleado" name="employee_ids" domain="[('employee_ids', '!=', False)]" groups="hr.group_hr_user"/>
             </xpath>
         </field>
     </record>
