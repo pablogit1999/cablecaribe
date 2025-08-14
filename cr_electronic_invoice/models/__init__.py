@@ -1,4 +1,4 @@
-# from . import account_tax_template
+from . import account_tax_template
 from . import account_journal
 from . import account_move_line
 from . import account_move
@@ -13,6 +13,7 @@ from . import product_category
 from . import reference_code
 from . import reference_document
 from . import res_company
+from . import res_partner_cabys_line
 from . import res_partner
 from . import res_config_settings
 from . import resolution
@@ -23,3 +24,4 @@ from . import account_tax
 from . import economic_activity
 from . import qr_generator
 from . import invoice_qr_fields
+from . import discount_code

@@ -13,11 +13,10 @@ class PortalAccount(CustomerPortal):
     # ------------------------------------------------------------
 
     def _invoice_get_page_view_values(self, invoice, access_token, **kwargs):
-        values = super()._invoice_get_page_view_values(invoice, access_token, **kwargs)
-        values.update({
+        values = {
             'page_name': 'invoice',
             'invoice': invoice
-        })
+        }
         if invoice.number_electronic:
             domain = [('res_model', '=', 'account.move'),
                       ('res_id', '=', invoice.id),

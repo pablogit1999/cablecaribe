@@ -25,12 +25,6 @@
         <field name="country_id" ref="base.cr"/>
     </record>
 
-    <record id="tax_group_dev_IVA" model="account.tax.group">
-        <field name="name">Devolución IVA</field>
-        <field name="sequence">0</field>
-        <field name="country_id" ref="base.cr"/>
-    </record>
-
     <record id="tax_group_IVA8" model="account.tax.group">
         <field name="name">IVA 8%</field>
         <field name="sequence">0</field>
@@ -93,18 +87,6 @@
 
     <record id="tax_group_Exento" model="account.tax.group">
         <field name="name">Exento</field>
-        <field name="sequence">0</field>
-        <field name="country_id" ref="base.cr"/>
-    </record>
-
-    <record id="tax_group_911" model="account.tax.group">
-        <field name="name">911</field>
-        <field name="sequence">0</field>
-        <field name="country_id" ref="base.cr"/>
-    </record>
-
-    <record id="tax_group_cruz_roja" model="account.tax.group">
-        <field name="name">Cruz Roja</field>
         <field name="sequence">0</field>
         <field name="country_id" ref="base.cr"/>
     </record>

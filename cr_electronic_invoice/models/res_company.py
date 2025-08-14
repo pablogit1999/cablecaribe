@@ -1,5 +1,3 @@
-
-
 from datetime import datetime, timedelta
 
 import phonenumbers
@@ -8,10 +6,6 @@ from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
 from . import api_facturae
-
-import logging
-_logger = logging.getLogger(__name__)
-
 
 _TIPOS_CONFIRMACION = (
     # Provides listing of types of comprobante confirmations
@@ -50,7 +44,7 @@ class CompanyElectronic(models.Model):
     )
     date_expiration_sign = fields.Datetime(
         string="Due date",
-        default='1985-08-28 00:00:00'
+        default=fields.Date().today
     )
     range_days = fields.Integer(
         string='Days range',
@@ -86,8 +80,8 @@ class CompanyElectronic(models.Model):
         required=True,
         default='disabled',
         help='Es el ambiente en al cual se le está actualizando el certificado. '
-        'Para el ambiente de calidad (stag), para el ambiente de producción (prod). '
-        'Requerido.'
+             'Para el ambiente de calidad (stag), para el ambiente de producción (prod). '
+             'Requerido.'
     )
 
     frm_pin = fields.Char(
@@ -109,7 +103,7 @@ class CompanyElectronic(models.Model):
         comodel_name='ir.sequence',
         string='Secuencia Aceptación',
         help='Secuencia de confirmacion de aceptación de comprobante electrónico. Dejar en blanco '
-        'y el sistema automaticamente se lo creará.',
+             'y el sistema automaticamente se lo creará.',
         readonly=False,
         copy=False
     )
@@ -118,7 +112,7 @@ class CompanyElectronic(models.Model):
         comodel_name='ir.sequence',
         string='Secuencia Parcial',
         help='Secuencia de confirmación de aceptación parcial de comprobante electrónico. Dejar '
-        'en blanco y el sistema automáticamente se lo creará.',
+             'en blanco y el sistema automáticamente se lo creará.',
         readonly=False,
         copy=False
     )
@@ -126,7 +120,7 @@ class CompanyElectronic(models.Model):
         comodel_name='ir.sequence',
         string='Secuencia Rechazo',
         help='Secuencia de confirmación de rechazo de comprobante electrónico. Dejar '
-        'en blanco y el sistema automáticamente se lo creará.',
+             'en blanco y el sistema automáticamente se lo creará.',
         readonly=False,
         copy=False
     )
@@ -162,6 +156,28 @@ class CompanyElectronic(models.Model):
         default="https://api.hacienda.go.cr/fe/ex?"
     )
 
+    # invoice_is_electronic Boolean
+    invoice_is_electronic = fields.Boolean(
+        string="Invoice Electronic",
+        help='Use this option if you use electronic invoice',
+        default=False
+    )
+    invoice_provider_type = fields.Selection(
+        selection=[
+            ('external', 'Proveedor Externo'),
+            ('inhouse', 'Desarrollo Local')
+        ],
+        string="Provider Type",
+        required=True,
+        default='inhouse',
+        help='Tipo de proveedor de servicios de facturación electrónica,'
+             ' se utiliza para en el encabezado de los documentos electronicos'
+    )
+    invoice_provider_identification = fields.Char(
+        string="Provider Identification",
+        help='Identificación del proveedor de servicios de facturación electrónica'
+    )
+
     # -------------------------------------------------------------------------
     # CONSTRAINT METHODS
     # -------------------------------------------------------------------------
@@ -186,6 +202,11 @@ class CompanyElectronic(models.Model):
                     'message': 'Número de teléfono inválido'
                 }
                 return {'value': {'phone': ''}, 'warning': alert}
+
+    @api.onchange('signature')
+    def _onchange_signature(self):
+        if self.signature:
+            self.write({'date_expiration_sign': api_facturae.p12_expiration_date(self.signature, self.frm_pin)})
 
     # -------------------------------------------------------------------------
     # PUBLIC ACTIONS
@@ -244,7 +265,7 @@ class CompanyElectronic(models.Model):
     # BUSINESS METHODS
     # -------------------------------------------------------------------------
 
-    # @api.model
+    @api.model
     def create(self, vals):
         """ Try to automatically add the Comprobante Confirmation sequence to the company.
             It will attempt to create and assign before storing. The sequence that is
@@ -265,7 +286,7 @@ class CompanyElectronic(models.Model):
                 return super().write(vals)
 
             date_expiration_sign = vals.get('date_expiration_sign') and \
-                vals['date_expiration_sign'] or self.date_expiration_sign
+                                   vals['date_expiration_sign'] or self.date_expiration_sign
             # date_expiration_sign = vals.get('date_expiration_sign') and \
             #     datetime.strptime(vals['date_expiration_sign'], '%Y-%m-%d %H:%M:%S') or self.date_expiration_sign
             if date_expiration_sign:
@@ -318,8 +339,8 @@ class CompanyElectronic(models.Model):
 
     def _cron_send_email_notifications(self):
         today = datetime.now()
-        date_due = self.env.user.company_id.date_expiration_sign
-        range_day = self.env.user.company_id.range_days
+        date_due = self.env.company.date_expiration_sign
+        range_day = self.env.company.range_days
 
         range_date = date_due - timedelta(days=range_day)
         if today >= range_date:
@@ -335,7 +356,7 @@ class CompanyElectronic(models.Model):
 
             template.write(template_values)
 
-            for user in self.env.user.company_id.send_user_ids:
+            for user in self.env.company.send_user_ids:
                 if user.email:
                     template.with_context(lang=user.lang).send_mail(user.id, force_send=True, raise_exception=True)
 
@@ -346,7 +367,7 @@ class CompanyElectronic(models.Model):
     def get_days_left(self):
         today = datetime.today()
         date_due = self.date_expiration_sign
-        range_days = date_due - today
+        range_days = date_due - today if date_due else today - today
         return range_days.days
 
     def get_message_to_send(self):

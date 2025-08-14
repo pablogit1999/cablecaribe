@@ -63,17 +63,16 @@
             <field name="binding_model_id" ref="cr_electronic_invoice_emails.model_cr_electronic_invoice_emails"/>
         </record>
 
+       <menuitem
+                id="menu_cr_electronic_invoice_emails"
+                name="Proveedores"
+                sequence="10"/>
+
         <menuitem
                 parent="menu_cr_electronic_invoice_emails"
                 id="menu_cr_electronic_invoice_supplier"
                 action="action_cr_electronic_invoice_emails"
                 name="Facturas de proveedores"
                 sequence="8"/>
-
-        <menuitem
-                id="menu_cr_electronic_invoice_emails"
-                name="Proveedores"
-                sequence="10"/>
-
     </data>
 </odoo>

@@ -6,7 +6,7 @@
         <field name="digits">15</field>
     </record>
     <record id="currency_crc_rate_cron" model="ir.cron">
-        <field name="name">ODOOCR: Currency CRC Rate Update</field>
+        <field name="name">Currency CRC Rate Update</field>
         <field name="model_id" ref="model_res_currency_rate"/>
         <field name="state">code</field>
         <field name="code">model._cron_update()</field>
@@ -15,9 +15,10 @@
         <field name="numbercall">-1</field>
         <field name="nextcall" eval="(datetime.today() + timedelta(days=1)).strftime('%Y-%m-%d 13:00:00')"></field>
         <field name="doall" eval="False"/>
+        <field name="active" eval="True"/>
     </record>
     <record id="create_missing_exchange_rate_cron" model="ir.cron">
-        <field name="name">ODOOCR: Create Missing Exchange Rate</field>
+        <field name="name">Create Missing Exchange Rate</field>
         <field name="model_id" ref="model_res_currency"/>
         <field name="state">code</field>
         <field name="code">model._cron_create_missing_exchange_rates()</field>
@@ -25,7 +26,7 @@
         <field name="interval_type">days</field>
         <field name="numbercall">-1</field>
         <field name="doall" eval="False"/>
-        <field name="active" eval="False"/>
+        <field name="active" eval="True"/>
     </record>
 
 </odoo>

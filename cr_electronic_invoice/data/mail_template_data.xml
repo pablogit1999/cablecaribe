@@ -29,7 +29,7 @@
         <record id="email_template_invoice_vendor" model="mail.template">
             <field name="name">Invoicing: Vendor Invoice email</field>
             <field name="email_from">{{(object.user_id.email_formatted}}</field>
-            <field name="subject">{{object.company_id.name}} Invoice (Ref {{object.number or 'n/a'}})</field>
+            <field name="subject">{{{ object.company_id.name }} Factura (Ref {{ object.name or 'n/a' }})</field>
             <field name="partner_to">{{object.partner_id.id}}</field>
             <field name="model_id" ref="account.model_account_move" />
             <field name="auto_delete" eval="True" />

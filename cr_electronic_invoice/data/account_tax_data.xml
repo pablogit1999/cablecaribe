@@ -162,18 +162,6 @@
         <field name="iva_tax_code">04</field>
     </record>
 
-    <record id="iva_tax_07_dev" model="account.tax">
-        <field name="tax_code">DEV</field>
-        <field name="name">Devolución IVA 4% (Tarifa Reducida)</field>
-        <field name="amount">-4</field>
-        <field name="type_tax_use">sale</field>
-        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_dev_IVA"/>
-        <field name="description">IVA 4% (Tarifa Reducida)</field>
-        <field name="sequence">10</field>
-        <field name="iva_tax_desc">Tarifa reducida 4%</field>
-        <field name="iva_tax_code">DEV04</field>
-    </record>
-
     <record id="iva_tax_08" model="account.tax">
         <field name="tax_code">01</field>
         <field name="name">IVA 4% (Tarifa Reducida)</field>
@@ -444,29 +432,29 @@
         <field name="iva_tax_code">N/A</field>
     </record>
 
-<!--    <record id="iva_tax_25" model="account.tax">-->
-<!--        <field name="tax_code">07</field>-->
-<!--        <field name="name">IVA (cálculo especial)</field>-->
-<!--        <field name="amount">0</field>-->
-<!--        <field name="type_tax_use">sale</field>-->
-<!--        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_IVA13"/>-->
-<!--        <field name="description">IVA (cálculo especial)</field>-->
-<!--        <field name="sequence">10</field>-->
-<!--        <field name="iva_tax_desc">N/A</field>-->
-<!--        <field name="iva_tax_code">N/A</field>-->
-<!--    </record>-->
+    <record id="iva_tax_25" model="account.tax">
+        <field name="tax_code">07</field>
+        <field name="name">IVA (cálculo especial)</field>
+        <field name="amount">0</field>
+        <field name="type_tax_use">sale</field>
+        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_IVA13"/>
+        <field name="description">IVA (cálculo especial)</field>
+        <field name="sequence">10</field>
+        <field name="iva_tax_desc">N/A</field>
+        <field name="iva_tax_code">N/A</field>
+    </record>
 
-<!--    <record id="iva_tax_26" model="account.tax">-->
-<!--        <field name="tax_code">07</field>-->
-<!--        <field name="name">IVA (cálculo especial)</field>-->
-<!--        <field name="amount">0</field>-->
-<!--        <field name="type_tax_use">purchase</field>-->
-<!--        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_IVA13"/>-->
-<!--        <field name="description">IVA (cálculo especial)</field>-->
-<!--        <field name="sequence">10</field>-->
-<!--        <field name="iva_tax_desc">N/A</field>-->
-<!--        <field name="iva_tax_code">N/A</field>-->
-<!--    </record>-->
+    <record id="iva_tax_26" model="account.tax">
+        <field name="tax_code">07</field>
+        <field name="name">IVA (cálculo especial)</field>
+        <field name="amount">0</field>
+        <field name="type_tax_use">purchase</field>
+        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_IVA13"/>
+        <field name="description">IVA (cálculo especial)</field>
+        <field name="sequence">10</field>
+        <field name="iva_tax_desc">N/A</field>
+        <field name="iva_tax_code">N/A</field>
+    </record>
 
     <record id="iva_tax_26_ND" model="account.tax">
         <field name="tax_code">07</field>
@@ -606,54 +594,6 @@
         <field name="type_tax_use">purchase</field>
         <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_Exento"/>
         <field name="description">Exento</field>
-        <field name="sequence">10</field>
-        <field name="iva_tax_desc">N/A</field>
-        <field name="iva_tax_code">N/A</field>
-    </record>
-
-    <record id="911_tax_sale" model="account.tax">
-        <field name="tax_code">99</field>
-        <field name="name">911</field>
-        <field name="amount">0.75</field>
-        <field name="type_tax_use">sale</field>
-        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_911"/>
-        <field name="description">911</field>
-        <field name="sequence">10</field>
-        <field name="iva_tax_desc">N/A</field>
-        <field name="iva_tax_code">N/A</field>
-    </record>
-
-    <record id="911_tax_purchase" model="account.tax">
-        <field name="tax_code">99</field>
-        <field name="name">911</field>
-        <field name="amount">0.75</field>
-        <field name="type_tax_use">purchase</field>
-        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_911"/>
-        <field name="description">911</field>
-        <field name="sequence">10</field>
-        <field name="iva_tax_desc">N/A</field>
-        <field name="iva_tax_code">N/A</field>
-    </record>
-
-    <record id="cruz_roja_tax_sale" model="account.tax">
-        <field name="tax_code">02</field>
-        <field name="name">Cruz Roja</field>
-        <field name="amount">1</field>
-        <field name="type_tax_use">sale</field>
-        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_cruz_roja"/>
-        <field name="description">Cruz Roja</field>
-        <field name="sequence">11</field>
-        <field name="iva_tax_desc">N/A</field>
-        <field name="iva_tax_code">N/A</field>
-    </record>
-
-    <record id="cruz_roja_tax_purchase" model="account.tax">
-        <field name="tax_code">02</field>
-        <field name="name">Cruz Roja</field>
-        <field name="amount">1</field>
-        <field name="type_tax_use">purchase</field>
-        <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_cruz_roja"/>
-        <field name="description">Cruz Roja</field>
         <field name="sequence">10</field>
         <field name="iva_tax_desc">N/A</field>
         <field name="iva_tax_code">N/A</field>

@@ -1,13 +1,12 @@
-# copyright  2018 Carlos Wong, Akurey S.A.
-# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
-
 {
     'name': 'Costa Rica Currency Adapter',
-    'version': '17.0.1.0.0',
-    'category': 'Account',
-    'author': "Odoo CR, Akurey S.A.",
-    'website': 'https://github.com/akurey/ak-odoo',
+    'version': '17.0.0.0.0',
+    'author': 'Singulary',
     'license': 'AGPL-3',
+    'price': 0,
+    'currency': 'USD',
+    'category': 'Accounting/Accounting',
+    'website': 'https://singulary.online',
     'depends': [
         'base',
         'account'
@@ -18,7 +17,11 @@
         'views/res_currency_rate_view.xml',
         'views/res_config_settings_views.xml',
     ],
-    'external_dependencies': {'python': ['zeep']},
+    'external_dependencies': {
+        'python': [
+            'zeep'
+        ]
+    },
     'installable': True,
     'auto_install': False,
 }

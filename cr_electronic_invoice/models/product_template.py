@@ -38,4 +38,3 @@ class ProductElectronic(models.Model):
         string='Is Non Tax Deductible',
         help='Indicates if this product is non-tax deductible'
     )
-    return_iva = fields.Boolean("Devolución IVA?")

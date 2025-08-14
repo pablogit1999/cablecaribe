@@ -32,6 +32,12 @@ class PartnerElectronic(models.Model):
         string="It's export",
         default=False
     )
+    inscribed = fields.Boolean(
+        string="Inscribed",
+        default=False,
+        readonly=True,
+        copy=False
+    )
 
     # === Economic Activity fields === #
 
@@ -77,15 +83,15 @@ class PartnerElectronic(models.Model):
     date_notification = fields.Date(
         string="Last notification date"
     )
+    allowed_cabys_ids = fields.One2many(
+        comodel_name='res.partner.cabys.line',
+        inverse_name='parent_id',
+        string='Allowed CABYS Codes'
+    )
 
     # -------------------------------------------------------------------------
     # ONCHANGE METHODS
     # -------------------------------------------------------------------------
-
-    @api.onchange('vat')
-    def _onchange_name_value(self):
-        if self.vat:
-            self.name = " "
 
     @api.onchange('phone')
     def _onchange_phone(self):
@@ -134,7 +140,7 @@ class PartnerElectronic(models.Model):
                 if self.identification_id.code == '01':
                     if self.vat.isdigit() and len(self.vat) != 9:
                         raise UserError(_('La identificación tipo Cédula física debe ' +
-                                          'de contener 9 dígitos, sin cero al inicio y sin guiones.'))
+                                        'de contener 9 dígitos, sin cero al inicio y sin guiones.'))
                 elif self.identification_id.code == '02':
                     if self.vat.isdigit() and len(self.vat) != 10:
                         raise UserError(_('La identificación tipo Cédula jurídica debe contener 10 ' +
@@ -152,7 +158,19 @@ class PartnerElectronic(models.Model):
     def _onchange_exoneration_number(self):
         if self.exoneration_number:
             self.definir_informacion_exo(self.exoneration_number)
+    
+    @api.onchange('zip')
+    def _onchange_zip_custom(self):
+        for record in self:
+            zip_code  = record.zip
+            if zip_code and not (record.state_id or record.county_id or record.district_id or record.neighborhood_id):
+                state = zip_code[:1]
+                county = zip_code[1:3]
+                district = zip_code[3:5]
+                
+                state_id = self.env['res.country.state'].search([('code', '=', state)], limit=1)
 
+                record.state_id = state_id.id
     # -------------------------------------------------------------------------
     # TOOLING
     # -------------------------------------------------------------------------
@@ -168,18 +186,14 @@ class PartnerElectronic(models.Model):
                 for activity in activities:
                     if activity["estado"] == "A":
                         a_codes.append(activity["codigo"])
-                economic_activities = self.env['economic.activity'].with_context(active_test=False).search([('code',
-                                                                                                             'in',
-                                                                                                             a_codes)])
+                economic_activities = self.env['economic.activity'].with_context(active_test=False).search([('code','in', a_codes)])
 
                 self.economic_activities_ids = economic_activities
                 self.name = json_response["name"]
-                self.identification_id = int(json_response["id_vat"])
+                self.inscribed = True if json_response['situacion'] == 'Inscrito' or json_response['situacion'] == 'Inscrito de Oficio' else False  # Nota la "I" mayúscula
 
                 if len(a_codes) >= 1:
-                    # print(self.name, self.id, self.vat)
-                    if economic_activities:
-                        self.activity_id = economic_activities[0]
+                    self.activity_id = economic_activities[0]
             else:
                 alert = {
                     'title': json_response["status"],
@@ -226,6 +240,8 @@ class PartnerElectronic(models.Model):
                     self.date_expiration = fecha_vencimiento
                     self.percentage_exoneration = float(contenido.get('porcentajeExoneracion'))
                     self.institution_name = contenido.get('nombreInstitucion')
+                    if contenido.get('cabys'):
+                        self.allowed_cabys_ids = [(0, 0, {'name': code}) for code in contenido.get('cabys')]
 
                     tipo_documento = contenido.get('tipoDocumento')
 
@@ -246,27 +262,3 @@ class PartnerElectronic(models.Model):
                 if email_template:
                     email_template.send_mail(client.id)
                     client.date_notification = date.today()
-
-    def _get_complete_name(self):
-        self.ensure_one()
-
-        displayed_types = self._complete_name_displayed_types
-        type_description = dict(self._fields['type']._description_selection(self.env))
-
-        name = self.name or ''
-
-        if self.company_name or self.parent_id:
-            if not name and self.type in displayed_types:
-                name = type_description[self.type]
-
-            if not self.is_company and self.parent_id:
-                name = self.sudo().parent_id.name
-            elif self.is_company:
-                name = self.name
-
-        elif not self.is_company:
-            name = self.name
-
-        if isinstance(name, str):
-            return name.strip()
-        return ''

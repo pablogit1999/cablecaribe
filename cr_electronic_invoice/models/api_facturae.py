@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 import requests
 import datetime
 import json
@@ -11,20 +12,18 @@ import pytz
 import time
 import phonenumbers
 import random
-from cryptography import x509
 from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat
+from cryptography.hazmat.primitives.serialization.pkcs12 import load_key_and_certificates
+from decimal import Decimal, ROUND_DOWN
 
 from odoo import _
 from odoo.exceptions import UserError
 from xml.sax.saxutils import escape
 from ..xades.context2 import XAdESContext2, PolicyId2, create_xades_epes_signature
-
 from lxml import etree
+from html import escape  # escapes &, <, > … for XML safety
 
-try:
-    from OpenSSL import crypto
-except(ImportError, IOError) as err:
-    logging.info(err)
 
 # PARA VALIDAR JSON DE RESPUESTA
 # from .. import extensions
@@ -32,8 +31,9 @@ except(ImportError, IOError) as err:
 _logger = logging.getLogger(__name__)
 
 
-def sign_xml(cert, password, xml, policy_id='https://www.hacienda.go.cr/ATV/ComprobanteElectronico/docs/esquemas/'
-             '2016/v4.2/ResolucionComprobantesElectronicosDGT-R-48-2016_4.2.pdf'):
+def sign_xml(cert, password, xml, policy_id='https://cdn.comprobanteselectronicos.go.cr/xml-schemas/'
+             'Resoluci%C3%B3n_General_sobre_disposiciones_t%C3%A9cnicas_comprobantes_electr%C3%B3nicos_'
+             'para_efectos_tributarios.pdf'):
     root = etree.fromstring(xml)
     signature = create_xades_epes_signature()
 
@@ -42,8 +42,12 @@ def sign_xml(cert, password, xml, policy_id='https://www.hacienda.go.cr/ATV/Comp
 
     root.append(signature)
     ctx = XAdESContext2(policy)
-    certificate = crypto.load_pkcs12(base64.b64decode(cert), password)
-    ctx.load_pkcs12(certificate)
+    private_key, cert, ca_certificates = load_key_and_certificates(base64.b64decode(cert),bytes(password, 'utf-8'))
+
+    # Directly Assign private key and certificate.
+    ctx.private_key = private_key
+    ctx.x509 = cert
+    ctx.ca_certificates = ca_certificates or []
     ctx.sign(signature)
 
     return etree.tostring(root, encoding='UTF-8', method='xml', xml_declaration=True, with_tail=False)
@@ -190,11 +194,13 @@ def get_token_hacienda(inv, tipo_ambiente):
         token_hacienda = token
     else:
         headers = {}
-        data = {'client_id': tipo_ambiente,
-                'client_secret': '',
-                'grant_type': 'password',
-                'username': inv.company_id.frm_ws_identificador,
-                'password': inv.company_id.frm_ws_password}
+        data = {
+            'client_id': tipo_ambiente,
+            'client_secret': '',
+            'grant_type': 'password',
+            'username': inv.company_id.frm_ws_identificador,
+            'password': inv.company_id.frm_ws_password
+        }
 
         # establecer el ambiente al cual me voy a conectar
         endpoint = fe_enums.UrlHaciendaToken[tipo_ambiente]
@@ -226,10 +232,12 @@ def get_token_hacienda(inv, tipo_ambiente):
 def refresh_token_hacienda(tipo_ambiente, token):
 
     headers = {}
-    data = {'client_id': tipo_ambiente,
-            'client_secret': '',
-            'grant_type': 'refresh_token',
-            'refresh_token': token}
+    data = {
+        'client_id': tipo_ambiente,
+        'client_secret': '',
+        'grant_type': 'refresh_token',
+        'refresh_token': token
+    }
 
     # establecer el ambiente al cual me voy a conectar
     endpoint = fe_enums.UrlHaciendaToken[tipo_ambiente]
@@ -297,10 +305,10 @@ def gen_xml_mr_43(clave, cedula_emisor, fecha_emision, id_mensaje,
     # Iniciamos con la creación del mensaje Receptor
     sb = StringBuilder()
     sb.append('<MensajeReceptor xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ')
-    sb.append('xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.3/mensajeReceptor" ')
-    sb.append('xsi:schemaLocation="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.3/mensajeReceptor ')
+    sb.append('xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/mensajeReceptor" ')
+    sb.append('xsi:schemaLocation="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/mensajeReceptor ')
     sb.append('https://www.hacienda.go.cr/ATV/ComprobanteElectronico/' +
-              'docs/esquemas/2016/v4.3/MensajeReceptor_V4.3.xsd">')
+              'docs/esquemas/2024/v4.4/MensajeReceptor_V4.4.xsd">')
     sb.append('<Clave>' + mr_clave + '</Clave>')
     sb.append('<NumeroCedulaEmisor>' + mr_cedula_emisor + '</NumeroCedulaEmisor>')
     sb.append('<FechaEmisionDoc>' + mr_fecha_emision + '</FechaEmisionDoc>')
@@ -328,7 +336,7 @@ def gen_xml_mr_43(clave, cedula_emisor, fecha_emision, id_mensaje,
         sb.append('<MontoTotalDeGastoAplicable>' + str(monto_total_gasto_aplicable) + '</MontoTotalDeGastoAplicable>')
 
     if mr_total_factura is not None and mr_total_factura > 0:
-        sb.append('<TotalFactura>' + str(round(mr_total_factura, 5)) + '</TotalFactura>')
+        sb.append('<TotalFactura>' + str(mr_total_factura) + '</TotalFactura>')
     else:
         raise UserError(_('El monto Total de la Factura para el Mensaje Receptro es inválido'))
 
@@ -342,7 +350,7 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                 total_servicio_exento, totalServExonerado,
                 total_mercaderia_gravado, total_mercaderia_exento,
                 totalMercExonerada, totalOtrosCargos, total_iva_devuelto, base_total,
-                total_impuestos, total_descuento, lines,
+                total_impuestos,total_desgloce_impuesto, total_descuento, lines,
                 otrosCargos, currency_rate, invoice_comments,
                 tipo_documento_referencia, numero_documento_referencia,
                 fecha_emision_referencia, codigo_referencia, razon_referencia):
@@ -353,11 +361,9 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
     if inv._name == 'pos.order':
         plazo_credito = '0'
         for payment in inv.payment_ids:
-            # En caso que no tenga código definido se colocará el de efectivo para evitar rechazos de documentos
             if not payment.payment_method_id.sequence:
                 payment_methods_id.append('01')
             else:
-                # Se agrega el campo code en los métodos de pago de Odoo POS
                 payment_methods_id.append(str(payment.payment_method_id.sequence))
         cod_moneda = str(inv.company_id.currency_id.name)
         invoice_ref = False
@@ -385,25 +391,36 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
     sb.append('xsi:schemaLocation="' + fe_enums.schemaLocation[inv.tipo_documento] + '">')
 
     sb.append('<Clave>' + inv.number_electronic + '</Clave>')
-    sb.append('<CodigoActividad>' + inv.economic_activity_id.code + '</CodigoActividad>')
+    sb.append('<ProveedorSistemas>' +
+              (inv.company_id.invoice_provider_identification
+               if inv.company_id.invoice_provider_type == 'external'
+               else inv.company_id.vat) + '</ProveedorSistemas>')
+    sb.append('<CodigoActividadEmisor>' + str(inv.company_id.activity_id.code) + '</CodigoActividadEmisor>')
+    if inv.tipo_documento in ["FE","FEC","NC","ND"] and inv.partner_id.activity_id.code:
+        sb.append('<CodigoActividadReceptor>' + str(inv.partner_id.activity_id.code) + '</CodigoActividadReceptor>')
     sb.append('<NumeroConsecutivo>' + inv.number_electronic[21:41] + '</NumeroConsecutivo>')
     sb.append('<FechaEmision>' + inv.date_issuance + '</FechaEmision>')
     sb.append('<Emisor>')
     sb.append('<Nombre>' + escape(issuing_company_name) + '</Nombre>')
     sb.append('<Identificacion>')
-    sb.append('<Tipo>' + issuing_company.identification_id.code + '</Tipo>')
-    sb.append('<Numero>' + issuing_company.vat + '</Numero>')
+    sb.append('<Tipo>' + str(issuing_company.identification_id.code) + '</Tipo>')
+    sb.append('<Numero>' + str(issuing_company.vat) + '</Numero>')
     sb.append('</Identificacion>')
-    sb.append('<NombreComercial>' + escape(str(issuing_company.commercial_name or 'NA')) + '</NombreComercial>')
+    sb.append('<NombreComercial>' + escape(str(issuing_company.commercial_name or 'No disponible')) + '</NombreComercial>')
     sb.append('<Ubicacion>')
-    sb.append('<Provincia>' + issuing_company.state_id.code + '</Provincia>')
-    sb.append('<Canton>' + issuing_company.county_id.code + '</Canton>')
-    sb.append('<Distrito>' + issuing_company.district_id.code + '</Distrito>')
+    sb.append('<Provincia>' + str(issuing_company.state_id.code) + '</Provincia>')
+    sb.append('<Canton>' + str(issuing_company.county_id.code) + '</Canton>')
+    sb.append('<Distrito>' + str(issuing_company.district_id.code) + '</Distrito>')
 
+    # --- Issuer ---
     if issuing_company.neighborhood_id and issuing_company.neighborhood_id.code:
-        sb.append('<Barrio>' + str(issuing_company.neighborhood_id.code or '00') + '</Barrio>')
+        neighborhood_value = normalize_neighborhood(
+            issuing_company.neighborhood_id.name
+        )
+        if neighborhood_value:
+            sb.append(f"<Barrio>{neighborhood_value}</Barrio>")
 
-    sb.append('<OtrasSenas>' + escape(str(issuing_company.street or 'NA')) + '</OtrasSenas>')
+    sb.append('<OtrasSenas>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenas>')
     sb.append('</Ubicacion>')
 
     if issuing_company.phone:
@@ -416,7 +433,7 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
     sb.append('<CorreoElectronico>' + str(issuing_company.email) + '</CorreoElectronico>')
     sb.append('</Emisor>')
 
-    if inv.tipo_documento == 'TE' or (inv.tipo_documento == 'NC' and not receiver_company.vat):
+    if inv.tipo_documento == 'TE' or (inv.tipo_documento == 'NC' and inv.reference_document_id.code == '04'):
         pass
     else:
         vat = re.sub('[^0-9]', '', receiver_company.vat)
@@ -435,19 +452,15 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
         if receiver_company.name:
             sb.append('<Receptor>')
             sb.append('<Nombre>' + escape(str(receiver_company.name[:99])) + '</Nombre>')
-
-            if inv.tipo_documento == 'FEE' or id_code == '05':
-                if receiver_company.vat:
-                    sb.append('<IdentificacionExtranjero>' + receiver_company.vat + '</IdentificacionExtranjero>')
-            else:
-                sb.append('<Identificacion>')
-                sb.append('<Tipo>' + id_code + '</Tipo>')
-                sb.append('<Numero>' + vat + '</Numero>')
-                sb.append('</Identificacion>')
+            sb.append('<Identificacion>')
+            sb.append('<Tipo>' + str(id_code) + '</Tipo>')
+            sb.append('<Numero>' + str(vat) + '</Numero>')
+            sb.append('</Identificacion>')
+                
 
             if inv.tipo_documento != 'FEE':
                 if receiver_company.state_id and \
-                    receiver_company.county_id and \
+                        receiver_company.county_id and \
                         receiver_company.district_id and receiver_company.neighborhood_id:
                     sb.append('<Ubicacion>')
                     sb.append('<Provincia>' + str(receiver_company.state_id.code or '') + '</Provincia>')
@@ -455,20 +468,23 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                     sb.append('<Distrito>' + str(receiver_company.district_id.code or '') + '</Distrito>')
 
                     if receiver_company.neighborhood_id and receiver_company.neighborhood_id.code:
-                        sb.append('<Barrio>' + str(receiver_company.neighborhood_id.code or '00') + '</Barrio>')
-
-                    sb.append('<OtrasSenas>' + escape(str(receiver_company.street or 'NA')) + '</OtrasSenas>')
+                        neighborhood_value = normalize_neighborhood(
+                            receiver_company.neighborhood_id.name
+                        )
+                        if neighborhood_value:
+                            sb.append(f"<Barrio>{neighborhood_value}</Barrio>")
+                    sb.append('<OtrasSenas>' + escape(str(receiver_company.street or 'No disponible')) + '</OtrasSenas>')
                     sb.append('</Ubicacion>')
 
-                if receiver_company.phone:
-                    try:
-                        phone = phonenumbers.parse(receiver_company.phone, (receiver_company.country_id.code or 'CR'))
-                        sb.append('<Telefono>')
-                        sb.append('<CodigoPais>' + str(phone.country_code) + '</CodigoPais>')
-                        sb.append('<NumTelefono>' + str(phone.national_number) + '</NumTelefono>')
-                        sb.append('</Telefono>')
-                    except:
-                        pass
+            if receiver_company.phone:
+                try:
+                    phone = phonenumbers.parse(receiver_company.phone, (receiver_company.country_id.code or 'CR'))
+                    sb.append('<Telefono>')
+                    sb.append('<CodigoPais>' + str(phone.country_code) + '</CodigoPais>')
+                    sb.append('<NumTelefono>' + str(phone.national_number) + '</NumTelefono>')
+                    sb.append('</Telefono>')
+                except:
+                    pass
 
                 re_match = r'^(\s?[^\s,]+@[^\s,]+\.[^\s,]+\s?,)*(\s?[^\s,]+@[^\s,]+\.[^\s,]+)$'
                 match = receiver_company.email and re.match(re_match, receiver_company.email.lower())
@@ -476,16 +492,12 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                     email_receptor = receiver_company.email
                 else:
                     email_receptor = 'indefinido@indefinido.com'
-                sb.append('<CorreoElectronico>' + email_receptor + '</CorreoElectronico>')
+                sb.append('<CorreoElectronico>' + str(email_receptor) + '</CorreoElectronico>')
 
             sb.append('</Receptor>')
 
-    sb.append('<CondicionVenta>' + sale_conditions + '</CondicionVenta>')
-    sb.append('<PlazoCredito>' + plazo_credito + '</PlazoCredito>')
-    payment_method_length = len(payment_methods_id)
-    for payment_method_counter in range(payment_method_length):
-        sb.append('<MedioPago>' + payment_methods_id[payment_method_counter] + '</MedioPago>')
-
+    sb.append('<CondicionVenta>' + str(sale_conditions) + '</CondicionVenta>')
+    sb.append('<PlazoCredito>' + str(plazo_credito) + '</PlazoCredito>')
     if lines:
         sb.append('<DetalleServicio>')
 
@@ -499,12 +511,12 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                 sb.append('<PartidaArancelaria>' + str(v['partidaArancelaria']) + '</PartidaArancelaria>')
 
             if v.get('codigoCabys'):
-                sb.append('<Codigo>' + (v['codigoCabys']) + '</Codigo>')
+                sb.append('<CodigoCABYS>' + str(v['codigoCabys']) + '</CodigoCABYS>')
 
             if v.get('codigo'):
                 sb.append('<CodigoComercial>')
-                sb.append('<Tipo>01</Tipo>')
-                sb.append('<Codigo>' + (v['codigo']) + '</Codigo>')
+                sb.append('<Tipo>04</Tipo>')
+                sb.append('<Codigo>' + str(v['codigo']) + '</Codigo>')
                 sb.append('</CodigoComercial>')
 
             sb.append('<Cantidad>' + str(v['cantidad']) + '</Cantidad>')
@@ -515,23 +527,32 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
             if v.get('montoDescuento'):
                 sb.append('<Descuento>')
                 sb.append('<MontoDescuento>' + str(v['montoDescuento']) + '</MontoDescuento>')
+                sb.append('<CodigoDescuento>' + str(v['codigoDescuento']) + '</CodigoDescuento>')
                 if v.get('naturalezaDescuento'):
+                    sb.append('<CodigoDescuentoOTRO>' + str(v['codigoDescuentoOTRO']) + '</CodigoDescuentoOTRO>')
                     sb.append('<NaturalezaDescuento>' + str(v['naturalezaDescuento']) + '</NaturalezaDescuento>')
                 sb.append('</Descuento>')
 
             sb.append('<SubTotal>' + str(v['subtotal']) + '</SubTotal>')
 
-            # TODO: ¿qué es base imponible? ¿porqué podría ser diferente del subtotal?
-            # if inv.tipo_documento != 'FEE':
-            #   sb.append('<BaseImponible>' + str(v['subtotal']) + '</BaseImponible>')
+            if inv.tipo_documento not in ['FEE', 'REP']:
+                if v['impuesto'][1]['codigo']=='01' and v['subtotal'] > 0:
+                    sb.append('<BaseImponible>' + str(v['subtotal']) + '</BaseImponible>')
+                
+                # En caso que el impuesto sea: selectivo de consumo (02),
+                # entonces BaseImponible se obtiene de la suma entre el campo “Subtotal”, más el impuesto selectivo de consumo (02)
+                # o el impuesto al cemento (12)
+                elif v['impuesto'][1]['codigo']=='02' or v['impuesto'][1]['codigo']=='12':
+                    sum_baseImponible = v['subtotal'] + v['impuesto'][1]['monto']
+                    sb.append('<BaseImponible>' + str(sum_baseImponible) + '</BaseImponible>')
+
 
             if v.get('impuesto'):
                 for (a, b) in v['impuesto'].items():
-                    tax_code = str(b['iva_tax_code'])
                     sb.append('<Impuesto>')
                     sb.append('<Codigo>' + str(b['codigo']) + '</Codigo>')
-                    if tax_code.isdigit():
-                        sb.append('<CodigoTarifa>' + tax_code + '</CodigoTarifa>')
+                    if str(b['iva_tax_code']).isdigit():
+                        sb.append('<CodigoTarifaIVA>' + str(b['iva_tax_code']) + '</CodigoTarifaIVA>')
                     sb.append('<Tarifa>' + str(b['tarifa']) + '</Tarifa>')
                     sb.append('<Monto>' + str(b['monto']) + '</Monto>')
 
@@ -540,13 +561,13 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                             sb.append('<Exoneracion>')
 
                             sb.append('<TipoDocumento>' +
-                                      receiver_company.type_exoneration.code +
+                                      str(receiver_company.type_exoneration.code) +
                                       '</TipoDocumento>')
                             sb.append('<NumeroDocumento>' +
-                                      receiver_company.exoneration_number +
+                                      str(receiver_company.exoneration_number) +
                                       '</NumeroDocumento>')
                             sb.append('<NombreInstitucion>' +
-                                      receiver_company.institution_name +
+                                      str(receiver_company.institution_name) +
                                       '</NombreInstitucion>')
                             sb.append('<FechaEmision>' +
                                       str(receiver_company.date_issue) + 'T00:00:00-06:00' +
@@ -561,15 +582,18 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                             sb.append('</Exoneracion>')
                     sb.append('</Impuesto>')
 
-                sb.append('<ImpuestoNeto>' + str(v['impuestoNeto']) + '</ImpuestoNeto>')
+                if inv.tipo_documento not in ['FEE','FEC','REP']:
+                    sb.append('<ImpuestoAsumidoEmisorFabrica>' + str(0) + '</ImpuestoAsumidoEmisorFabrica>')
+                if inv.tipo_documento != 'FEE':
+                    sb.append('<ImpuestoNeto>' + str(v['impuestoNeto']) + '</ImpuestoNeto>')
 
             sb.append('<MontoTotalLinea>' + str(v['montoTotalLinea']) + '</MontoTotalLinea>')
             sb.append('</LineaDetalle>')
         sb.append('</DetalleServicio>')
 
     if otrosCargos:
+        sb.append('<OtrosCargos>')
         for otro_cargo in otrosCargos:
-            sb.append('<OtrosCargos>')
             sb.append('<TipoDocumento>' + str(otrosCargos[otro_cargo]['TipoDocumento']) + '</TipoDocumento>')
 
             if otrosCargos[otro_cargo].get('NumeroIdentidadTercero'):
@@ -586,11 +610,11 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                 sb.append('<Porcentaje>' + str(otrosCargos[otro_cargo]['Porcentaje']) + '</Porcentaje>')
 
             sb.append('<MontoCargo>' + str(otrosCargos[otro_cargo]['MontoCargo']) + '</MontoCargo>')
-            sb.append('</OtrosCargos>')
+        sb.append('</OtrosCargos>')
 
     sb.append('<ResumenFactura>')
     sb.append('<CodigoTipoMoneda>')
-    sb.append('<CodigoMoneda>' + cod_moneda + '</CodigoMoneda>')
+    sb.append('<CodigoMoneda>' + str(cod_moneda) + '</CodigoMoneda>')
     sb.append('<TipoCambio>' + str(currency_rate) + '</TipoCambio>')
     sb.append('</CodigoTipoMoneda>')
 
@@ -622,12 +646,32 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
               '</TotalVenta>')
     sb.append('<TotalDescuentos>' + str(round(total_descuento, 5)) + '</TotalDescuentos>')
     sb.append('<TotalVentaNeta>' + str(round(base_total, 5)) + '</TotalVentaNeta>')
+
+    sb.append('<TotalDesgloseImpuesto>') 
+    for tax_code in total_desgloce_impuesto:
+        for iva_tax in total_desgloce_impuesto[tax_code]:
+            sb.append('<Codigo>' + str(tax_code) + '</Codigo>')
+            sb.append('<CodigoTarifaIVA>' + str(iva_tax) + '</CodigoTarifaIVA>')
+            sb.append('<TotalMontoImpuesto>' + str(round(total_desgloce_impuesto[tax_code][iva_tax], 5)) + '</TotalMontoImpuesto>')
+    sb.append('</TotalDesgloseImpuesto>')
     sb.append('<TotalImpuesto>' + str(round(total_impuestos, 5)) + '</TotalImpuesto>')
 
     if total_iva_devuelto:
         sb.append('<TotalIVADevuelto>' + str(round(total_iva_devuelto, 5)) + '</TotalIVADevuelto>')
 
     sb.append('<TotalOtrosCargos>' + str(totalOtrosCargos) + '</TotalOtrosCargos>')
+    sb.append('<MedioPago>')
+
+
+    payment_method_length = len(payment_methods_id)
+    total_payment_method = round(base_total + total_impuestos + totalOtrosCargos - total_iva_devuelto, 5)
+    for payment_method_counter in range(min(payment_method_length, 4)):
+        sb.append('<TipoMedioPago>' + payment_methods_id[payment_method_counter] + '</TipoMedioPago>')
+        sb.append('<TotalMedioPago>' + str(total_payment_method)+ '</TotalMedioPago>')
+    
+     
+    
+    sb.append('</MedioPago>')
 
     sb.append('<TotalComprobante>' +
               str(round(base_total + total_impuestos + totalOtrosCargos - total_iva_devuelto, 5)) +
@@ -637,9 +681,9 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
 
     if tipo_documento_referencia and numero_documento_referencia and fecha_emision_referencia:
         sb.append('<InformacionReferencia>')
-        sb.append('<TipoDoc>' + str(tipo_documento_referencia) + '</TipoDoc>')
+        sb.append('<TipoDocIR>' + str(tipo_documento_referencia) + '</TipoDocIR>')
         sb.append('<Numero>' + str(numero_documento_referencia) + '</Numero>')
-        sb.append('<FechaEmision>' + fecha_emision_referencia + '</FechaEmision>')
+        sb.append('<FechaEmisionIR>' + str(fecha_emision_referencia) + '</FechaEmisionIR>')
         sb.append('<Codigo>' + str(codigo_referencia) + '</Codigo>')
         sb.append('<Razon>' + str(razon_referencia) + '</Razon>')
         sb.append('</InformacionReferencia>')
@@ -648,11 +692,7 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
         if invoice_comments:
             sb.append('<OtroTexto>' + str(invoice_comments) + '</OtroTexto>')
         if invoice_ref:
-            sb.append('<OtroContenido>')
-            sb.append('<InformacionAdicional xmlns="https://FE-CR/DataInfo.xsd">')
-            sb.append('<OrdenCompra>' + invoice_ref + '</OrdenCompra>')
-            sb.append('</InformacionAdicional>')
-            sb.append('</OtroContenido>')
+            sb.append('<OtroContenido>'+ str(invoice_ref) + '</OtroContenido>')
         sb.append('</Otros>')
 
     sb.append('</' + fe_enums.tagName[inv.tipo_documento] + '>')
@@ -662,22 +702,25 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
 
 # Funcion para enviar el XML al Ministerio de Hacienda
 def send_xml_fe(inv, token, date, xml, tipo_ambiente):
-    headers = {'Authorization': 'Bearer ' +
-               token, 'Content-type': 'application/json'}
+    headers = {
+        'Authorization': 'Bearer ' + token,
+        'Content-type': 'application/json'
+    }
 
     # establecer el ambiente al cual me voy a conectar
     endpoint = fe_enums.UrlHaciendaRecepcion[tipo_ambiente]
 
     xml_base64 = string_to_base64(xml)
 
-    data = {'clave': inv.number_electronic,
-            'fecha': date,
-            'emisor': {
-                'tipoIdentificacion': inv.company_id.identification_id.code,
-                'numeroIdentificacion': inv.company_id.vat
-            },
-            'comprobanteXml': xml_base64
-            }
+    data = {
+        'clave': inv.number_electronic,
+        'fecha': date,
+        'emisor': {
+            'tipoIdentificacion': inv.company_id.identification_id.code,
+            'numeroIdentificacion': inv.company_id.vat
+        },
+        'comprobanteXml': xml_base64
+    }
     if inv.partner_id and inv.partner_id.vat:
         if not inv.partner_id.identification_id:
             if len(inv.partner_id.vat) == 9:  # cedula fisica
@@ -708,10 +751,16 @@ def send_xml_fe(inv, token, date, xml, tipo_ambiente):
             _logger.error('Status: {}, Text {}'.format(
                 response.status_code, error_caused_by))
 
-            return {'status': response.status_code, 'text': error_caused_by}
+            return {
+                'status': response.status_code,
+                'text': error_caused_by
+            }
         else:
             # respuesta_hacienda = response.status_code
-            return {'status': response.status_code, 'text': response.reason}
+            return {
+                'status': response.status_code,
+                'text': response.reason
+            }
             # return respuesta_hacienda
 
     except ImportError:
@@ -738,32 +787,44 @@ def schema_validator(xml_file, xsd_file) -> bool:
 def get_invoice_attachments(invoice, record_id):
     attachments = []
 
-    domain = [('res_model', '=', invoice._name),
-              ('res_id', '=', invoice.id),
-              ('res_field', '=', 'xml_comprobante')]
+    domain = [
+        ('res_model', '=', invoice._name),
+        ('res_id', '=', invoice.id),
+        ('res_field', '=', 'xml_comprobante')
+    ]
     attachment = invoice.env['ir.attachment'].sudo().search(domain, limit=1)
 
     if attachment.id:
         # attachment.name = invoice.fname_xml_comprobante
         # attachment.datas_fname = invoice.fname_xml_comprobante
-        attach_copy = invoice.env['ir.attachment'].create({'name': invoice.fname_xml_comprobante,
-                                                           'type': 'binary',
-                                                           'datas': invoice.xml_comprobante,
-                                                           'res_name': invoice.fname_xml_comprobante,
-                                                           'mimetype': 'text/xml'})
+        attach_copy = invoice.env['ir.attachment'].create(
+            {
+                'name': invoice.fname_xml_comprobante,
+                'type': 'binary',
+                'datas': invoice.xml_comprobante,
+                'res_name': invoice.fname_xml_comprobante,
+                'mimetype': 'text/xml'
+            }
+        )
         attachments.append(attach_copy.id)
 
-    domain_resp = [('res_model', '=', invoice._name),
-                   ('res_id', '=', invoice.id),
-                   ('res_field', '=', 'xml_respuesta_tributacion')]
+    domain_resp = [
+        ('res_model', '=', invoice._name),
+        ('res_id', '=', invoice.id),
+        ('res_field', '=', 'xml_respuesta_tributacion')
+    ]
     attachment_resp = invoice.env['ir.attachment'].sudo().search(domain_resp, limit=1)
 
     if attachment_resp.id:
-        attach_resp_copy = invoice.env['ir.attachment'].create({'name': invoice.fname_xml_respuesta_tributacion,
-                                                                'type': 'binary',
-                                                                'datas': invoice.xml_respuesta_tributacion,
-                                                                'res_name': invoice.fname_xml_respuesta_tributacion,
-                                                                'mimetype': 'text/xml'})
+        attach_resp_copy = invoice.env['ir.attachment'].create(
+            {
+                'name': invoice.fname_xml_respuesta_tributacion,
+                'type': 'binary',
+                'datas': invoice.xml_respuesta_tributacion,
+                'res_name': invoice.fname_xml_respuesta_tributacion,
+                'mimetype': 'text/xml'
+            }
+        )
         attachments.append(attach_resp_copy.id)
 
     return attachments
@@ -813,9 +874,11 @@ class StringBuilder:
 def consulta_clave(clave, token, tipo_ambiente):
     endpoint = fe_enums.UrlHaciendaRecepcion[tipo_ambiente] + clave
 
-    headers = {'Authorization': 'Bearer {}'.format(token),
-               'Cache-Control': 'no-cache',
-               'Content-Type': 'application/x-www-form-urlencoded'}
+    headers = {
+        'Authorization': 'Bearer {}'.format(token),
+        'Cache-Control': 'no-cache',
+        'Content-Type': 'application/x-www-form-urlencoded'
+    }
 
     _logger.debug('FECR - consulta_clave - url: %s', endpoint)
 
@@ -828,26 +891,34 @@ def consulta_clave(clave, token, tipo_ambiente):
         return {'status': -1, 'text': 'Excepcion %s' % e}
 
     if 200 <= response.status_code <= 299:
-        response_json = {'status': 200,
-                         'ind-estado': response.json().get('ind-estado'),
-                         'respuesta-xml': response.json().get('respuesta-xml')}
+        response_json = {
+            'status': 200,
+            'ind-estado': response.json().get('ind-estado'),
+            'respuesta-xml': response.json().get('respuesta-xml')
+        }
     elif 400 <= response.status_code <= 499:
-        _logger.error('FECR - 400 - consulta_clave failed.  error: %s reason: %s',
-                      response.status_code, response.reason)
-        response_json = {'status': 400, 'ind-estado': 'error'}
+        _logger.error('FECR - 400 - consulta_clave failed.  error: %s reason: %s', response.status_code, response.reason)
+        response_json = {
+            'status': 400,
+            'ind-estado': 'error'
+        }
     else:
-        _logger.error('FECR - consulta_clave failed.  error: %s',
-                      response.status_code)
-        response_json = {'status': response.status_code,
-                         'text': 'token_hacienda failed: %s' % response.reason}
+        _logger.error('FECR - consulta_clave failed.  error: %s', response.status_code)
+        response_json = {
+            'status': response.status_code,
+            'text': 'token_hacienda failed: %s' % response.reason
+        }
     return response_json
 
 
 def get_economic_activities(company):
-    endpoint = "https://api.hacienda.go.cr/fe/ae?identificacion=" + company.vat
+    hmapi = company.env['ir.config_parameter'].sudo().get_param('url_base')
+    endpoint = hmapi + "identificacion=" + company.vat
 
-    headers = {'Cache-Control': 'no-cache',
-               'Content-Type': 'application/x-www-form-urlencoded'}
+    headers = {
+        'Cache-Control': 'no-cache',
+        'Content-Type': 'application/x-www-form-urlencoded'
+    }
 
     try:
         response = requests.get(endpoint, headers=headers, verify=False)
@@ -857,17 +928,20 @@ def get_economic_activities(company):
 
     if 200 <= response.status_code <= 299:
         _logger.debug('FECR - get_economic_activities response: %s', (response.json()))
-        response_json = {'status': 200,
-                         'activities': response.json().get('actividades'),
-                         'name': response.json().get('nombre'),
-                         'id_vat': response.json().get('tipoIdentificacion')}
+        response_json = {
+            'status': 200,
+            'activities': response.json().get('actividades'),
+            'name': response.json().get('nombre'),
+            'situacion': response.json().get('situacion', {}).get('estado')
+        }
     # elif 400 <= response.status_code <= 499:
     #    response_json = {'status': 400, 'ind-estado': 'error'}
     else:
-        _logger.error('FECR - get_economic_activities failed.  error: %s',
-                      response.status_code)
-        response_json = {'status': response.status_code,
-                         'text': 'get_economic_activities failed: %s' % response.reason}
+        _logger.error('FECR - get_economic_activities failed.  error: %s', response.status_code)
+        response_json = {
+            'status': response.status_code,
+            'text': 'get_economic_activities failed: %s' % response.reason
+        }
     return response_json
 
 
@@ -895,45 +969,56 @@ def consulta_documentos(self, inv, env, token_m_h, date_cr, xml_firmado):
             inv.fname_xml_comprobante = inv.tipo_documento + inv.number_electronic + '.xml'
 
             # inv.xml_comprobante = xml_firmado
-            self.env['ir.attachment'].sudo().create({'name': inv.fname_xml_comprobante,
-                                                     'type': 'binary',
-                                                     'datas': xml_firmado,
-                                                     'res_model': self._name,
-                                                     'res_id': inv.id,
-                                                     'res_field': 'xml_comprobante',
-                                                     'res_name': inv.fname_xml_comprobante,
-                                                     'mimetype': 'text/xml'})
+            self.env['ir.attachment'].sudo().create(
+                {
+                    'name': inv.fname_xml_comprobante,
+                    'type': 'binary',
+                    'datas': xml_firmado,
+                    'res_model': self._name,
+                    'res_id': inv.id,
+                    'res_field': 'xml_comprobante',
+                    'res_name': inv.fname_xml_comprobante,
+                    'mimetype': 'text/xml'
+                }
+            )
     elif inv.move_type in ['in_invoice', 'in_refund']:
         if xml_firmado:
             inv.fname_xml_comprobante = 'AHC_' + inv.number_electronic + '.xml'
 
             # inv.xml_comprobante = xml_firmado
-            self.env['ir.attachment'].sudo().create({'name': inv.fname_xml_comprobante,
-                                                     'type': 'binary',
-                                                     'datas': xml_firmado,
-                                                     'res_model': self._name,
-                                                     'res_id': inv.id,
-                                                     'res_field': 'xml_comprobante',
-                                                     'res_name': inv.fname_xml_comprobante,
-                                                     'mimetype': 'text/xml'})
+            self.env['ir.attachment'].sudo().create(
+                {
+                    'name': inv.fname_xml_comprobante,
+                    'type': 'binary',
+                    'datas': xml_firmado,
+                    'res_model': self._name,
+                    'res_id': inv.id,
+                    'res_field': 'xml_comprobante',
+                    'res_name': inv.fname_xml_comprobante,
+                    'mimetype': 'text/xml'
+                }
+            )
 
     # Si fue aceptado o rechazado por haciendo se carga la respuesta
     if (estado_m_h in ['aceptado', 'rechazado']) or (inv.move_type in ['out_invoice', 'out_refund']):
         inv.fname_xml_respuesta_tributacion = 'AHC_' + inv.number_electronic + '.xml'
 
         # inv.xml_respuesta_tributacion = response_json.get('respuesta-xml')
-        self.env['ir.attachment'].create({'name': inv.fname_xml_respuesta_tributacion,
-                                          'type': 'binary',
-                                          'datas': response_json.get('respuesta-xml'),
-                                          'res_model': inv._name,
-                                          'res_id': inv.id,
-                                          'res_field': 'xml_respuesta_tributacion',
-                                          'res_name': inv.fname_xml_respuesta_tributacion,
-                                          'mimetype': 'text/xml'})
+        self.env['ir.attachment'].create(
+            {
+                'name': inv.fname_xml_respuesta_tributacion,
+                'type': 'binary',
+                'datas': response_json.get('respuesta-xml'),
+                'res_model': inv._name,
+                'res_id': inv.id,
+                'res_field': 'xml_respuesta_tributacion',
+                'res_name': inv.fname_xml_respuesta_tributacion,
+                'mimetype': 'text/xml'
+            }
+        )
 
     # Si fue aceptado por Hacienda y es un factura de cliente o nota de crédito, se envía el correo con los documentos
-    # if inv.tipo_documento != 'FEC' and estado_m_h == 'aceptado' and (not last_state or last_state == 'procesando'):
-    if inv.tipo_documento != 'FEC' and estado_m_h == 'aceptado':
+    if inv.tipo_documento != 'FEC' and estado_m_h == 'aceptado' and (not last_state or last_state == 'procesando'):
         # if not inv.partner_id.opt_out:
         if inv.move_type in ['in_invoice', 'in_refund']:
             email_template = self.env.ref('cr_electronic_invoice.email_template_invoice_vendor', False)
@@ -941,18 +1026,19 @@ def consulta_documentos(self, inv, env, token_m_h, date_cr, xml_firmado):
             email_template = self.env.ref('account.email_template_edi_invoice', False)
 
         attachments = get_invoice_attachments(inv, inv.id)
-        email_template.attachment_ids = [(6, 0, attachments)]
-        try:
-            email_template.with_context(type='binary', default_type='binary').send_mail(inv.id,
-                                                                                        raise_exception=False,
-                                                                                        force_send=True)
-            message = 'Correo enviado con éxito a: <b> {} </b>'.format(inv.partner_id.email)
-            inv.message_post(body=message)
-        except Exception:
-            _logger.error('FECR - consulta documento error al enviar correo: %s', inv.number_electronic)
 
-        # limpia el template de los attachments
-        email_template.attachment_ids = [(5, 0, 0)]
+        if len(attachments) == 2:
+            email_template.attachment_ids = [(6, 0, attachments)]
+
+            try:
+                email_template.with_context(type='binary', default_type='binary').send_mail(inv.id,
+                                                                                            raise_exception=False,
+                                                                                            force_send=True)
+            except Exception:
+                _logger.error('FECR - consulta documento error al enviar correo: %s', inv.number_electronic)
+
+            # limpia el template de los attachments
+            email_template.attachment_ids = [(5, 0, 0)]
 
 
 def send_message(inv, date_cr, xml, token, env):
@@ -961,17 +1047,25 @@ def send_message(inv, date_cr, xml, token, env):
     vat = re.sub('[^0-9]', '', inv.partner_id.vat)
     xml_base64 = string_to_base64(xml)
 
-    comprobante = {'clave': inv.number_electronic,
-                   'consecutivoReceptor': inv.consecutive_number_receiver,
-                   "fecha": date_cr,
-                   'emisor': {'tipoIdentificacion': str(inv.partner_id.identification_id.code),
-                              'numeroIdentificacion': vat
-                              },
-                   'receptor': {'tipoIdentificacion': str(inv.company_id.identification_id.code),
-                                'numeroIdentificacion': inv.company_id.vat},
-                   'comprobanteXml': xml_base64}
+    comprobante = {
+        'clave': inv.number_electronic,
+        'consecutivoReceptor': inv.consecutive_number_receiver,
+        "fecha": date_cr,
+        'emisor': {
+            'tipoIdentificacion': str(inv.partner_id.identification_id.code),
+            'numeroIdentificacion': vat
+        },
+        'receptor': {
+            'tipoIdentificacion': str(inv.company_id.identification_id.code),
+            'numeroIdentificacion': inv.company_id.vat
+        },
+        'comprobanteXml': xml_base64
+    }
 
-    headers = {'Content-Type': 'application/json', 'Authorization': 'Bearer {}'.format(token)}
+    headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer {}'.format(token)
+    }
     try:
         response = requests.post(endpoint, data=json.dumps(comprobante), headers=headers)
 
@@ -1011,16 +1105,32 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
     activity_id = False
     activity = False
     if activity_node:
-        activity = invoice.env['economic.activity'].with_context(active_test=False).search([('code',
-                                                                                             '=',
-                                                                                             activity_node[0].text)],
-                                                                                           limit=1)
+        activity = invoice.env['economic.activity'].with_context(active_test=False).search(
+            [
+                ('code', '=', activity_node[0].text)
+            ],
+            limit=1
+        )
         activity_id = activity.id
 
     invoice.economic_activity_id = activity
     invoice.date_issuance = invoice_xml.xpath("inv:FechaEmision", namespaces=namespaces)[0].text
     invoice.invoice_date = invoice.date_issuance
     invoice.tipo_documento = False
+    invoice.amount_total_electronic_invoice = float(invoice_xml.xpath("inv:ResumenFactura/inv:TotalComprobante", namespaces=namespaces)[0].text)
+
+    tipo_codigo = invoice_xml.xpath("inv:NumeroConsecutivo", namespaces=namespaces)[0].text[8:10]  # posiciones 9-10
+    tipo_map = {
+        '01': 'FE',  #
+        '02': 'ND',  # Nota Débito Electrónica
+        '03': 'NC',  # Nota Crédito Electrónica
+        '04': 'TE',  # Tiquete Electrónico
+        '05': 'FEX',  # Factura de Exportación
+        '06': 'FCA',  # Factura de Compra
+        '07': 'NDE',  # Nota de Envío
+    }
+    invoice.tipo_documento = tipo_map.get(tipo_codigo, False)
+
 
     emisor = invoice_xml.xpath("inv:Emisor/inv:Identificacion/inv:Numero", namespaces=namespaces)[0].text
     tipo_emisor = invoice_xml.xpath("inv:Emisor/inv:Identificacion/inv:Tipo", namespaces=namespaces)[0].text
@@ -1057,22 +1167,30 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
     else:
         invoice.currency_id = invoice.env['res.currency'].search([('name', '=', 'CRC')], limit=1).id
 
-    partner = invoice.env['res.partner'].search([('vat', '=', emisor), '|',
-                                                 ('company_id', '=', invoice.company_id.id),
-                                                 ('company_id', '=', False)], limit=1)
+    partner = invoice.env['res.partner'].search(
+        [
+            ('vat', '=', emisor), '|',
+            ('company_id', '=', invoice.company_id.id),
+            ('company_id', '=', False)
+        ],
+        limit=1
+    )
 
     if partner:
         invoice.partner_id = partner
     else:
-        new_partner = invoice.env['res.partner'].create({'name': nombre_emisor,
-                                                         'vat': emisor,
-                                                         'identification_id': tipo_emisor,
-                                                         'type': 'contact',
-                                                         'country_id': pais_emisor,
-                                                         'phone': telefono_emisor,
-                                                         'email': correo_emisor,
-                                                         'street': otrassenas_emisor,
-                                                         'supplier': 'True'})
+        new_partner = invoice.env['res.partner'].create(
+            {
+                'name': nombre_emisor,
+                'vat': emisor,
+                'identification_id': tipo_emisor,
+                'type': 'contact',
+                'country_id': pais_emisor,
+                'phone': telefono_emisor,
+                'email': correo_emisor,
+                'street': otrassenas_emisor
+            }
+        )
         if new_partner:
             invoice.partner_id = new_partner
         else:
@@ -1094,7 +1212,9 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
 
     product = False
     if product_id:
-        product = product_id
+        copy_product = product_id.copy()
+        copy_product.name = product_id.name
+        product = copy_product.id
 
     analytic_account = False
     if analytic_account_id:
@@ -1104,32 +1224,46 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
     if load_lines:
         lines = invoice_xml.xpath("inv:DetalleServicio/inv:LineaDetalle", namespaces=namespaces)
         new_lines = []
+
         for line in lines:
-            product_uom = invoice.env['uom.uom'].search([('code', '=', line.xpath("inv:UnidadMedida",
-                                                                                  namespaces=namespaces)[0].text)],
-                                                        limit=1).id
+            product_uom = invoice.env['uom.uom'].search(
+                [('code', '=', line.xpath("inv:UnidadMedida", namespaces=namespaces)[0].text)],
+                limit=1).id
             total_amount = float(line.xpath("inv:MontoTotal", namespaces=namespaces)[0].text)
 
             discount_percentage = 0.0
             discount_note = None
 
             if total_amount > 0:
-                discount_node = line.xpath("inv:Descuento", namespaces=namespaces)
-                if discount_node:
-                    discount_amount_node = discount_node[0].xpath("inv:MontoDescuento", namespaces=namespaces)[0]
-                    discount_amount = float(discount_amount_node.text or '0.0')
-                    discount_percentage = discount_amount / total_amount * 100
-                    discount_note = discount_node[0].xpath("inv:NaturalezaDescuento", namespaces=namespaces)[0].text
+                # Buscar nodo Descuento (si viene agrupado)
+                descuento_nodo = line.xpath("inv:Descuento", namespaces=namespaces)
+
+                if descuento_nodo:
+                    descuento = descuento_nodo[0]
+                    monto_desc = descuento.xpath("inv:MontoDescuento", namespaces=namespaces)
+                    naturaleza = descuento.xpath("inv:NaturalezaDescuento", namespaces=namespaces)
                 else:
-                    discount_amount_node = line.xpath("inv:MontoDescuento", namespaces=namespaces)
-                    if discount_amount_node:
-                        discount_amount = float(discount_amount_node[0].text or '0.0')
+                    monto_desc = line.xpath("inv:MontoDescuento", namespaces=namespaces)
+                    naturaleza = line.xpath("inv:NaturalezaDescuento", namespaces=namespaces)
+
+                if total_amount > 0:
+                    discount_node = line.xpath("inv:Descuento", namespaces=namespaces)
+                    if discount_node:
+                        discount_amount_node = discount_node[0].xpath("inv:MontoDescuento", namespaces=namespaces)[0]
+                        discount_amount = float(discount_amount_node.text or '0.0')
                         discount_percentage = discount_amount / total_amount * 100
-                        discount_note = line.xpath("inv:NaturalezaDescuento", namespaces=namespaces)[0].text
+                        discount_note = discount_node[0].xpath("inv:NaturalezaDescuento", namespaces=namespaces)[0].text
+                    else:
+                        discount_amount_node = line.xpath("inv:MontoDescuento", namespaces=namespaces)
+                        if discount_amount_node:
+                            discount_amount = float(discount_amount_node[0].text or '0.0')
+                            discount_percentage = discount_amount / total_amount * 100
+                            discount_note = line.xpath("inv:NaturalezaDescuento", namespaces=namespaces)[0].text
 
             total_tax = 0.0
             taxes = []
             tax_nodes = line.xpath("inv:Impuesto", namespaces=namespaces)
+            dict_tax = {}
             for tax_node in tax_nodes:
                 tax_code = re.sub(r"[^0-9]+", "", tax_node.xpath("inv:Codigo", namespaces=namespaces)[0].text)
                 tax_amount = float(tax_node.xpath("inv:Tarifa", namespaces=namespaces)[0].text)
@@ -1137,78 +1271,131 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
                 _logger.debug('FECR - tax_amount: %s', tax_amount)
 
                 if product_id and product_id.non_tax_deductible:
-                    tax = invoice.env['account.tax'].search([('tax_code', '=', tax_code),
-                                                             ('amount', '=', tax_amount),
-                                                             ('type_tax_use', '=', 'purchase'),
-                                                             ('non_tax_deductible', '=', True),
-                                                             ('active', '=', True)], limit=1)
+                    tax = invoice.env['account.tax'].search(
+                        [('tax_code', '=', tax_code),
+                         ('amount', '=', tax_amount),
+                         ('type_tax_use', '=', 'purchase'),
+                         ('non_tax_deductible', '=', True),
+                         ('active', '=', True)],
+                        limit=1)
                 else:
-                    tax = invoice.env['account.tax'].search([('tax_code', '=', tax_code),
-                                                             ('amount', '=', tax_amount),
-                                                             ('type_tax_use', '=', 'purchase'),
-                                                             ('non_tax_deductible', '=', False),
-                                                             ('active', '=', True)], limit=1)
+                    tax = invoice.env['account.tax'].search(
+                        [('tax_code', '=', tax_code),
+                         ('amount', '=', tax_amount),
+                         ('type_tax_use', '=', 'purchase'),
+                         ('non_tax_deductible', '=', False),
+                         ('active', '=', True)],
+                        limit=1)
 
                 if tax:
-                    total_tax += float(tax_node.xpath("inv:Monto", namespaces=namespaces)[0].text)
+                    # uno de los errores de por qué hay diferencia en los decimáles es
+                    # porque el sistema no considera el campo total_tax para calcular el total de cada impuesto.
+                    # El otro error de por qué hay diferencia al imprimir los reportes,
+                    # es debido a que el monto de impuesto otros no lo toma del xml, sino se calcula desde el sql.
+                    tax_node_amount = float(tax_node.xpath("inv:Monto", namespaces=namespaces)[0].text)
+                    total_tax += tax_node_amount
+
+                    if tax.id not in dict_tax:
+                        dict_tax[tax.id] = {'amount': 0.0}
+
+                    dict_tax[tax.id].update(amount=dict_tax[tax.id]['amount'] + tax_node_amount)
 
                     exonerations = tax_node.xpath("inv:Exoneracion", namespaces=namespaces)
                     if exonerations:
                         for exoneration_node in exonerations:
-                            exoneration_percentage = float(exoneration_node.xpath("inv:PorcentajeExoneracion",
-                                                                                  namespaces=namespaces)[0].text)
-                            tax = invoice.env['account.tax'].search([('percentage_exoneration',
-                                                                      '=',
-                                                                      exoneration_percentage),
-                                                                     ('type_tax_use', '=', 'purchase'),
-                                                                     ('non_tax_deductible', '=', False),
-                                                                     ('has_exoneration', '=', True),
-                                                                     ('active', '=', True)], limit=1)
-                            taxes.append((4, tax.id))
+                            exoneration_percentage = float(
+                                exoneration_node.xpath("inv:PorcentajeExoneracion", namespaces=namespaces)[0].text)
+                            tax = invoice.env['account.tax'].search(
+                                [('percentage_exoneration', '=', exoneration_percentage),
+                                 ('type_tax_use', '=', 'purchase'),
+                                 ('non_tax_deductible', '=', False),
+                                 ('has_exoneration', '=', True),
+                                 ('active', '=', True)],
+                                limit=1)
+
+                            if tax:
+                                taxes.append((4, tax.id))
                     else:
                         taxes.append((4, tax.id))
-
                 else:
                     if product_id and product_id.non_tax_deductible:
-                        raise UserError(_(str('Tax code %s and percentage %s as non-tax ', (tax_code, tax_amount)) +
-                                          'deductible is not registered in the system'))
-                    raise UserError(_(str('Tax code %s and percentage %s is not ' % (tax_code, tax_amount)) +
-                                      'registered in the system'))
+                        invoice.message_post(
+                            body='Tax code %s and percentage %s as non-tax deductible is not registered in the system' % (
+                            tax_code, tax_amount))
+                        _logger.info(
+                            'Tax code %s and percentage %s as non-tax deductible is not registered in the system' % (
+                            tax_code, tax_amount))
+                    else:
+                        _logger.info('Tax code %s and percentage %s is not registered in the system' % (tax_code, tax_amount))
+                        invoice.message_post(
+                            body='Tax code %s and percentage %s is not registered in the system' % (
+                                tax_code, tax_amount))
 
-            _logger.debug('E-INV CR - impuestos de linea: %s', (taxes))
-            columns = {'name': line.xpath("inv:Detalle", namespaces=namespaces)[0].text,
-                       'move_id': invoice.id,
-                       'price_unit': line.xpath("inv:PrecioUnitario", namespaces=namespaces)[0].text,
-                       'quantity': line.xpath("inv:Cantidad", namespaces=namespaces)[0].text,
-                       # 'product_uom_id': product_uom,
-                       'sequence': line.xpath("inv:NumeroLinea", namespaces=namespaces)[0].text,
-                       'discount': discount_percentage,
-                       'discount_note': discount_note,
-                       'product_id': product.id,
-                       'account_id': account_id.id,
-                       # 'analytic_account_id': analytic_account,
-                       'economic_activity_id': activity_id,
-                       'tax_ids': taxes}
-            new_lines.append((0, 0, columns))
+            _logger.debug('FECR - line taxes: %s' % (taxes))
+            invoice_line = invoice.env['account.move.line'].create({
+                'name': line.xpath("inv:Detalle", namespaces=namespaces)[0].text,
+                'move_id': invoice.id,
+                'price_unit': line.xpath("inv:PrecioUnitario", namespaces=namespaces)[0].text,
+                'quantity': line.xpath("inv:Cantidad", namespaces=namespaces)[0].text,
+                #'uom_id': product_uom,
+                'sequence': line.xpath("inv:NumeroLinea", namespaces=namespaces)[0].text,
+                'discount': discount_percentage,
+                # 'price_subtotal' =
+                'discount_note': discount_note,
+                # 'total_amount': total_amount,
+                'product_id': product,
+                #'account_id': account_id.id or False,
+                #'account_analytic_id': analytic_account,
+                # 'amount_untaxed': float(line.xpath("inv:SubTotal", namespaces=namespaces)[0].text),
+                'total_tax': total_tax,
+                'display_type': 'product',
+                'economic_activity_id': invoice.economic_activity_id.id,
+                "tax_ids": taxes
+            })
 
-        invoice.invoice_line_ids = new_lines
+            #invoice_line.price_unit = line.xpath("inv:PrecioUnitario", namespaces=namespaces)[0].text
+            #invoice_line
 
-    invoice.amount_total_electronic_invoice = invoice_xml.xpath("inv:ResumenFactura/inv:TotalComprobante",
-                                                                namespaces=namespaces)[0].text
-
-    tax_node = invoice_xml.xpath("inv:ResumenFactura/inv:TotalImpuesto", namespaces=namespaces)
-    if tax_node:
-        invoice.amount_tax_electronic_invoice = tax_node[0].text
-    invoice._compute_amount()
+            # This must be assigned after line is created
+            # invoice_line.tax_ids = taxes
+            # invoice_line.economic_activity_id = activity
+            new_lines += invoice_line
+            if not invoice.invoice_line_ids:
+                invoice.unlink()
+                raise UserError('Documento no cuenta con lineas de detalles.')
 
 def p12_expiration_date(p12file, password):
     try:
-        pkcs12 = crypto.load_pkcs12(base64.b64decode(p12file), password)
-        data = crypto.dump_certificate(crypto.FILETYPE_PEM, pkcs12.get_certificate())
-        cert = x509.load_pem_x509_certificate(data, default_backend())
+        password_bytes = bytes(password, 'utf-8')
+
+        private_key, cert, additional_certificates = load_key_and_certificates(
+            base64.b64decode(p12file),
+            password_bytes
+        )
         return cert.not_valid_after
-    except crypto.Error as crypte:
-        exc_str = str(crypte)
-        if exc_str.find('mac verify failure'):
-            raise
+    except Exception as e:
         raise
+def normalize_neighborhood(name: str) -> str:
+    """
+    Ensures the <Barrio> value meets Hacienda's minLength=5 rule.
+
+    - Empty input  → returns "" (caller should skip the tag).
+    - Length ≤ 4   → prepends 'Barrio ' to reach ≥ 5 characters.
+    - Always XML-escapes the result.
+
+    Parameters
+    ----------
+    name : str
+        The raw neighborhood name from the database.
+
+    Returns
+    -------
+    str
+        A normalized, XML-safe string (or empty if name is falsy).
+    """
+    if not name:
+        return ""
+    name = name.strip()
+    if len(name) < 5:  # 1-4 chars trigger prefix
+        name = f"Barrio {name}"
+    return escape(name)
