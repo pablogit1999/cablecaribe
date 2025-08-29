@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_order_form_inherit_subscription" model="ir.ui.view">
+            <field name="name">sale.order.form.inherit.subscription</field>
+            <field name="model">sale.order</field>
+            <field name="inherit_id" ref="sale.view_order_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='partner_id']" position="after">
+                    <field name="customer_type"/>
+                </xpath>
+                <xpath expr="//field[@name='payment_term_id']" position="after">
+                    <field name="route_type"/>
+                </xpath>
+                <xpath expr="//field[@name='date_order']" position="after">
+                    <field name="renewal_date"/>
+                    <field name="plan_type"/>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

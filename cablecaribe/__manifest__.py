@@ -10,9 +10,10 @@
     "license": "OPL-1",
     "category": "Other",
     "version": "17.0.1.0.1",
-    "depends": ["cr_electronic_invoice", "hr"],
+    "depends": ["cr_electronic_invoice", "hr", "sale_subscription"],
     "data": [
         "views/res_partner.xml",
+        "views/sale_order.xml"
     ],
     "cloc_exclude": [
         "./**/*",

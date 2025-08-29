@@ -30,9 +30,9 @@ class SubscriptionQuickCreate(models.TransientModel):
     plan_id = fields.Many2one('sale.subscription.plan', string="Plan recurrente")
     plan_type = fields.Selection(
         string='Tipo plan',
-        selection=[('simple', 'Simple'),
-                   ('duo', 'Duo'),
-                   ('tv', 'TV'), ],
+        selection=[('simple', 'Internet'),
+                   ('duo', 'Internet + CATV'),
+                   ('tv', 'CATV'), ],
         required=False, )
     payment_term_id = fields.Many2one('account.payment.term', string="Términos de pago")
 
