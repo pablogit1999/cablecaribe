@@ -12,7 +12,7 @@
         'static/description/icon.png',
     ],
 
-    'depends': ['mail', 'product', 'cr_electronic_invoice', 'contract', 'account', 'smartolt_connector'],
+    'depends': ['mail', 'product', 'cr_electronic_invoice', 'sale_subscription', 'account', 'smartolt_connector'],
 
     'data': [
         'security/security.xml',
