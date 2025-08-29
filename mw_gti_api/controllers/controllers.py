@@ -2,7 +2,7 @@ import logging
 
 from odoo import http
 from odoo.http import request
-from .controller_helper_v17 import ControllerHelperV16
+from .controller_helper_v17 import ControllerHelperV17
 from .invoice import InvoiceImpl
 
 _logger = logging.getLogger(__name__)
