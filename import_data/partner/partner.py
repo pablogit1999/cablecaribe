@@ -78,11 +78,11 @@ county_obj = env['res.country.district'].search([('name', 'ilike', 'Reventazón'
 
 if not county_obj:
     # Si no existe, puedes crearlo (solo si sabes la provincia/state correcta)
-    state_obj = env['res.country.county'].search([('id', '=', 232)], limit=1)  # ejemplo
+    # state_obj = env['res.country.county'].search([('id', '=', 232)], limit=1)  # ejemplo
     county_obj = env['res.country.district'].create({
         'code': '07',
         'name': 'Reventazón',
-        'county_id': state_obj.id if state_obj else False
+        'county_id': 232
     })
     env.cr.commit()  # Hacer commit para que exista antes de crear el distrito
 
