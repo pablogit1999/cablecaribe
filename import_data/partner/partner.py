@@ -78,11 +78,11 @@ county_obj = env['res.country.district'].search([('name', 'ilike', 'Reventazón'
 
 if not county_obj:
     # Si no existe, puedes crearlo (solo si sabes la provincia/state correcta)
-    # state_obj = env['res.country.county'].search([('id', '=', 232)], limit=1)  # ejemplo
+    state_obj = env['res.country.county'].search([('name', 'ilike', 'Siquirres')], limit=1)  # ejemplo
     county_obj = env['res.country.district'].create({
         'code': '07',
         'name': 'Reventazón',
-        'county_id': 7
+        'county_id': state_obj.id
     })
     env.cr.commit()  # Hacer commit para que exista antes de crear el distrito
 
@@ -118,7 +118,10 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         country_obj = None
 
         if distrito_codigo:
-            distrito_obj = env['res.country.district'].search([('name', '=', distrito_codigo)], limit=1)
+            distrito_id = get_distrito_id_by_name(distrito_codigo)
+            distrito_obj = env['res.country.district'].browse(distrito_id) if distrito_id else None
+            if not distrito_obj and distrito_codigo == 'REVENTAZON':
+                distrito_obj = env['res.country.district'].search([('name', 'ilike', 'Reventazón')], limit=1)
             county_obj = distrito_obj.county_id if distrito_obj else ''
             state_obj = county_obj.state_id if county_obj else ''
             country_obj = state_obj.country_id if state_obj else ''
