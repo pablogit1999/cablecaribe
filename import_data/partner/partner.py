@@ -82,7 +82,7 @@ if not county_obj:
     county_obj = env['res.country.district'].create({
         'code': '07',
         'name': 'Reventazón',
-        'county_id': 232
+        'county_id': 7
     })
     env.cr.commit()  # Hacer commit para que exista antes de crear el distrito
 
