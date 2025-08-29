@@ -110,7 +110,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                 distrito_obj = env['res.country.district'].create({
                     'code': '07',
                     'name': 'Reventazón',
-                    'county_id': 232,
+                    'county_id': 232
                 })
 
             county_obj = distrito_obj.county_id if distrito_obj else ''
