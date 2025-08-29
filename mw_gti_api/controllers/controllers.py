@@ -2,7 +2,7 @@ import logging
 
 from odoo import http
 from odoo.http import request
-from .controller_helper_v16 import ControllerHelperV16
+from .controller_helper_v17 import ControllerHelperV16
 from .invoice import InvoiceImpl
 
 _logger = logging.getLogger(__name__)
@@ -12,7 +12,7 @@ class GtiEndpointController(http.Controller):
     _invoice_impl = InvoiceImpl()
 
     def __init__(self):
-        self._controller_helper = ControllerHelperV16()
+        self._controller_helper = ControllerHelperV17()
 
     @http.route(route=['/api/Conectividad/ConsultaFactura'], type='json', auth='public', methods=['POST'])
     def get_invoice(self, **post):

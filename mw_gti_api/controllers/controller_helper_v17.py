@@ -1,9 +1,9 @@
 from .controller_helper_base import ControllerHelperBase, prepare_response_to_plain_json
 
 
-class ControllerHelperV16(ControllerHelperBase):
+class ControllerHelperV17(ControllerHelperBase):
     """
-    Implements controller helper for odoo v16
+    Implements controller helper for odoo v17
     """
 
     def _ensure_plain_response(self, request):
