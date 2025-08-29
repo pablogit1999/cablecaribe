@@ -72,7 +72,22 @@ ruta_errores = os.path.join(ruta_script, 'errores_importacion.txt')  # Definir l
 # Referencias en Odoo para Costa Rica
 ruc = env.ref("cr_electronic_invoice.Identificationtype_02").id  # RUC
 
-# Procesar los registros con RUC
+# Buscar si ya existe Reventazón
+# Buscar el cantón donde va Reventazón
+county_obj = env['res.country.district'].search([('name', 'ilike', 'Reventazón')], limit=1)
+
+if not county_obj:
+    # Si no existe, puedes crearlo (solo si sabes la provincia/state correcta)
+    state_obj = env['res.country.county'].search([('id', '=', 232)], limit=1)  # ejemplo
+    county_obj = env['res.country.district'].create({
+        'code': '07',
+        'name': 'Reventazón',
+        'county_id': state_obj.id if state_obj else False
+    })
+    env.cr.commit()  # Hacer commit para que exista antes de crear el distrito
+
+
+# Commit para asegurar que existe antes de procesar el Excel
 for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la fila 2 para evitar los encabezados
     procesados += 1
     try:
@@ -103,16 +118,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         country_obj = None
 
         if distrito_codigo:
-            distrito_id = get_distrito_id_by_name(distrito_codigo)  # Tu función que devuelve el ID
-            distrito_obj = env['res.country.district'].browse(distrito_id) if distrito_id else None
-
-            if distrito_codigo == 'REVENTAZON' and not distrito_obj:
-                distrito_obj = env['res.country.district'].create({
-                    'code': '07',
-                    'name': 'Reventazón',
-                    'county_id': 232
-                })
-
+            distrito_obj = env['res.country.district'].search([('name', '=', distrito_codigo)], limit=1)
             county_obj = distrito_obj.county_id if distrito_obj else ''
             state_obj = county_obj.state_id if county_obj else ''
             country_obj = state_obj.country_id if state_obj else ''
