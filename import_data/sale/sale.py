@@ -68,18 +68,17 @@ def excel_a_fecha(valor):
             except Exception:
                 continue
     return False
-
 def to_float(v, default=0.0):
     if v in (None, '', False):
         return default
     s = str(v).strip()
-    s = re.sub(r'[^\d.,-]', '', s)           # quita moneda/espacios
+    s = re.sub(r'[^\d.,-]', '', s)      # quita símbolo de moneda, espacios
     if s.count(',') == 1 and s.count('.') == 0:
-        s = s.replace(',', '.')              # 1.234,56 -> 1234.56
+        s = s.replace(',', '.')         # 123,45 -> 123.45
     elif s.count('.') > 1 and s.count(',') == 0:
-        s = s.replace('.', '')               # 1.234.567 -> 1234567
+        s = s.replace('.', '')          # 1.234.567 -> 1234567
     elif s.count(',') > 1 and s.count('.') == 0:
-        s = s.replace(',', '')               # 1,234,567 -> 1234567
+        s = s.replace(',', '')          # 1,234,567 -> 1234567
     try:
         return float(s)
     except:
