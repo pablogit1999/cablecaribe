@@ -85,7 +85,7 @@ def to_float(v, default=0.0):
         return default
 
 # uso:
-tarifa = to_float(row[IDX_TARIFA], 0.0)
+# tarifa = to_float(row[IDX_TARIFA], 0.0)
 
 
 ESTATE_MAP = {
@@ -142,7 +142,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         tipo_cliente = CUSTOMER_TYPE_MAP.get(str(row[IDX_TIPO_CLIENTE]).strip()) if row[IDX_TIPO_CLIENTE] else False
         producto_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
         quintil_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
-        tarifa = float(str(row[IDX_TARIFA]).replace(',', '.')) if row[IDX_TARIFA] not in (None, '') else 0.0
+        tarifa = to_float(row[IDX_TARIFA], 0.0)
 
         # print('--------------------_>', tarifa)
 
