@@ -230,7 +230,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             validity_date = fecha_vencimiento_excel
 
 
-        plan_rec = PlanModel.search([('name', '=', 'Mensual')], limit=1)
+        plan_rec = env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1)
 
 
         # Diccionario para sale.order (sin líneas) — estado se queda en borrador
