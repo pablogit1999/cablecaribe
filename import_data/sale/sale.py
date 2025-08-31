@@ -69,6 +69,26 @@ def excel_a_fecha(valor):
                 continue
     return False
 
+def to_float(v, default=0.0):
+    if v in (None, '', False):
+        return default
+    s = str(v).strip()
+    s = re.sub(r'[^\d.,-]', '', s)           # quita moneda/espacios
+    if s.count(',') == 1 and s.count('.') == 0:
+        s = s.replace(',', '.')              # 1.234,56 -> 1234.56
+    elif s.count('.') > 1 and s.count(',') == 0:
+        s = s.replace('.', '')               # 1.234.567 -> 1234567
+    elif s.count(',') > 1 and s.count('.') == 0:
+        s = s.replace(',', '')               # 1,234,567 -> 1234567
+    try:
+        return float(s)
+    except:
+        return default
+
+# uso:
+tarifa = to_float(row[IDX_TARIFA], 0.0)
+
+
 ESTATE_MAP = {
     'ACTIVO': 'sale',
     'ANULADO': 'cancel',
@@ -104,6 +124,7 @@ IDX_CLIENTE_VAT = 15
 IDX_TIPO_PLAN = 22
 IDX_TIPO_CLIENTE = 23
 IDX_PRODUCTO = 44
+IDX_TARIFA = 41
 
 # IDX_PERIODO = 24  # <- se espera "Mensual" o "Anual" (puedes ajustar este índice)
 
@@ -122,6 +143,9 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         tipo_cliente = CUSTOMER_TYPE_MAP.get(str(row[IDX_TIPO_CLIENTE]).strip()) if row[IDX_TIPO_CLIENTE] else False
         producto_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
         quintil_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
+        tarifa = float(str(row[IDX_TARIFA]).replace(',', '.')) if row[IDX_TARIFA] not in (None, '') else 0.0
+
+        # print('--------------------_>', tarifa)
 
         m = re.search(r'(?i)\bquintil\s*([123])\b', quintil_texto)
         quintil_num = int(m.group(1)) if m else None
@@ -175,7 +199,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         if not product_rec and candidato:
             product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', 'ilike', candidato)], limit=1)
 
-        print('--------------------->', product_rec.name if product_rec else 'No encontrado', '<---------------------')
+        # print('--------------------->', product_rec.name if product_rec else 'No encontrado', '<---------------------')
 
         # Validación: identificación (VAT) obligatoria
         if not cliente:
@@ -241,6 +265,21 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             created_total += 1
             print(f"[{procesados}] 🆕 CREADO Contrato {contract_id or order.name} (VAT {cliente})")
 
+        if product_rec:
+            line_vals = {
+                'product_id': product_rec.id,
+                'name': producto_texto or product_rec.name,
+                'product_uom_qty': 1.0,
+                'product_uom': product_rec.uom_id.id,
+                'price_unit': tarifa,
+                'discount': descuento_quintil if tiene_quintil else 0.0,  # 40/60/80 o 0
+            }
+            # Borrar líneas existentes y dejar solo la nueva
+            order.write({'order_line': [(5, 0, 0), (0, 0, line_vals)]})
+        else:
+            error_msg = f"[{procesados}] ❌ ERROR | No se pudo identificar producto desde: '{producto_texto}'."
+            errores.append(error_msg)
+            print(error_msg)
     except Exception as e:
         error_msg = f"[{procesados}] ❌ ERROR | {e}"
         errores.append(error_msg)

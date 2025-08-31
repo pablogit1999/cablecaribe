@@ -4,6 +4,8 @@ from odoo import fields, models
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    contract_id = fields.Char(string="ID contracto")
+
     state = fields.Selection(
         selection_add=[
             ('cut', 'Cortado'),
