@@ -176,36 +176,39 @@ class PartnerElectronic(models.Model):
     # -------------------------------------------------------------------------
 
     def action_get_economic_activities(self):
-        if self.vat:
-            json_response = api_facturae.get_economic_activities(self)
-            _logger.debug('E-INV CR  - Economic Activities: %s', json_response)
-            if json_response["status"] == 200:
-                activities = json_response["activities"]
-                # Activity Codes
-                a_codes = list([])
-                for activity in activities:
-                    if activity["estado"] == "A":
-                        a_codes.append(activity["codigo"])
-                economic_activities = self.env['economic.activity'].with_context(active_test=False).search([('code','in', a_codes)])
+        for record in self:
+            if record.vat:
+                json_response = api_facturae.get_economic_activities(record)
+                _logger.debug('E-INV CR  - Economic Activities: %s', json_response)
+                if json_response["status"] == 200:
+                    activities = json_response["activities"]
+                    # Activity Codes
+                    a_codes = list([])
+                    for activity in activities:
+                        if activity["estado"] == "A":
+                            a_codes.append(activity["codigo"])
+                    economic_activities = self.env['economic.activity'].with_context(active_test=False).search([('code','in', a_codes)])
 
-                self.economic_activities_ids = economic_activities
-                self.name = json_response["name"]
-                self.inscribed = True if json_response['situacion'] == 'Inscrito' or json_response['situacion'] == 'Inscrito de Oficio' else False  # Nota la "I" mayúscula
+                    record.economic_activities_ids = economic_activities
+                    record.name = json_response["name"]
+                    record.inscribed = True if json_response['situacion'] == 'Inscrito' or json_response['situacion'] == 'Inscrito de Oficio' else False  # Nota la "I" mayúscula
+                    if record.vat:
+                        record.definir_informacion(record.vat)
 
-                if len(a_codes) >= 1:
-                    self.activity_id = economic_activities[0]
+                    if len(a_codes) >= 1:
+                        record.activity_id = economic_activities[:1].id
+                else:
+                    alert = {
+                        'title': json_response["status"],
+                        'message': json_response["text"]
+                    }
+                    return {'value': {'vat': ''}, 'warning': alert}
             else:
                 alert = {
-                    'title': json_response["status"],
-                    'message': json_response["text"]
+                    'title': 'Atención',
+                    'message': _('Company VAT is invalid')
                 }
                 return {'value': {'vat': ''}, 'warning': alert}
-        else:
-            alert = {
-                'title': 'Atención',
-                'message': _('Company VAT is invalid')
-            }
-            return {'value': {'vat': ''}, 'warning': alert}
 
     def definir_informacion_exo(self, cedula):
         url_base = self.sudo().env.company.url_base_exo

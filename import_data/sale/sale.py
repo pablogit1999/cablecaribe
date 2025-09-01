@@ -68,6 +68,7 @@ def excel_a_fecha(valor):
             except Exception:
                 continue
     return False
+
 def to_float(v, default=0.0):
     if v in (None, '', False):
         return default
@@ -125,6 +126,11 @@ IDX_TIPO_CLIENTE = 23
 IDX_PRODUCTO = 44
 IDX_TARIFA = 41
 
+# print('Elimninar lineas')
+# # ⚠️ cuidado: esto elimina TODAS las líneas de pedidos de venta
+# env['sale.order.line'].search([]).unlink()
+
+
 # IDX_PERIODO = 24  # <- se espera "Mensual" o "Anual" (puedes ajustar este índice)
 
 # Procesamiento principal
@@ -142,16 +148,24 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         tipo_cliente = CUSTOMER_TYPE_MAP.get(str(row[IDX_TIPO_CLIENTE]).strip()) if row[IDX_TIPO_CLIENTE] else False
         producto_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
         quintil_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
-        tarifa = to_float(row[IDX_TARIFA], 0.0)
+        tarifa = (to_float(row[IDX_TARIFA], 0.0))
 
         # print('--------------------_>', tarifa)
 
         m = re.search(r'(?i)\bquintil\s*([123])\b', quintil_texto)
         quintil_num = int(m.group(1)) if m else None
         tiene_quintil = bool(m)
-        DESCUENTO_POR_QUINTIL = {1: 40.0, 2: 60.0, 3: 80.0}
-        descuento_quintil = DESCUENTO_POR_QUINTIL.get(quintil_num, 0.0)
+        MONTO_DESCUENTO_QUINTIL = {1: 8000.0, 2: 6000.0, 3: 4000.0}
+        descuento_quintil = MONTO_DESCUENTO_QUINTIL.get(quintil_num, 0.0)
         quintil_tag = f"QUINTIL {quintil_num}" if m else ''
+
+        precio_base = (tarifa + descuento_quintil) / 1.1475 if tiene_quintil else (tarifa / 1.1475)
+
+        print('Tarifa 1--------------------------->', precio_base)
+        precio_base2 = (tarifa + descuento_quintil) / 1.13 if tiene_quintil else (tarifa / 1.13)
+        print('Tarifa 2--------------------------->', precio_base)
+
+
 
         product_rec = False
 
@@ -198,6 +212,12 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         if not product_rec and candidato:
             product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', 'ilike', candidato)], limit=1)
 
+        # print('------------------>', tipo_plan)
+        if tipo_plan == 'tv':
+            product_rec = PRODUCT.search([('name', 'ilike', 'Plan SOLOTV')], limit=1)
+
+
+
         # print('--------------------->', product_rec.name if product_rec else 'No encontrado', '<---------------------')
 
         # Validación: identificación (VAT) obligatoria
@@ -231,6 +251,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
 
 
         plan_rec = env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1)
+
 
 
         # Diccionario para sale.order (sin líneas) — estado se queda en borrador
@@ -270,11 +291,26 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                 'name': producto_texto or product_rec.name,
                 'product_uom_qty': 1.0,
                 'product_uom': product_rec.uom_id.id,
-                'price_unit': tarifa,
-                'discount': descuento_quintil if tiene_quintil else 0.0,  # 40/60/80 o 0
+                'price_unit': precio_base if tipo_plan != 'tv' else precio_base2,
             }
+            order_line_vals = [line_vals]
+            if tiene_quintil and descuento_quintil:
+                # Busca un producto de tipo "Descuento" fijo previamente definido en tu catálogo
+                descuento_product = env['product.product'].search([('default_code', '=', 'QUINTIL')],
+                                                                       limit=1)
+                if descuento_product:
+                    line_vals_descuento = {
+                        'product_id': descuento_product.id,
+                        'name': f"Descuento {quintil_tag}",
+                        'product_uom_qty': 1.0,
+                        'product_uom': descuento_product.uom_id.id,
+                        'price_unit': -descuento_quintil,  # negativo para restar del total
+                    }
+                    # Añadir la línea de descuento a la lista de líneas de la orden
+                    order_line_vals.append(line_vals_descuento)
+
             # Borrar líneas existentes y dejar solo la nueva
-            order.write({'order_line': [(5, 0, 0), (0, 0, line_vals)]})
+            order.write({'order_line': [(5, 0, 0)] + [(0, 0, l) for l in order_line_vals]})
         else:
             error_msg = f"[{procesados}] ❌ ERROR | No se pudo identificar producto desde: '{producto_texto}'."
             errores.append(error_msg)

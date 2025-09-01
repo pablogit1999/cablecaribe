@@ -2,6 +2,7 @@ import os
 
 import openpyxl
 import pandas as pd
+from datetime import datetime, timedelta, date
 
 # Inicializar el modelo PARTNER
 PARTNER = env['res.partner']
@@ -72,6 +73,29 @@ ruta_errores = os.path.join(ruta_script, 'errores_importacion.txt')  # Definir l
 # Referencias en Odoo para Costa Rica
 ruc = env.ref("cr_electronic_invoice.Identificationtype_02").id  # RUC
 
+def excel_a_fecha(valor):
+    """Convierte diferentes formatos a datetime.date:
+       - Si es número (serial Excel) -> convierte asumiendo base 1899-12-30
+       - Si es string -> intenta varios formatos comunes
+       - Si es datetime/date -> lo deja
+    """
+    if valor in (None, '', False):
+        return False
+    if isinstance(valor, (datetime,)):
+        return valor.date()
+    if isinstance(valor, (float, int)):
+        # serial Excel (Windows): base 1899-12-30
+        base = datetime(1899, 12, 30)
+        return (base + timedelta(days=float(valor))).date()
+    if isinstance(valor, str):
+        v = valor.strip()
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%m/%d/%Y"):
+            try:
+                return datetime.strptime(v, fmt).date()
+            except Exception:
+                continue
+    return False
+
 # Buscar si ya existe Reventazón
 # Buscar el cantón donde va Reventazón
 county_obj = env['res.country.district'].search([('name', 'ilike', 'Reventazón')], limit=1)
@@ -99,6 +123,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         correo = str(row[16]).strip()  # Email
         latitud = float(row[17]) if pd.notna(row[17]) else 0
         longitud = float(row[18]) if pd.notna(row[18]) else 0
+        nacimiento = excel_a_fecha((row[19]).strip())  # Fecha de Nacimiento
 
         # Asegurarse de que ruc y cedula sean cadenas de texto y manejar casos de NaN
         ruc_value = str(row[0]).strip() if pd.notna(row[0]) else ''
@@ -118,6 +143,8 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         country_obj = None
 
         if distrito_codigo:
+            if distrito_codigo == 'Sin parroquia':
+                distrito_codigo = ciudad_codigo
             distrito_id = get_distrito_id_by_name(distrito_codigo)
             distrito_obj = env['res.country.district'].browse(distrito_id) if distrito_id else None
             if not distrito_obj and distrito_codigo == 'REVENTAZON':
@@ -145,6 +172,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             'partner_longitude': longitud,
             'active': True,
             'lang': 'es_CR',
+            'birthdate_date': nacimiento if nacimiento else False,
             'customer_rank': 1 if es_cliente else 0,
             'supplier_rank': 1 if es_proveedor else 0,
         }
@@ -181,21 +209,21 @@ contactos_ids = [contacto.id for contacto in
                  contactos_creados]  # Obtener los IDs de los contactos creados o actualizados
 
 # Ejecutar el metodo en masa para los contactos
-# try:
-#     contactos = PARTNER.browse(contactos_ids)
-#     contactos.action_get_economic_activities()
-#     print(f"🧑‍💼 Ejecutado action_get_economic_activities para {len(contactos)} contactos.")
-# except Exception as e:
-#     print(f"❌ Error al ejecutar action_get_economic_activities para los contactos. Error: {str(e)}")
+try:
+    contactos = PARTNER.browse(contactos_ids)
+    contactos.action_get_economic_activities()
+    print(f"🧑‍💼 Ejecutado action_get_economic_activities para {len(contactos)} contactos.")
+except Exception as e:
+    print(f"❌ Error al ejecutar action_get_economic_activities para los contactos. Error: {str(e)}")
 
-for contacto in contactos_creados:
-    try:
-        contacto.action_get_economic_activities()
-        print(f"🧑‍💼 Ejecutado action_get_economic_activities para: {contacto.name} (ID: {contacto.id})")
-    except Exception as e:
-        error_msg = f"❌ Error al ejecutar action_get_economic_activities para {contacto.name} (ID: {contacto.id}): {str(e)}"
-        errores.append(error_msg)
-        print(error_msg)
+# for contacto in contactos_creados:
+#     try:
+#         contacto.action_get_economic_activities()
+#         print(f"🧑‍💼 Ejecutado action_get_economic_activities para: {contacto.name} (ID: {contacto.id})")
+#     except Exception as e:
+#         error_msg = f"❌ Error al ejecutar action_get_economic_activities para {contacto.name} (ID: {contacto.id}): {str(e)}"
+#         errores.append(error_msg)
+#         print(error_msg)
 
 # Guardar errores en un archivo
 if errores:

@@ -6,8 +6,22 @@
         <field name="inherit_id" ref="base.view_res_partner_filter"/>
         <field name="arch" type="xml">
             <xpath expr="//filter[@name='type_company']" position="after">
-                <filter string="Empleado" name="employee_ids" domain="[('employee_ids', '!=', False)]" groups="hr.group_hr_user"/>
+                <filter string="Empleado" name="employee_ids" domain="[('employee_ids', '!=', False)]"
+                        groups="hr.group_hr_user"/>
             </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_form_inherit_cablecaribe" model="ir.ui.view">
+        <field name="name">view.partner.form.inherit.cablecaribe</field>
+         <field name="model">res.partner</field>
+        <field name="type">form</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <field name="website" position="after">
+                <field name="birthdate_date"/>
+                <field name="age"/>
+            </field>
         </field>
     </record>
 </odoo>
