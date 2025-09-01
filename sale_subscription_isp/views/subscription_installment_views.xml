@@ -1,54 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-  <record id="view_subscription_installment_tree" model="ir.ui.view">
-    <field name="name">subscription.installment.tree</field>
-    <field name="model">subscription.installment</field>
-    <field name="arch" type="xml">
-      <tree>
-        <field name="id"/>
-        <field name="subscription_id"/>
-        <field name="partner_id"/>
-          <field name="month_index"/>
-        <field name="date_due"/>
-        <field name="amount_total"/>
-        <field name="state"/>
-      </tree>
-    </field>
-  </record>
+    <record id="view_subscription_installment_tree" model="ir.ui.view">
+        <field name="name">subscription.installment.tree</field>
+        <field name="model">subscription.installment</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="id"/>
+                <field name="subscription_id"/>
+                <field name="partner_id"/>
+                <field name="month_index"/>
+                <field name="date_due"/>
+                <field name="amount_total"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
 
-  <record id="view_subscription_installment_form" model="ir.ui.view">
-    <field name="name">subscription.installment.form</field>
-    <field name="model">subscription.installment</field>
-    <field name="arch" type="xml">
-      <form>
-        <sheet>
-          <group>
-            <field name="subscription_id"/>
-            <field name="partner_id"/>
-              <field name="month_index"/>
-            <field name="date_due"/>
-              <field name="amount_internet"/>
-              <field name="amount_tv"/>
-            <field name="amount_subsidy"/>
-            <field name="tax_iva"/>
-            <field name="tax_911"/>
-            <field name="tax_cr"/>
-            <field name="amount_total"/>
-            <field name="state"/>
-            <field name="invoice_id"/>
-            <field name="payment_ref"/>
-            <field name="external_reference"/>
-          </group>
-        </sheet>
-      </form>
-    </field>
-  </record>
+    <record id="view_subscription_installment_form" model="ir.ui.view">
+        <field name="name">subscription.installment.form</field>
+        <field name="model">subscription.installment</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="subscription_id"/>
+                        <field name="partner_id"/>
+                        <field name="month_index"/>
+                        <field name="date_due"/>
+                        <field name="amount_internet"/>
+                        <field name="amount_tv"/>
+                        <field name="amount_subsidy"/>
+                        <field name="tax_iva"/>
+                        <field name="tax_911"/>
+                        <field name="tax_cr"/>
+                        <field name="amount_total"/>
+                        <field name="state"/>
+                        <field name="invoice_id"/>
+                        <field name="payment_ref"/>
+                        <field name="external_reference"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
 
-  <record id="action_subscription_installments" model="ir.actions.act_window">
-    <field name="name">Cuotas de Suscripción</field>
-    <field name="res_model">subscription.installment</field>
-    <field name="view_mode">tree,form</field>
-  </record>
+    <record id="action_subscription_installments" model="ir.actions.act_window">
+        <field name="name">Cuotas de Suscripción</field>
+        <field name="res_model">subscription.installment</field>
+        <field name="view_mode">tree,form</field>
+    </record>
 
-  <menuitem id="menu_subscription_installments" name="Cuotas" parent="sale.sale_subscription_menu" action="action_subscription_installments"/>
 </odoo>

@@ -19,6 +19,12 @@
                   parent="sale_subscription.menu_sale_subscription"
                   sequence="50"
                   action="action_subscription_quick_create"/>
+        <menuitem id="menu_subscription_installments"
+                  name="Cuotas"
+                  parent="sale_subscription.menu_sale_subscription"
+                  sequence="51"
+                  action="action_subscription_installments"/>
+
 
     </data>
 </odoo>

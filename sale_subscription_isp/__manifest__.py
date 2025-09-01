@@ -17,6 +17,7 @@
         'views/cc_isp_quintil_views.xml',
         'views/cc_isp_plan_views.xml',
         'views/sale_order_views.xml',
+        'views/subscription_installment_views.xml',
         'views/subscription_quick_create_views.xml',
         'views/cc_isp_menu.xml',
     ],

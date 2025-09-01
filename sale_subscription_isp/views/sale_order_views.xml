@@ -9,9 +9,24 @@
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="customer_type"/>
+                <field name="contract_id"/>
                 <field name="quintil_flag" readonly="0"/>
                 <field name="quintil_id" invisible="not quintil_flag" readonly="0"/>
                 <field name="courtesy"/>
+                <field name="price_internet"/>
+                <field name="price_tv"/>
+            </xpath>
+            <xpath expr="//field[@name='payment_term_id']" position="after">
+                <field name="route_type"/>
+                <field name="subsidy_months"/>
+                <field name="activated"/>
+                <field name="company_currency_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='date_order']" position="after">
+                <field name="renewal_date"/>
+                <field name="plan_type"/>
+                <field name="sale_plan_id"/>
             </xpath>
         </field>
     </record>
