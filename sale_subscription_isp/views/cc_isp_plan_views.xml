@@ -23,17 +23,19 @@
                             <field name="direction_down"/>
                         </group>
                     </group>
-                   <group>
+                    <group>
                         <group>
-                         <field name="amount"/>
-                        <field name="tv_percent"/>
-                        <field name="sop_percent"/>
-                    </group>
+                            <field name="amount"/>
+                            <field name="internet_percent"/>
+                            <field name="tv_percent"/>
+                            <field name="sop_percent"/>
+                        </group>
                         <group>
-                        <field name="amount_duo"/>
-                        <field name="internet_percent"/>
+                            <field name="internet_percent_duo"/>
+                            <field name="tv_percent_duo"/>
+                            <field name="sop_percent_duo"/>
+                        </group>
                     </group>
-                   </group>
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids" groups="base.group_user"/>
@@ -55,7 +57,6 @@
                 <field name="speed_up"/>
                 <field name="speed_down"/>
                 <field name="amount"/>
-                <field name="amount_duo"/>
             </tree>
         </field>
     </record>

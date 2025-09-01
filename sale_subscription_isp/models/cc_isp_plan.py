@@ -16,12 +16,16 @@ class CableCaribePlan(models.Model):
     direction_up = fields.Char(string='Dirección Up')
     speed_down = fields.Char(string='Velocidad Down')
     direction_down = fields.Char(string='Dirección Down')
-    type = fields.Char(string='Tipo')
+    type = fields.Selection(
+        string='Tipo',
+        selection=[('internet', 'Internet'),
+                   ('duo', 'Internet + CATV'),
+                   ('tv', 'CATV'), ],
+        default='internet',
+        required=False, )
+
     amount = fields.Float(
         string='Monto',
-        required=False)
-    amount_duo = fields.Float(
-        string='Monto DUO',
         required=False)
     tv_percent = fields.Float(
         string='% TV',
@@ -31,6 +35,15 @@ class CableCaribePlan(models.Model):
         required=False)
     internet_percent = fields.Float(
         string='% Internet',
+        required=False)
+    tv_percent_duo = fields.Float(
+        string='% TV DUO',
+        required=False)
+    sop_percent_duo = fields.Float(
+        string='% SOP DUO',
+        required=False)
+    internet_percent_duo = fields.Float(
+        string='% Internet DUO',
         required=False)
 
     def action_get_profiles(self):

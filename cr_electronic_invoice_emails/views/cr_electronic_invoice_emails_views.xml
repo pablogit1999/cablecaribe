@@ -66,6 +66,7 @@
        <menuitem
                 id="menu_cr_electronic_invoice_emails"
                 name="Proveedores"
+                web_icon="cr_electronic_invoice_emails,static/description/icon.png"
                 sequence="10"/>
 
         <menuitem
