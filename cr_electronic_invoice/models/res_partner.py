@@ -178,7 +178,7 @@ class PartnerElectronic(models.Model):
     def action_get_economic_activities(self):
         for record in self:
             if record.vat:
-                json_response = api_facturae.get_economic_activities(self)
+                json_response = api_facturae.get_economic_activities(record)
                 _logger.debug('E-INV CR  - Economic Activities: %s', json_response)
                 if json_response["status"] == 200:
                     activities = json_response["activities"]
