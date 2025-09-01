@@ -239,6 +239,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
 
         # --- "hasta" (validity_date): último día del mismo mes del año siguiente ---
         validity_date = False
+
         if fecha:
             same_month_next_year = date(fecha.year + 1, fecha.month, 1)
             validity_date = ultimo_dia_mes(same_month_next_year)
@@ -281,21 +282,31 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
 
         line_vals = []
 
+        total_internet = 0
+        total_tv = 0
         precio_soporte = 0
         precio = 0
 
-        if tipo_plan == 'tv':
-            precio_soporte = precio_base2 * 0.25
 
         if tipo_plan == 'simple':
-            precio_soporte = precio_base * 0.22
+            soporte_sin_imp = (tarifa * 0.22)
+            precio_soporte = soporte_sin_imp  / 1.13
+            total = tarifa - soporte_sin_imp
+            total_internet  = (total * 0.984749500) / 1.13
+
+        if tipo_plan == 'tv':
+            soporte_sin_imp = (tarifa * 0.25)
+            precio_soporte = soporte_sin_imp  / 1.13
+            total = tarifa - soporte_sin_imp
+            total_tv  = total / 1.13
 
         if tipo_plan == 'duo':
-            precio_soporte = precio_base * 0.1687
+            soporte_sin_imp = (tarifa * 0.168756027000964)
+            precio_soporte = soporte_sin_imp / 1.13
 
-        precio_soporte = (precio_base2 if tipo_plan == 'tv' else precio_base) - precio_soporte
-        precio_soporte = (precio_base2 if tipo_plan == 'tv' else precio_base) - precio_soporte
-        total = (precio_base2 if tipo_plan == 'tv' else precio_base) - precio_soporte
+            total_tv = ((tarifa - soporte_sin_imp) * 0.68954) / 1.13
+            total_internet = ((tarifa - soporte_sin_imp) * 0.3057254) / 1.13
+
 
 
         if product_rec and tipo_plan != 'tv':
@@ -305,7 +316,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                     'name': producto_texto or product_rec.name,
                     'product_uom_qty': 1.0,
                     'product_uom': product_rec.uom_id.id,
-                    'price_unit': total,
+                    'price_unit': total_internet,
                 }
             )
 
@@ -316,7 +327,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                     'name': producto_texto or product_tv.name,
                     'product_uom_qty': 1.0,
                     'product_uom': product_tv.uom_id.id,
-                    'price_unit': total,
+                    'price_unit': total_tv,
                 }
             )
 
