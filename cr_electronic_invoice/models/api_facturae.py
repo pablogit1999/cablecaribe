@@ -594,7 +594,7 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
     if otrosCargos:
         sb.append('<OtrosCargos>')
         for otro_cargo in otrosCargos:
-            sb.append('<TipoDocumento>' + str(otrosCargos[otro_cargo]['TipoDocumento']) + '</TipoDocumento>')
+            sb.append('<TipoDocumentoOC>' + str(otrosCargos[otro_cargo]['TipoDocumento']) + '</TipoDocumentoOC>')
 
             if otrosCargos[otro_cargo].get('NumeroIdentidadTercero'):
                 sb.append('<NumeroIdentidadTercero>' +
