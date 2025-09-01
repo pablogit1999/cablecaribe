@@ -1,79 +1,56 @@
-# ========= Utilidad de normalización =========
-import re, unicodedata
-
-def norm(code):
-    if code is None:
-        return ''
-    s = unicodedata.normalize('NFKC', str(code)).strip()
-    s = re.sub(r'\s+', '', s)  # sin espacios
-    return s
-
-# ========= Parte 1: Eliminar cuentas existentes (excepto las permitidas) =========
+# Parte 1: Eliminar cuentas existentes (excepto las permitidas)
 codigos_permitidos = [
     '0.111101', '0.111201', '0.11121', '0.11122',
     '0.112001', '0.211001', '0.212101', '0.410001', '0.511301',
     '100.004.001.000.000','200.001.000.000.000','100.001.001.000.000',
-    '200.002.002.000.000',
+    '200.002.002.000.000'
 ]
-permitidos_norm = {norm(c) for c in codigos_permitidos}
 
-# Solo cuentas de la compañía actual (más seguro)
-all_accounts = env['account.account'].search([('company_id', '=', env.company.id)])
+# Buscar todas las cuentas contables
+all_accounts = env['account.account'].search([])
 
-kept, deleted, deprecated = 0, 0, 0
+# Eliminar todas excepto las permitidas
 for account in all_accounts:
-    if norm(account.code) in permitidos_norm:
-        print(f"✅ Conservando cuenta: {account.code} - {account.name}")
-        kept += 1
-        continue
-    try:
+    if account.code not in codigos_permitidos:
         print(f"🗑️ Eliminando cuenta: {account.code} - {account.name}")
         account.unlink()
-        env.cr.commit()
-        deleted += 1
-    except Exception as e:
-        env.cr.rollback()
-        # Si no se puede borrar (en uso, propiedades, etc.), deshabilitar
-        account.deprecated = True
-        env.cr.commit()
-        print(f"⚠️ No se pudo eliminar {account.code}: {e}\n   → Marcada como 'Deprecated'.")
-        deprecated += 1
 
-print(f"\nResumen eliminación → Conservadas: {kept} | Eliminadas: {deleted} | Deprecated: {deprecated}\n")
-
-# ========= Parte 2: Actualizar cuentas clave =========
-cuenta_cobrar_actual  = env['account.account'].search([('code', '=', '0.112001'), ('company_id','=',env.company.id)], limit=1)
-cuenta_pagar_actual   = env['account.account'].search([('code', '=', '0.211001'), ('company_id','=',env.company.id)], limit=1)
-cuenta_efectivo_actual= env['account.account'].search([('code', '=', '0.111101'), ('company_id','=',env.company.id)], limit=1)
-cuenta_impuesto       = env['account.account'].search([('code', '=', '0.212101'), ('company_id','=',env.company.id)], limit=1)
-
-def safe_update_code(acc, new_code, new_name):
-    """Evita choque de códigos: si ya existe otro con ese code, solo renombra."""
-    if not acc:
-        return
-    conflict = env['account.account'].search([
-        ('code', '=', new_code),
-        ('company_id', '=', env.company.id),
-        ('id', '!=', acc.id),
-    ], limit=1)
-    vals = {'name': new_name}
-    if not conflict:
-        vals['code'] = new_code
-    acc.write(vals)
-    env.cr.commit()
-    print(f"🔄 Actualizada {acc.code} → name='{new_name}'" + ("" if conflict else f", code='{new_code}'"))
+# Parte 2: Actualizar las cuentas de "Cuentas por cobrar" y "Cuentas por pagar"
+# Buscar la cuenta 0.112001 y 0.211001
+cuenta_cobrar_actual = env['account.account'].search([('code', '=', '0.112001')], limit=1)
+cuenta_pagar_actual = env['account.account'].search([('code', '=', '0.211001')], limit=1)
+cuenta_efectivo_actual = env['account.account'].search([('code', '=', '0.111101')], limit=1)
+cuenta_impuesto = env['account.account'].search([('code', '=', '0.212101')], limit=1)
 
 if cuenta_impuesto:
-    safe_update_code(cuenta_impuesto, '200.002.002.000.000', 'Impuesto Ventas por Pagar 13%')
+    cuenta_impuesto.write({
+        'code': '200.002.002.000.000',  # Cambiar el código a 100.004.001.000.000
+        'name': 'Impuesto Ventas por Pagar 13%',  # Cambiar el nombre a 'Cuentas por cobrar'
+    })
+    env.cr.commit()
 
+# Actualizar las cuentas si existen
 if cuenta_cobrar_actual:
-    safe_update_code(cuenta_cobrar_actual, '100.004.001.000.000', 'Cuentas por cobrar')
+    cuenta_cobrar_actual.write({
+        'code': '100.004.001.000.000',  # Cambiar el código a 100.004.001.000.000
+        'name': 'Cuentas por cobrar',  # Cambiar el nombre a 'Cuentas por cobrar'
+    })
+    env.cr.commit()
 
 if cuenta_efectivo_actual:
-    safe_update_code(cuenta_efectivo_actual, '100.001.001.000.000', 'Caja Chica Colones Cuadrilla')
+    cuenta_efectivo_actual.write({
+        'code': '100.001.001.000.000',  # Cambiar el código a 200.001.000.000.000
+        'name': 'Caja Chica Colones Cuadrilla',  # Cambiar el nombre a 'Cuentas por pagar'
+    })
+    env.cr.commit()
 
 if cuenta_pagar_actual:
-    safe_update_code(cuenta_pagar_actual, '200.001.000.000.000', 'Cuentas por pagar')
+    cuenta_pagar_actual.write({
+        'code': '200.001.000.000.000',  # Cambiar el código a 200.001.000.000.000
+        'name': 'Cuentas por pagar',  # Cambiar el nombre a 'Cuentas por pagar'
+    })
+    env.cr.commit()
+
 
 # Parte 3: Crear nuevas cuentas contables desde un diccionario
 cuentas_data = [
@@ -172,17 +149,22 @@ cuentas_data = [
 
 # Crear cuentas
 for cuenta in cuentas_data:
-    Account = env['account.account'].with_company(env.company.id)
-    existing = Account.search([('code', '=', cuenta['code']), ('company_id','=',env.company.id)], limit=1)
+    # Comprobar si la cuenta ya existe
+    existing = env['account.account'].search([('code', '=', cuenta['code'])], limit=1)
+
     if not existing:
-        Account.create(cuenta)
+        # Si la cuenta no existe, la creamos
+        env['account.account'].create(cuenta)
         print(f"✅ Cuenta creada: {cuenta['code']} - {cuenta['name']}")
     else:
+        # Si la cuenta ya existe, la actualizamos
         existing.write({
-            'name': cuenta['name'],
-            'account_type': cuenta['account_type'],
-            'reconcile': cuenta.get('reconcile', False),
+            'name': cuenta['name'],  # Actualizar el nombre de la cuenta
+            'account_type': cuenta['account_type'],  # Actualizar el tipo de cuenta
+            'reconcile': cuenta.get('reconcile', False),  # Actualizar el campo reconcile, si existe en el diccionario
         })
         print(f"🔄 Cuenta actualizada: {cuenta['code']} - {cuenta['name']}")
+
+    # Realizar commit después de cada creación o actualización de cuenta
     env.cr.commit()
 
