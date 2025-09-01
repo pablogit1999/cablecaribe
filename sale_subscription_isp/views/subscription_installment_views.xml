@@ -8,6 +8,7 @@
         <field name="id"/>
         <field name="subscription_id"/>
         <field name="partner_id"/>
+          <field name="month_index"/>
         <field name="date_due"/>
         <field name="amount_total"/>
         <field name="state"/>
@@ -24,9 +25,15 @@
           <group>
             <field name="subscription_id"/>
             <field name="partner_id"/>
+              <field name="month_index"/>
             <field name="date_due"/>
-            <field name="amount_total"/>
+              <field name="amount_internet"/>
+              <field name="amount_tv"/>
             <field name="amount_subsidy"/>
+            <field name="tax_iva"/>
+            <field name="tax_911"/>
+            <field name="tax_cr"/>
+            <field name="amount_total"/>
             <field name="state"/>
             <field name="invoice_id"/>
             <field name="payment_ref"/>
