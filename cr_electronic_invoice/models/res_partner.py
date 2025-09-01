@@ -196,7 +196,7 @@ class PartnerElectronic(models.Model):
                         record.definir_informacion(record.vat)
 
                     if len(a_codes) >= 1:
-                        record.activity_id = economic_activities[0]
+                        record.activity_id = economic_activities[:1].id
                 else:
                     alert = {
                         'title': json_response["status"],
