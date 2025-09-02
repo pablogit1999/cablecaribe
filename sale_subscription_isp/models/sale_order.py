@@ -1,5 +1,6 @@
 # Copyright 2025 Manexware S.A.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from dateutil.relativedelta import relativedelta
 from pkg_resources import require
 
 from odoo import fields, models

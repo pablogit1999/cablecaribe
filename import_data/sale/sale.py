@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import os
+from dataclasses import fields
 from datetime import datetime, timedelta, date  # <-- necesario para excel_a_fecha y date_order
 import re
 import openpyxl
@@ -102,7 +103,7 @@ ESTATE_MAP = {
 }
 
 PLAN_TYPE_MAP = {
-    "Internet": "simple",
+    "Internet": "internet",
     "Internet + CATV": "duo",
     "CATV": "tv",
 }
@@ -133,6 +134,8 @@ IDX_TARIFA = 41
 
 # IDX_PERIODO = 24  # <- se espera "Mensual" o "Anual" (puedes ajustar este índice)
 
+soporte = PRODUCT.search([('name', '=', 'Soporte')], limit=1)
+
 # Procesamiento principal
 for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la fila 2 para evitar encabezados
     procesados += 1
@@ -150,8 +153,6 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         quintil_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
         tarifa = (to_float(row[IDX_TARIFA], 0.0))
 
-        # print('--------------------_>', tarifa)
-
         m = re.search(r'(?i)\bquintil\s*([123])\b', quintil_texto)
         quintil_num = int(m.group(1)) if m else None
         tiene_quintil = bool(m)
@@ -161,22 +162,25 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
 
         precio_base = (tarifa + descuento_quintil) / 1.1475 if tiene_quintil else (tarifa / 1.1475)
 
-        print('Tarifa 1--------------------------->', precio_base)
         precio_base2 = (tarifa + descuento_quintil) / 1.13 if tiene_quintil else (tarifa / 1.13)
-        print('Tarifa 2--------------------------->', precio_base)
 
+        lista_productos = []
 
 
         product_rec = False
+        product_tv = False
 
         # Limpia el texto (ya traes producto_texto)
         candidato = re.sub(r'(?i)quintil[\w\s:/-]*', '', producto_texto)  # quita “QUINTIL …”
         candidato = re.sub(r'[/:]', ' ', candidato)  # reemplaza / :
         candidato = re.sub(r'\s+', ' ', candidato).strip()
+        candidato = re.sub(r'\bFTTH\b', '', candidato, flags=re.IGNORECASE)
+        candidato = re.sub(r'\bDUO\b', '', candidato, flags=re.IGNORECASE)
 
         # Detecta valor + unidad (mega/mb/m o giga/gb/g)
         m_vel = re.search(r'(\d+(?:[.,]\d+)?)\s*(m|mega?s?|mb|mbps|g|giga?s?|gb|gbps)\b', candidato,
                           flags=re.IGNORECASE)
+
         if m_vel:
             valor_str = m_vel.group(1)  # ej. "15" o "1.5"
             unidad_raw = m_vel.group(2).lower()
@@ -186,7 +190,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             valor_dot = valor_str.replace(',', '.')
             valor_us = valor_dot.replace('.', '_')
 
-            # Intenta varias formas comunes que aparecen en tus nombres
+            # Ajustamos la búsqueda para detectar correctamente el valor con la unidad
             variantes = [
                 f"{valor_dot}{unidad}", f"{valor_dot} {unidad}",
                 f"{valor_us}{unidad}", f"{valor_us} {unidad}",
@@ -196,7 +200,8 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             ]
 
             for v in variantes:
-                product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', 'ilike', v)], limit=1)
+                print('------------------------------>', v)
+                product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', '=', v)], limit=1)
                 if product_rec:
                     break
 
@@ -208,17 +213,10 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                     ('name', 'ilike', unidad),
                 ], limit=1)
 
-        # Último fallback: busca por el texto limpio completo
-        if not product_rec and candidato:
-            product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', 'ilike', candidato)], limit=1)
+        # Si el texto contiene "basico" o "tv", asigna un producto específico
+        if 'basico' in producto_texto.lower():
+            product_tv = PRODUCT.search([('name', 'ilike', 'Plan SOLOTV')], limit=1)
 
-        # print('------------------>', tipo_plan)
-        if tipo_plan == 'tv':
-            product_rec = PRODUCT.search([('name', 'ilike', 'Plan SOLOTV')], limit=1)
-
-
-
-        # print('--------------------->', product_rec.name if product_rec else 'No encontrado', '<---------------------')
 
         # Validación: identificación (VAT) obligatoria
         if not cliente:
@@ -242,6 +240,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
 
         # --- "hasta" (validity_date): último día del mismo mes del año siguiente ---
         validity_date = False
+
         if fecha:
             same_month_next_year = date(fecha.year + 1, fecha.month, 1)
             validity_date = ultimo_dia_mes(same_month_next_year)
@@ -249,10 +248,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         if fecha_vencimiento_excel:
             validity_date = fecha_vencimiento_excel
 
-
         plan_rec = env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1)
-
-
 
         # Diccionario para sale.order (sin líneas) — estado se queda en borrador
         order_vals = {
@@ -261,7 +257,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             'state': 'draft',
             'contract_id': contract_id or False,
             'renewal_date': fecha_renovacion or False,
-            'plan_type': tipo_plan or 'simple',
+            'plan_type': tipo_plan or 'internet',
             'customer_type': tipo_cliente or 'standard',
             'plan_id': plan_rec.id,
             'date_order': date_order_dt or False,
@@ -285,33 +281,139 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             created_total += 1
             print(f"[{procesados}] 🆕 CREADO Contrato {contract_id or order.name} (VAT {cliente})")
 
-        if product_rec:
-            line_vals = {
-                'product_id': product_rec.id,
-                'name': producto_texto or product_rec.name,
-                'product_uom_qty': 1.0,
-                'product_uom': product_rec.uom_id.id,
-                'price_unit': precio_base if tipo_plan != 'tv' else precio_base2,
-            }
-            order_line_vals = [line_vals]
-            if tiene_quintil and descuento_quintil:
-                # Busca un producto de tipo "Descuento" fijo previamente definido en tu catálogo
-                descuento_product = env['product.product'].search([('default_code', '=', 'QUINTIL')],
-                                                                       limit=1)
-                if descuento_product:
-                    line_vals_descuento = {
-                        'product_id': descuento_product.id,
-                        'name': f"Descuento {quintil_tag}",
-                        'product_uom_qty': 1.0,
-                        'product_uom': descuento_product.uom_id.id,
-                        'price_unit': -descuento_quintil,  # negativo para restar del total
-                    }
-                    # Añadir la línea de descuento a la lista de líneas de la orden
-                    order_line_vals.append(line_vals_descuento)
+        line_vals = []
 
-            # Borrar líneas existentes y dejar solo la nueva
-            order.write({'order_line': [(5, 0, 0)] + [(0, 0, l) for l in order_line_vals]})
-        else:
+        total_internet = 0
+        total_tv = 0
+        precio_soporte = 0
+        precio = 0
+        total_quintil = 0
+
+        if tipo_plan == 'tv':
+            soporte_sin_imp = (tarifa * 0.25)
+            precio_soporte = soporte_sin_imp / 1.13
+            total = tarifa - soporte_sin_imp
+            total_tv = total / 1.13
+
+            line_vals.append(
+                {
+                    'product_id': product_tv.id,
+                    'name': producto_texto or product_tv.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': product_tv.uom_id.id,
+                    'price_unit': total_tv,
+                }
+            )
+
+            line_vals.append(
+                {
+                    'product_id': soporte.id,
+                    'name': producto_texto or soporte.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': soporte.uom_id.id,
+                    'price_unit': precio_soporte,
+                }
+            )
+
+        if tipo_plan == 'internet':
+            if product_rec.id not in [22, 15]:
+                soporte_sin_imp = ((tarifa + descuento_quintil) * 0.22)
+                precio_soporte = soporte_sin_imp  / 1.13
+                total = tarifa - soporte_sin_imp - descuento_quintil
+                total_internet  = (total * 0.984749500) / 1.13
+
+                line_vals.append(
+                    {
+                        'product_id': product_rec.id,
+                        'name': producto_texto or product_rec.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': product_rec.uom_id.id,
+                        'price_unit': total_internet,
+                    }
+                )
+
+                line_vals.append(
+                    {
+                        'product_id': soporte.id,
+                        'name': producto_texto or soporte.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': soporte.uom_id.id,
+                        'price_unit': precio_soporte,
+                    }
+                )
+
+        if tipo_plan == 'duo':
+            soporte_sin_imp = ((tarifa + descuento_quintil) * 0.168756027000964)
+            precio_soporte = soporte_sin_imp / 1.13
+            total = tarifa - soporte_sin_imp - descuento_quintil
+
+            total_tv = (total * 0.68954) / 1.13
+            total_internet = (total * 0.3057254) / 1.13
+
+            line_vals.append(
+                {
+                    'product_id': product_rec.id,
+                    'name': producto_texto or product_rec.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': product_rec.uom_id.id,
+                    'price_unit': total_internet,
+                }
+            )
+
+            line_vals.append(
+                {
+                    'product_id': product_tv.id,
+                    'name': producto_texto or product_tv.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': product_tv.uom_id.id,
+                    'price_unit': total_tv,
+                }
+            )
+
+            line_vals.append(
+                {
+                    'product_id': soporte.id,
+                    'name': producto_texto or soporte.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': soporte.uom_id.id,
+                    'price_unit': precio_soporte,
+                }
+            )
+
+        if tipo_plan == 'internet' and product_rec:
+            if product_rec.id in [22, 15]:
+
+                total = 10000 - descuento_quintil
+                total_internet = total / 1.13
+
+                line_vals.append(
+                    {
+                        'product_id': product_rec.id,
+                        'name': producto_texto or product_rec.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': product_rec.uom_id.id,
+                        'price_unit': total,
+                    }
+                )
+
+
+
+
+        # if tiene_quintil and descuento_quintil:
+        #     # Busca un producto de tipo "Descuento" fijo previamente definido en tu catálogo
+        #     descuento_product = env['product.product'].search([('default_code', '=', 'QUINTIL')],limit=1)
+        #     if descuento_product:
+        #         line_vals_descuento = {
+        #             'product_id': descuento_product.id,
+        #             'name': f"Descuento {quintil_tag}",
+        #             'product_uom_qty': 1.0,
+        #             'product_uom': descuento_product.uom_id.id,
+        #             'price_unit': -descuento_quintil,  # negativo para restar del total
+        #         }
+        #         line_vals.append(line_vals_descuento)
+
+        order.write({'order_line': [(5, 0, 0)] + [(0, 0, l) for l in line_vals]})
+        if not line_vals:
             error_msg = f"[{procesados}] ❌ ERROR | No se pudo identificar producto desde: '{producto_texto}'."
             errores.append(error_msg)
             print(error_msg)
