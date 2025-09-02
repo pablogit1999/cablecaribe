@@ -192,16 +192,15 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
 
             # Ajustamos la búsqueda para detectar correctamente el valor con la unidad
             variantes = [
+                f"Plan {valor_dot}{unidad}", f"Plan {valor_us}{unidad}",
                 f"{valor_dot}{unidad}", f"{valor_dot} {unidad}",
                 f"{valor_us}{unidad}", f"{valor_us} {unidad}",
-                f"Plan {valor_dot}{unidad}", f"Plan {valor_us}{unidad}",
                 f"{valor_dot}{unidad}-", f"{valor_dot}{unidad}_",
                 f"{valor_us}{unidad}-", f"{valor_us}{unidad}_",
             ]
 
             for v in variantes:
-                print('------------------------------>', v)
-                product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', '=', v)], limit=1)
+                product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', 'ilike', v)], limit=1)
                 if product_rec:
                     break
 
