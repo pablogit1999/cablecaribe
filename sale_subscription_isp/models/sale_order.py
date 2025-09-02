@@ -69,7 +69,7 @@ class SaleOrder(models.Model):
             existing = self.env['subscription.installment'].search([('subscription_id', '=', sub.id)], limit=1)
             if existing:
                 continue
-            start_date = sub.date_start or fields.Date.today()
+            start_date = fields.Date.today()
             # Crear 48 meses de cuotas por defecto (ajustable)
             months_to_create = 48
             for i in range(months_to_create):
