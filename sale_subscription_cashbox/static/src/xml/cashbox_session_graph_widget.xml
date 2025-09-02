@@ -1,0 +1,17 @@
+<templates id="template" xml:space="preserve">
+    <t t-name="CashboxSessionGraph">
+        <div class="o_cashbox_graph" t-att-data="JSON.stringify({
+            payments_by_method: widget.record.data.payments_by_method.raw_value,
+            diferencia_caja: widget.record.data.diferencia_caja.raw_value
+        })">
+            <div style="width: 100%; max-width: 600px;">
+                <h5>Pagos por Método</h5>
+                <canvas class="o_cashbox_chart_bar" style="width:100%; height: 200px;"></canvas>
+            </div>
+            <div style="width: 100%; max-width: 300px; margin-top: 30px;">
+                <h5>Diferencia de Caja</h5>
+                <canvas class="o_cashbox_chart_gauge" style="width:100%; height: 50px;"></canvas>
+            </div>
+        </div>
+    </t>
+</templates>

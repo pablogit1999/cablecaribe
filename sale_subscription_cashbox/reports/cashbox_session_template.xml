@@ -1,0 +1,131 @@
+<odoo>
+    <template id="report_cashbox_session">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div class="page">
+                    <h2 style="text-align:center;">Arqueo de Caja -
+                        <t t-esc="o.name"/>
+                    </h2>
+                    <p>
+                        <strong>Responsable:</strong>
+                        <t t-esc="o.user_id.name"/>
+                    </p>
+                    <p>
+                        <strong>Fecha Apertura:</strong>
+                        <t t-esc="o.date_open"/>
+                    </p>
+                    <p>
+                        <strong>Fecha Cierre:</strong>
+                        <t t-esc="o.date_close"/>
+                    </p>
+
+                    <!-- Resumen de saldos -->
+                    <table class="table table-sm mt-3"
+                           style="width: 100%; border: 1px solid #000; border-collapse: collapse;">
+                        <tr>
+                            <th style="border: 1px solid #000; padding: 4px;">Saldo Inicial</th>
+                            <th style="border: 1px solid #000; padding: 4px;">Pagos</th>
+                            <th style="border: 1px solid #000; padding: 4px;">Saldo Final Real</th>
+                            <th style="border: 1px solid #000; padding: 4px;">Diferencia</th>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #000; text-align:right;">
+                                <t t-esc="o.start_balance"/>
+                            </td>
+                            <td style="border: 1px solid #000; text-align:right;">
+                                <t t-esc="sum(o.payment_ids.mapped('amount'))"/>
+                            </td>
+                            <td style="border: 1px solid #000; text-align:right;">
+                                <t t-esc="o.end_balance"/>
+                            </td>
+                            <td style="border: 1px solid #000; text-align:right;">
+                                <t t-esc="o.difference"/>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Resumen por método de pago -->
+                    <h4 class="mt-4">Resumen por Método de Pago</h4>
+                    <table class="table table-sm"
+                           style="width: 50%; border: 1px solid #000; border-collapse: collapse;">
+                        <thead>
+                            <tr>
+                                <th style="border: 1px solid #000; padding: 4px;">Método de Pago</th>
+                                <th style="border: 1px solid #000; padding: 4px; text-align:right;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="grouped" t-value="{}"/>
+                            <t t-foreach="o.payment_ids" t-as="p">
+                                <t t-set="key" t-value="p.payment_method_line_id.name"/>
+                                <t t-if="grouped.update({key: grouped.get(key, 0) + p.amount})"/>
+                            </t>
+                            <t t-foreach="grouped.items()" t-as="g">
+                                <tr>
+                                    <td style="border: 1px solid #000;">
+                                        <t t-esc="g[0]"/>
+                                    </td>
+                                    <td style="border: 1px solid #000; text-align:right;">
+                                        <t t-esc="g[1]"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <!-- Detalle de pagos -->
+                    <h4 class="mt-4">Detalle de Pagos</h4>
+                    <table class="table table-sm"
+                           style="width: 100%; border: 1px solid #000; border-collapse: collapse;">
+                        <thead>
+                            <tr>
+                                <th style="border: 1px solid #000; padding: 4px;">Fecha</th>
+                                <th style="border: 1px solid #000; padding: 4px;">Cliente</th>
+                                <th style="border: 1px solid #000; padding: 4px;">Método de Pago</th>
+                                <th style="border: 1px solid #000; padding: 4px;">Referencia</th>
+                                <th style="border: 1px solid #000; padding: 4px;">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="o.payment_ids" t-as="p">
+                                <tr>
+                                    <td style="border: 1px solid #000;">
+                                        <t t-esc="p.date"/>
+                                    </td>
+                                    <td style="border: 1px solid #000;">
+                                        <t t-esc="p.partner_id.name"/>
+                                    </td>
+                                    <td style="border: 1px solid #000;">
+                                        <t t-esc="p.payment_method_line_id.name"/>
+                                    </td>
+                                    <td style="border: 1px solid #000;">
+                                        <t t-esc="p.ref"/>
+                                    </td>
+                                    <td style="border: 1px solid #000; text-align:right;">
+                                        <t t-esc="p.amount"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <!-- Firmas -->
+                    <div style="margin-top: 50px;">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="width: 50%; text-align: center;">
+                                    <p>________________________</p>
+                                    <p>Cajero</p>
+                                </td>
+                                <td style="width: 50%; text-align: center;">
+                                    <p>________________________</p>
+                                    <p>Contador</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

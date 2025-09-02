@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cashbox_session_cashier,cashbox.session.cajero,model_cashbox_session,group_cashbox_cashier,1,1,1,0
+access_cashbox_session_accountant,cashbox.session.contador,model_cashbox_session,group_cashbox_accountant,1,1,1,1

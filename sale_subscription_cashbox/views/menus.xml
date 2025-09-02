@@ -1,0 +1,22 @@
+<odoo>
+    <!-- Menú principal -->
+    <menuitem id="menu_cashbox_root"
+              name="Caja Chica"
+              sequence="10"/>
+
+    <!-- Submenú sesiones -->
+    <menuitem id="menu_cashbox_sessions"
+              name="Sesiones de Caja"
+              parent="menu_cashbox_root"
+              action="action_cashbox_session"
+              sequence="10"/>
+
+    <menuitem id="menu_cashbox_config"
+              name="Configuración"
+              parent="menu_cashbox_root"/>
+
+    <menuitem id="menu_cashier_journal"
+              name="Asignación Cajeros-Diarios"
+              parent="menu_cashbox_config"
+              action="action_cashier_journal"/>
+</odoo>

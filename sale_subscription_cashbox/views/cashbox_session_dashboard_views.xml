@@ -1,0 +1,42 @@
+<odoo>
+    <!-- Vista Pivot -->
+    <record id="view_cashbox_session_pivot" model="ir.ui.view">
+        <field name="name">cashbox.session.pivot</field>
+        <field name="model">cashbox.session</field>
+        <field name="arch" type="xml">
+            <pivot string="Análisis de Caja Chica">
+                <field name="user_id" type="row"/>
+                <field name="date_open" interval="day" type="col"/>
+                <field name="difference" type="measure"/>
+                <field name="end_balance" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Vista Gráfico -->
+    <record id="view_cashbox_session_graph" model="ir.ui.view">
+        <field name="name">cashbox.session.graph</field>
+        <field name="model">cashbox.session</field>
+        <field name="arch" type="xml">
+            <graph string="Resumen de Caja" type="bar">
+                <field name="user_id" type="row"/>
+                <field name="difference" type="measure"/>
+                <field name="end_balance" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Acción para Dashboard -->
+    <record id="action_cashbox_session_dashboard" model="ir.actions.act_window">
+        <field name="name">Dashboard de Caja</field>
+        <field name="res_model">cashbox.session</field>
+        <field name="view_mode">pivot,graph</field>
+    </record>
+
+    <!-- Menú para Dashboard -->
+    <menuitem id="menu_cashbox_dashboard"
+              name="Dashboard"
+              parent="menu_cashbox_root"
+              action="action_cashbox_session_dashboard"
+              sequence="20"/>
+</odoo>
