@@ -103,7 +103,7 @@ ESTATE_MAP = {
 }
 
 PLAN_TYPE_MAP = {
-    "Internet": "simple",
+    "Internet": "internet",
     "Internet + CATV": "duo",
     "CATV": "tv",
 }
@@ -256,7 +256,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             'state': 'draft',
             'contract_id': contract_id or False,
             'renewal_date': fecha_renovacion or False,
-            'plan_type': tipo_plan or 'simple',
+            'plan_type': tipo_plan or 'internet',
             'customer_type': tipo_cliente or 'standard',
             'plan_id': plan_rec.id,
             'date_order': date_order_dt or False,
@@ -286,41 +286,14 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         total_tv = 0
         precio_soporte = 0
         precio = 0
-
-
-        if tipo_plan == 'simple':
-            soporte_sin_imp = (tarifa * 0.22)
-            precio_soporte = soporte_sin_imp  / 1.13
-            total = tarifa - soporte_sin_imp
-            total_internet  = (total * 0.984749500) / 1.13
+        total_quintil = 0
 
         if tipo_plan == 'tv':
             soporte_sin_imp = (tarifa * 0.25)
-            precio_soporte = soporte_sin_imp  / 1.13
-            total = tarifa - soporte_sin_imp
-            total_tv  = total / 1.13
-
-        if tipo_plan == 'duo':
-            soporte_sin_imp = (tarifa * 0.168756027000964)
             precio_soporte = soporte_sin_imp / 1.13
+            total = tarifa - soporte_sin_imp
+            total_tv = total / 1.13
 
-            total_tv = ((tarifa - soporte_sin_imp) * 0.68954) / 1.13
-            total_internet = ((tarifa - soporte_sin_imp) * 0.3057254) / 1.13
-
-
-
-        if product_rec and tipo_plan != 'tv':
-            line_vals.append(
-                {
-                    'product_id': product_rec.id,
-                    'name': producto_texto or product_rec.name,
-                    'product_uom_qty': 1.0,
-                    'product_uom': product_rec.uom_id.id,
-                    'price_unit': total_internet,
-                }
-            )
-
-        if product_tv and tipo_plan != 'simple':
             line_vals.append(
                 {
                     'product_id': product_tv.id,
@@ -331,7 +304,6 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                 }
             )
 
-        if soporte:
             line_vals.append(
                 {
                     'product_id': soporte.id,
@@ -342,18 +314,102 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                 }
             )
 
-        if tiene_quintil and descuento_quintil:
-            # Busca un producto de tipo "Descuento" fijo previamente definido en tu catálogo
-            descuento_product = env['product.product'].search([('default_code', '=', 'QUINTIL')],limit=1)
-            if descuento_product:
-                line_vals_descuento = {
-                    'product_id': descuento_product.id,
-                    'name': f"Descuento {quintil_tag}",
+        if tipo_plan == 'internet':
+            if product_rec.id not in [22, 15]:
+                soporte_sin_imp = ((tarifa + descuento_quintil) * 0.22)
+                precio_soporte = soporte_sin_imp  / 1.13
+                total = tarifa - soporte_sin_imp - descuento_quintil
+                total_internet  = (total * 0.984749500) / 1.13
+
+                line_vals.append(
+                    {
+                        'product_id': product_rec.id,
+                        'name': producto_texto or product_rec.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': product_rec.uom_id.id,
+                        'price_unit': total_internet,
+                    }
+                )
+
+                line_vals.append(
+                    {
+                        'product_id': soporte.id,
+                        'name': producto_texto or soporte.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': soporte.uom_id.id,
+                        'price_unit': precio_soporte,
+                    }
+                )
+
+        if tipo_plan == 'duo':
+            soporte_sin_imp = ((tarifa + descuento_quintil) * 0.168756027000964)
+            precio_soporte = soporte_sin_imp / 1.13
+            total = tarifa - soporte_sin_imp - descuento_quintil
+
+            total_tv = (total * 0.68954) / 1.13
+            total_internet = (total * 0.3057254) / 1.13
+
+            line_vals.append(
+                {
+                    'product_id': product_rec.id,
+                    'name': producto_texto or product_rec.name,
                     'product_uom_qty': 1.0,
-                    'product_uom': descuento_product.uom_id.id,
-                    'price_unit': -descuento_quintil,  # negativo para restar del total
+                    'product_uom': product_rec.uom_id.id,
+                    'price_unit': total_internet,
                 }
-                line_vals.append(line_vals_descuento)
+            )
+
+            line_vals.append(
+                {
+                    'product_id': product_tv.id,
+                    'name': producto_texto or product_tv.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': product_tv.uom_id.id,
+                    'price_unit': total_tv,
+                }
+            )
+
+            line_vals.append(
+                {
+                    'product_id': soporte.id,
+                    'name': producto_texto or soporte.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': soporte.uom_id.id,
+                    'price_unit': precio_soporte,
+                }
+            )
+
+        if tipo_plan == 'internet' and product_rec:
+            if product_rec.id in [22, 15]:
+
+                total = 10000 - descuento_quintil
+                total_internet = total / 1.13
+
+                line_vals.append(
+                    {
+                        'product_id': product_rec.id,
+                        'name': producto_texto or product_rec.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': product_rec.uom_id.id,
+                        'price_unit': total,
+                    }
+                )
+
+
+
+
+        # if tiene_quintil and descuento_quintil:
+        #     # Busca un producto de tipo "Descuento" fijo previamente definido en tu catálogo
+        #     descuento_product = env['product.product'].search([('default_code', '=', 'QUINTIL')],limit=1)
+        #     if descuento_product:
+        #         line_vals_descuento = {
+        #             'product_id': descuento_product.id,
+        #             'name': f"Descuento {quintil_tag}",
+        #             'product_uom_qty': 1.0,
+        #             'product_uom': descuento_product.uom_id.id,
+        #             'price_unit': -descuento_quintil,  # negativo para restar del total
+        #         }
+        #         line_vals.append(line_vals_descuento)
 
         order.write({'order_line': [(5, 0, 0)] + [(0, 0, l) for l in line_vals]})
         if not line_vals:
