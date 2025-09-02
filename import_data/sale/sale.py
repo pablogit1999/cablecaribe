@@ -23,7 +23,7 @@ def ultimo_dia_mes(d):
 
 # Solicitar el nombre del archivo XLSX
 nombre_archivo = input("📄 Ingresa el nombre del archivo XLSX (ej. contratos.xlsx): ").strip()
-linea_proceso = float(input("Linea a procesar (1 para todo): ").strip() or "2")
+linea_proceso = int(input("Linea a procesar (1 para todo): ").strip() or "2")
 
 # Ruta del archivo
 ruta_script = os.path.dirname(os.path.abspath(__file__))
