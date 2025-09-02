@@ -200,7 +200,8 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             ]
 
             for v in variantes:
-                product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', 'ilike', v)], limit=1)
+                print('------------------------------>', v)
+                product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', '=', v)], limit=1)
                 if product_rec:
                     break
 
