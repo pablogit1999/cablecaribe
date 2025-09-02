@@ -23,6 +23,7 @@ def ultimo_dia_mes(d):
 
 # Solicitar el nombre del archivo XLSX
 nombre_archivo = input("📄 Ingresa el nombre del archivo XLSX (ej. contratos.xlsx): ").strip()
+linea_proceso = float(input("Linea a procesar (1 para todo): ").strip() or "2")
 
 # Ruta del archivo
 ruta_script = os.path.dirname(os.path.abspath(__file__))
@@ -137,7 +138,7 @@ IDX_TARIFA = 41
 soporte = PRODUCT.search([('name', '=', 'Soporte')], limit=1)
 
 # Procesamiento principal
-for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la fila 2 para evitar encabezados
+for row in sheet.iter_rows(min_row=linea_proceso, values_only=True):  # Empezamos desde la fila 2 para evitar encabezados
     procesados += 1
     try:
         # Obtener datos con los nombres exactos de las columnas
@@ -158,6 +159,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         tiene_quintil = bool(m)
         MONTO_DESCUENTO_QUINTIL = {1: 8000.0, 2: 6000.0, 3: 4000.0}
         descuento_quintil = MONTO_DESCUENTO_QUINTIL.get(quintil_num, 0.0)
+
         quintil_tag = f"QUINTIL {quintil_num}" if m else ''
 
         precio_base = (tarifa + descuento_quintil) / 1.1475 if tiene_quintil else (tarifa / 1.1475)
@@ -165,7 +167,6 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         precio_base2 = (tarifa + descuento_quintil) / 1.13 if tiene_quintil else (tarifa / 1.13)
 
         lista_productos = []
-
 
         product_rec = False
         product_tv = False
