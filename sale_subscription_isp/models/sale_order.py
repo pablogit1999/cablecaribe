@@ -62,6 +62,8 @@ class SaleOrder(models.Model):
     ], string="Tipo cliente", required=True)
     route_type = fields.Char(string="Tipo ruta")
 
+    description = fields.Text(string="Descripción")
+
     def action_confirm(self):
         res = super().action_confirm()
         # Generar cuotas solo si no existen

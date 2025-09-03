@@ -27,7 +27,41 @@
                 <field name="renewal_date"/>
                 <field name="plan_type"/>
                 <field name="sale_plan_id"/>
+                <field name="description"/>
             </xpath>
+        </field>
+    </record>
+
+    <record id="cc_isp_sale_tree_view" model="ir.ui.view">
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_subscription.sale_subscription_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="before">
+                <field name="contract_id"/>
+            </xpath>
+
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="description" optional="hide"/>
+                <field name="renewal_date" optional="hide"/>
+                <field name="sale_plan_id" string="Plan" optional="show"/>
+                <field name="quintil_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="cc_isp_sale_search_view" model="ir.ui.view">
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_subscription.sale_subscription_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="contract_id"/>
+            </xpath>
+
+<!--           <xpath expr="//filter[@name='partner_id']" position="after">-->
+<!--                <filter name="renewal_date" string="Renewal Date" domain="[]" context="{'group_by':'renewal_date'}"/>-->
+<!--                <filter name="sale_plan_id" string="Sale Plan" domain="[]" context="{'group_by':'sale_plan_id'}"/>-->
+<!--                <filter name="quintil_id" string="Quintil" domain="[]" context="{'group_by':'quintil_id'}"/>-->
+<!--            </xpath>-->
         </field>
     </record>
 
