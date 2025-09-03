@@ -1,0 +1,20 @@
+<odoo>
+    <record id="module_category_cashbox" model="ir.module.category">
+        <field name="name">Caja Chica ISP</field>
+        <field name="sequence">40</field>
+    </record>
+    <!-- Grupo de cajeros -->
+    <record id="group_cashbox_cashier" model="res.groups">
+        <field name="name">Cajero Caja Chica</field>
+        <field name="category_id"
+               ref="sale_subscription_cashbox.module_category_cashbox"/>
+    </record>
+
+    <!-- Grupo de contadores -->
+    <record id="group_cashbox_accountant" model="res.groups">
+        <field name="name">Contador Caja Chica</field>
+        <field name="category_id"
+               ref="sale_subscription_cashbox.module_category_cashbox"/>
+    </record>
+
+</odoo>

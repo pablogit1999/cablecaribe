@@ -1,0 +1,138 @@
+from odoo import models, fields, api
+from odoo.exceptions import UserError
+from collections import defaultdict
+
+
+class CashboxSession(models.Model):
+    _name = 'cashbox.session'
+    _description = 'Caja Chica de Servicios'
+
+    name = fields.Char(default="Nueva Sesión", required=True)
+    user_id = fields.Many2one('res.users', string="Responsable", default=lambda self: self.env.user)
+    state = fields.Selection([
+        ('draft', 'Borrador'),
+        ('open', 'Abierta'),
+        ('closed', 'Cerrada'),
+        ('posted', 'Contabilizada')
+    ], default='draft')
+    date_open = fields.Datetime("Fecha Apertura")
+    date_close = fields.Datetime("Fecha Cierre")
+    start_balance = fields.Monetary("Saldo Inicial")
+    end_balance = fields.Monetary("Saldo Final Real")
+    currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
+    payment_ids = fields.One2many('account.payment', 'cashbox_session_id', string="Pagos")
+    difference = fields.Monetary("Diferencia", compute="_compute_difference")
+    deposit_journal_id = fields.Many2one(
+        'account.journal',
+        string="Diario de Depósito",
+        required=True,
+        help="Diario donde se registrará el asiento de cierre (por ejemplo, Banco o Caja General)."
+    )
+    cash_journal_id = fields.Many2one(
+        'account.journal',
+        string="Diario de Caja Chica",
+        required=True,
+        help="Diario desde el cual se realizan los cobros."
+    )
+    payments_by_method = fields.Json(
+        string="Pagos por Método",
+        compute="_compute_payments_by_method"
+    )
+    expected_balance = fields.Float(string="Saldo Esperado", compute="_compute_payments_by_method")
+    cashbox_difference = fields.Float(string="Diferencia de Caja", compute="_compute_payments_by_method")
+
+    @api.model
+    def create(self, vals):
+        if 'user_id' in vals and 'cash_journal_id' not in vals:
+            assignment = self.env['cashbox.cashier_journal'].search([('user_id', '=', vals['user_id'])], limit=1)
+            if assignment:
+                vals['cash_journal_id'] = assignment.journal_id.id
+            else:
+                journal_default = self.env['account.journal'].search([('type', '=', 'cash')], limit=1)
+                if journal_default:
+                    vals['cash_journal_id'] = journal_default.id
+                else:
+                    raise UserError(
+                        "No se encontró ningún diario de caja para asignar. Por favor configura al menos un diario de tipo 'Caja'.")
+        return super().create(vals)
+
+    @api.depends('start_balance', 'end_balance', 'payment_ids')
+    def _compute_difference(self):
+        for session in self:
+            total_payments = sum(session.payment_ids.mapped('amount'))
+            expected = session.start_balance + total_payments
+            session.difference = session.end_balance - expected
+
+    def action_open(self):
+        for session in self:
+            # Validar si ya hay otra sesión abierta para el mismo usuario
+            open_session = self.search([
+                ('user_id', '=', session.user_id.id),
+                ('state', '=', 'open')
+            ], limit=1)
+            if open_session:
+                raise UserError(
+                    f"El usuario {session.user_id.name} ya tiene una sesión de caja abierta ({open_session.name}). Debe cerrarla antes de abrir una nueva.")
+
+            session.write({
+                'state': 'open',
+                'date_open': fields.Datetime.now()
+            })
+
+    def action_close(self):
+        if not self.payment_ids:
+            raise UserError("No hay pagos registrados para cerrar la sesión.")
+        self.write({'state': 'closed', 'date_close': fields.Datetime.now()})
+
+    def action_post(self):
+        for session in self:
+            if session.state != 'closed':
+                raise UserError("La sesión debe estar cerrada para contabilizarse.")
+
+            total_payments = sum(session.payment_ids.mapped('amount'))
+            if total_payments <= 0:
+                raise UserError("No hay pagos registrados para contabilizar.")
+
+            # Crear asiento contable
+            move = self.env['account.move'].create({
+                'journal_id': session.deposit_journal_id.id,
+                'ref': f'Cierre Caja {session.name}',
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': session.cash_journal_id.default_account_id.id,
+                        'credit': total_payments,
+                        'name': f'Cierre Caja {session.name} - Salida Caja Chica',
+                    }),
+                    (0, 0, {
+                        'account_id': session.deposit_journal_id.default_account_id.id,
+                        'debit': total_payments,
+                        'name': f'Cierre Caja {session.name} - Depósito',
+                    }),
+                ]
+            })
+            move.action_post()
+
+            session.state = 'posted'
+
+    def action_open_close_wizard(self):
+        self.ensure_one()
+        if self.state != 'open':
+            raise UserError("Solo puede cerrar una sesión abierta.")
+        return {
+            'name': 'Cierre de Caja',
+            'type': 'ir.actions.act_window',
+            'res_model': 'cashbox.close.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_session_id': self.id},
+        }
+
+    @api.depends('payment_ids.amount', 'payment_ids.payment_method_line_id', 'start_balance', 'end_balance')
+    def _compute_payments_by_method(self):
+        for session in self:
+            data = defaultdict(float)
+            for p in session.payment_ids:
+                data[p.payment_method_line_id.name] += p.amount
+            session.payments_by_method = [{"method": k, "total": v} for k, v in data.items()]
+            session.expected_balance = session.start_balance + sum(data.values())
+            session.cashbox_difference = session.end_balance - session.expected_balance
