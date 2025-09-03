@@ -23,6 +23,7 @@ def ultimo_dia_mes(d):
 
 # Solicitar el nombre del archivo XLSX
 nombre_archivo = input("📄 Ingresa el nombre del archivo XLSX (ej. contratos.xlsx): ").strip()
+linea_proceso = int(input("Linea a procesar (Por defecto esta en 2): ").strip() or "2")
 
 # Ruta del archivo
 ruta_script = os.path.dirname(os.path.abspath(__file__))
@@ -135,9 +136,11 @@ IDX_TARIFA = 41
 # IDX_PERIODO = 24  # <- se espera "Mensual" o "Anual" (puedes ajustar este índice)
 
 soporte = PRODUCT.search([('name', '=', 'Soporte')], limit=1)
+tax_911 = PRODUCT.search([('name', '=', 'Otros Cargos')], limit=1)
+tax_cr = PRODUCT.search([('name', '=', 'Timbre de la Cruz Roja')], limit=1)
 
 # Procesamiento principal
-for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la fila 2 para evitar encabezados
+for row in sheet.iter_rows(min_row=linea_proceso, values_only=True):  # Empezamos desde la fila 2 para evitar encabezados
     procesados += 1
     try:
         # Obtener datos con los nombres exactos de las columnas
@@ -158,6 +161,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         tiene_quintil = bool(m)
         MONTO_DESCUENTO_QUINTIL = {1: 8000.0, 2: 6000.0, 3: 4000.0}
         descuento_quintil = MONTO_DESCUENTO_QUINTIL.get(quintil_num, 0.0)
+
         quintil_tag = f"QUINTIL {quintil_num}" if m else ''
 
         precio_base = (tarifa + descuento_quintil) / 1.1475 if tiene_quintil else (tarifa / 1.1475)
@@ -165,7 +169,6 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         precio_base2 = (tarifa + descuento_quintil) / 1.13 if tiene_quintil else (tarifa / 1.13)
 
         lista_productos = []
-
 
         product_rec = False
         product_tv = False
@@ -192,16 +195,15 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
 
             # Ajustamos la búsqueda para detectar correctamente el valor con la unidad
             variantes = [
+                f"Plan {valor_dot}{unidad}", f"Plan {valor_us}{unidad}",
                 f"{valor_dot}{unidad}", f"{valor_dot} {unidad}",
                 f"{valor_us}{unidad}", f"{valor_us} {unidad}",
-                f"Plan {valor_dot}{unidad}", f"Plan {valor_us}{unidad}",
                 f"{valor_dot}{unidad}-", f"{valor_dot}{unidad}_",
                 f"{valor_us}{unidad}-", f"{valor_us}{unidad}_",
             ]
 
             for v in variantes:
-                print('------------------------------>', v)
-                product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', '=', v)], limit=1)
+                product_rec = PRODUCT.search([('sale_ok', '=', True), ('name', 'ilike', v)], limit=1)
                 if product_rec:
                     break
 
@@ -249,6 +251,8 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             validity_date = fecha_vencimiento_excel
 
         plan_rec = env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1)
+        plan_name = product_rec.name if product_rec else (product_tv.name if product_tv else False)
+        sale_plan_id = env['cc.isp.plan'].search([('name', '=', plan_name)], limit=1)
 
         # Diccionario para sale.order (sin líneas) — estado se queda en borrador
         order_vals = {
@@ -263,8 +267,10 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             'date_order': date_order_dt or False,
             'validity_date': validity_date or False,
             'courtesy': tipo_cliente == 'other',
+            'sale_plan_id': sale_plan_id,
             'quintil_flag': tiene_quintil,
             'quintil_id': env['cc.isp.quintil'].search([('name', '=', quintil_tag)], limit=1).id if tiene_quintil else False,
+            'description': producto_texto,
         }
 
         # Crear o actualizar por contract_id (si viene)
@@ -298,7 +304,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             line_vals.append(
                 {
                     'product_id': product_tv.id,
-                    'name': producto_texto or product_tv.name,
+                    'name': product_tv.name,
                     'product_uom_qty': 1.0,
                     'product_uom': product_tv.uom_id.id,
                     'price_unit': total_tv,
@@ -308,7 +314,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             line_vals.append(
                 {
                     'product_id': soporte.id,
-                    'name': producto_texto or soporte.name,
+                    'name': soporte.name,
                     'product_uom_qty': 1.0,
                     'product_uom': soporte.uom_id.id,
                     'price_unit': precio_soporte,
@@ -325,7 +331,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                 line_vals.append(
                     {
                         'product_id': product_rec.id,
-                        'name': producto_texto or product_rec.name,
+                        'name': product_rec.name + (f" Con {quintil_tag}" if tiene_quintil else ""),
                         'product_uom_qty': 1.0,
                         'product_uom': product_rec.uom_id.id,
                         'price_unit': total_internet,
@@ -335,10 +341,30 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                 line_vals.append(
                     {
                         'product_id': soporte.id,
-                        'name': producto_texto or soporte.name,
+                        'name': soporte.name,
                         'product_uom_qty': 1.0,
                         'product_uom': soporte.uom_id.id,
                         'price_unit': precio_soporte,
+                    }
+                )
+
+                line_vals.append(
+                    {
+                        'product_id': tax_cr.id,
+                        'name': tax_cr.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': soporte.uom_id.id,
+                        'price_unit': total_internet * 0.01,
+                    }
+                )
+
+                line_vals.append(
+                    {
+                        'product_id': tax_911.id,
+                        'name': tax_911.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': product_rec.uom_id.id,
+                        'price_unit': total_internet * 0.0075,
                     }
                 )
 
@@ -353,7 +379,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             line_vals.append(
                 {
                     'product_id': product_rec.id,
-                    'name': producto_texto or product_rec.name,
+                    'name': product_rec.name + (f" Con {quintil_tag}" if tiene_quintil else ""),
                     'product_uom_qty': 1.0,
                     'product_uom': product_rec.uom_id.id,
                     'price_unit': total_internet,
@@ -363,7 +389,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             line_vals.append(
                 {
                     'product_id': product_tv.id,
-                    'name': producto_texto or product_tv.name,
+                    'name': product_tv.name,
                     'product_uom_qty': 1.0,
                     'product_uom': product_tv.uom_id.id,
                     'price_unit': total_tv,
@@ -373,10 +399,30 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             line_vals.append(
                 {
                     'product_id': soporte.id,
-                    'name': producto_texto or soporte.name,
+                    'name': soporte.name,
                     'product_uom_qty': 1.0,
                     'product_uom': soporte.uom_id.id,
                     'price_unit': precio_soporte,
+                }
+            )
+
+            line_vals.append(
+                {
+                    'product_id': tax_cr.id,
+                    'name': tax_cr.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': soporte.uom_id.id,
+                    'price_unit': total_internet * 0.01,
+                }
+            )
+
+            line_vals.append(
+                {
+                    'product_id': tax_911.id,
+                    'name': tax_911.name,
+                    'product_uom_qty': 1.0,
+                    'product_uom': product_rec.uom_id.id,
+                    'price_unit': total_internet * 0.0075,
                 }
             )
 
@@ -389,15 +435,32 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
                 line_vals.append(
                     {
                         'product_id': product_rec.id,
-                        'name': producto_texto or product_rec.name,
+                        'name': product_rec.name + (f" Con {quintil_tag}" if tiene_quintil else ""),
                         'product_uom_qty': 1.0,
                         'product_uom': product_rec.uom_id.id,
                         'price_unit': total,
                     }
                 )
 
+                line_vals.append(
+                    {
+                        'product_id': tax_cr.id,
+                        'name': tax_cr.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': soporte.uom_id.id,
+                        'price_unit': total * 0.01,
+                    }
+                )
 
-
+                line_vals.append(
+                    {
+                        'product_id': tax_911.id,
+                        'name': tax_911.name,
+                        'product_uom_qty': 1.0,
+                        'product_uom': product_rec.uom_id.id,
+                        'price_unit': total * 0.0075,
+                    }
+                )
 
         # if tiene_quintil and descuento_quintil:
         #     # Busca un producto de tipo "Descuento" fijo previamente definido en tu catálogo
