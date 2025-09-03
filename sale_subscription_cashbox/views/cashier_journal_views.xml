@@ -1,0 +1,35 @@
+<odoo>
+    <record id="view_cashier_journal_tree" model="ir.ui.view">
+        <field name="name">cashbox.cashier.journal.tree</field>
+        <field name="model">cashbox.cashier_journal</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="user_id"/>
+                <field name="journal_id"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_cashier_journal_form" model="ir.ui.view">
+        <field name="name">cashbox.cashier.journal.form</field>
+        <field name="model">cashbox.cashier_journal</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="user_id"/>
+                    <field name="journal_id"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cashier_journal" model="ir.actions.act_window">
+        <field name="name">Asignación Cajeros-Diarios</field>
+        <field name="res_model">cashbox.cashier_journal</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p>Gestiona la asignación de diarios de caja para cada cajero.</p>
+        </field>
+    </record>
+
+</odoo>

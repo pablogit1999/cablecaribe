@@ -61,6 +61,11 @@ class SaleOrder(models.Model):
         ('other', 'Otro'),
     ], string="Tipo cliente", required=True)
     route_type = fields.Char(string="Tipo ruta")
+    installment_ids = fields.One2many(
+        comodel_name='subscription.installment',
+        inverse_name='subscription_id',
+        string='historial de Pago / cuotas',
+        required=False)
 
     description = fields.Text(string="Descripción")
 

@@ -1,0 +1,12 @@
+<odoo>
+    <!-- Reporte PDF -->
+    <report
+            id="report_cashbox_session_pdf"
+            model="cashbox.session"
+            string="Arqueo de Caja"
+            report_type="qweb-pdf"
+            name="cashbox_service.report_cashbox_session"
+            file="cashbox_service.report_cashbox_session"
+            print_report_name="'ArqueoCaja_%s' % (object.name)"
+    />
+</odoo>
