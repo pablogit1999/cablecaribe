@@ -9,35 +9,21 @@ class Equipment(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin", "incrementing.sequence.mixin"]
     _sequence_group = "parent_id"
 
-    name = fields.Char(string="SN")
-    code = fields.Char(string="MAC")
-    state = fields.Selection(
-        selection=[
-        ('stock', 'En stock'),
-        ('installed', 'Instalado'),
-        ('authorize', 'Autorizado'),
-        ('assigned', 'Asignado'),
-        ('retired', 'Retirado')
-    ], default='stock', string="Estado")
-    state_onu = fields.Selection(
-        selection=[
-        ('enable', 'Habilitado'),
-        ('disable', 'Deshabilitado'),
-    ],
-        default='enable', string="Estado")
-    state_catv = fields.Selection([
-        ('draft', 'Sin servicio'),
-        ('enable', 'Habilitado'),
-        ('disable', 'Deshabilitado')
-    ], default='draft', string="Estado")
-    subscription_id = fields.Many2one(comodel_name='sale.order', string="Subscripción")
-    picking_id = fields.Many2one(comodel_name='stock.picking', string="Entrega relacionada")
-    message = fields.Text()
+    code = fields.Char(
+        tracking=True,
+    )
+    name = fields.Char(
+        tracking=True,
+        required=True,
+    )
+
     tag_ids = fields.Many2many(
         comodel_name="fsm.equipment.tag",
         string="Tags",
     )
+
     description = fields.Text(tracking=True)
+
     partner_id = fields.Many2one(
         comodel_name="res.partner",
         string="Physical Address",
@@ -45,12 +31,14 @@ class Equipment(models.Model):
         ondelete="restrict",
         required=False,
     )
+
     location_notes = fields.Text(
         string="Physical Location Notes",
         tracking=True,
         help="Any useful information about physical location "
         "(door codes, directions, etc.).",
     )
+
     task_ids = fields.Many2many(
         comodel_name="project.task",
         relation="fsm_task_equipment_rel",
@@ -58,10 +46,12 @@ class Equipment(models.Model):
         column2="task_id",
         string="Interventions",
     )
+
     active = fields.Boolean(
         default=True,
         tracking=True,
     )
+
     parent_id = fields.Many2one(
         "fsm.equipment",
         tracking=True,
@@ -73,12 +63,14 @@ class Equipment(models.Model):
         compute="_compute_inherited_partner_id",
         recursive=True,
     )
+
     child_ids = fields.One2many(
         "fsm.equipment",
         inverse_name="parent_id",
         string="Components",
         tracking=True,
     )
+
     product_id = fields.Many2one(
         "product.product",
         ondelete="restrict",
@@ -150,47 +142,3 @@ class Equipment(models.Model):
             tag_part = "[%s] " % rec.code if rec.code else ""
             name = rec.name or ""
             rec.display_name = tag_part + name
-
-    def _get_api_client(self):
-        """Devuelve una instancia del cliente API con los datos del wizard."""
-        self.ensure_one()
-        return ConnectionSmartoltApi(self.url, self.token)
-
-    def action_activate_device(self):
-        for device in self:
-            self.ensure_one()
-            conn = device._get_api_client()
-            device.message = ''
-            try:
-                json_data_u = conn.unconfigured_onus_for_olt(olt_id, sn)
-                json_data = conn.get_onu_details(sn)
-                payload_authorize = {
-                    'olt_id': json_data['data']['onu_details']['olt_id'],
-                    'pon_type': json_data_u['data']['response']['pon_type'],
-                    'board': json_data['data']['onu_details']['board'],
-                    'port': json_data['data']['onu_details']['port'],
-                    'sn': json_data['data']['onu_details']['sn'],
-                    'vlan': json_data['data']['onu_details']['service_ports'][0]['vlan'],
-                    'onu_type': json_data['data']['onu_details']['onu_type_name'],
-                    'zone': json_data['data']['onu_details']['zone_name'],
-                    'odb': json_data['data']['onu_details']['odb_name'],
-                    'name': device.subscription_id.partner_id.name,
-                    'address_or_comment': device.subscription_id.partner_id.street,
-                    'onu_mode': json_data['data']['onu_details']['mode'],
-                    'onu_external_id': json_data['data']['response']['onu'],
-                }
-                json_data = conn.authorize_onu(payload_authorize)
-                if json_data.get('status') and json_data.get('response_code') == 'success':
-                    device.state = 'authorize'
-                    device.message = json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
-                else:
-                    device.message = json.dumps(json_data, indent=2, ensure_ascii=False)
-            except Exception as e:
-                device.message = f"Ocurrió un error: {str(e)}"
-
-    @api.onchange('serial_number')
-    def _onchange_serial_number(self):
-        if self.serial_number:
-            self.name = f'ONU: {self.serial_number}'
-        else:
-            self.name = 'ONU'

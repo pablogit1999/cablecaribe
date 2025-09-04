@@ -7,13 +7,10 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <header>
-                        <field name="state" widget="statusbar" options="{'clickable': true}"/>
-                    </header>
                     <group>
                         <group name="left">
-                            <field name="name"/>
                             <field name="code"/>
+                            <field name="name"/>
                             <field name="parent_id" invisible="partner_id"/>
                             <field name="description"/>
                             <field name="location_notes"/>
@@ -47,20 +44,6 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Subscripción">
-                            <group string="Datos de la subscripción">
-                                <field name="subscription_id" readonly="1"/>
-                                <field name="picking_id" readonly="1"/>
-                            </group>
-                            <group>
-                                <group string="Estado ONU">
-                                    <field name="state_onu"/>
-                                </group>
-                                <group string="Estado CATV">
-                                    <field name="state_catv"/>
-                                </group>
-                            </group>
-                        </page>
                         <page string="Components">
                             <field name="child_ids">
                                 <tree editable="bottom" open_form_view="True">
@@ -94,7 +77,7 @@
             </form>
         </field>
     </record>
-
+    
     <record id="equipment_view_tree" model="ir.ui.view">
         <field name="name">fsm.equipment.tree</field>
         <field name="model">fsm.equipment</field>
@@ -178,11 +161,11 @@
     </record>
 
     <menuitem
-            id="menu_contact_equipment"
-            name="Customer Equipment"
-            action="action_window_equipment"
-            sequence="3"
-            parent="contacts.menu_contacts"/>
+        id="menu_contact_equipment"
+        name="Customer Equipment"
+        action="action_window_equipment"
+        sequence="3"
+        parent="contacts.menu_contacts"/>
     <menuitem
             id="menu_service_client"
             name="Clients"

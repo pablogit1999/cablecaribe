@@ -20,24 +20,20 @@
                 <field name="sale_order_id" readonly="1"/>
             </xpath>
             <xpath expr="//notebook/page[@name='description_page']" position="after">
-                <page name="installation_tasks_page" string="Instalación ONUs">
+                <page name="installation_tasks_page" string="ONUs Instaladas">
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_create_device_delivery"
-                                title="Mover dispositivo a la ubicación del cliente"
-                                type="object" string="Mover"/>
                         <button name="action_activate_device" type="object" title="Activar dispositivo"
                                 string="Autorizar"/>
-                        <button name="%(action_fsm_add_material)d"
                         class="btn-primary"
                         string="Mover material a la ubicación del cliente"
                         type="action"
                         help="Add the material you deliver to the customer, marking whether or not it is billable."
-                />
+                        />
                     </div>
                     <group>
                         <group string="Equipos instalados">
-                            <field name="subscription_device_id"/>
-                            <field name="equipment_delivery_picking_id"/>
+<!--                            <field name="subscription_id"/>-->
+                            <field name="onu_serial_ids" widget="many2many_tags"/>
                         </group>
                         <group string="Confirmación de la instalación">
                             <field name="subscription_service_address"/>
@@ -49,15 +45,5 @@
             </xpath>
         </field>
     </record>
-    <record id="project_task_view_tree_equipment" model="ir.ui.view">
-        <field name="name">project.task.view.tree.equipment</field>
-        <field name="model">project.task</field>
-        <field name="inherit_id" ref="industry_fsm.project_task_view_list_fsm"/>
-        <field name="arch" type="xml">
-            <field name="partner_id" position="after">
-                <field name="equipment_ids" widget="many2many_tags"
-                       string="Equipment" optional="show"/>
-            </field>
-        </field>
-    </record>
+
 </odoo>
