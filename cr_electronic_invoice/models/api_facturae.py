@@ -185,6 +185,8 @@ def get_token_hacienda(inv, tipo_ambiente):
     global last_tokens_expire
     global last_tokens_refresh
 
+    token_hacienda = False
+
     token = last_tokens.get(inv.company_id.id, False)
     token_time = last_tokens_time.get(inv.company_id.id, False)
     token_expire = last_tokens_expire.get(inv.company_id.id, 0)

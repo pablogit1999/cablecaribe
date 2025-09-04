@@ -192,7 +192,7 @@ class PartnerElectronic(models.Model):
                     record.economic_activities_ids = economic_activities
                     record.name = json_response["name"]
                     record.inscribed = True if json_response['situacion'] == 'Inscrito' or json_response['situacion'] == 'Inscrito de Oficio' else False  # Nota la "I" mayúscula
-                    if record.vat:
+                    if record.vat and record.vat != self.company_id.vat:
                         record.definir_informacion(record.vat)
 
                     if len(a_codes) >= 1:
