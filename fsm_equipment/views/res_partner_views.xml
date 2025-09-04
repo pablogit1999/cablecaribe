@@ -8,7 +8,7 @@
         <field name="domain">[("partner_id", "=", active_id)]</field>
     </record>
     <record id="partner_equipment_location_view_form" model="ir.ui.view">
-        <field name="name">industry_fsm_equipment.partner.equipment.location.form</field>
+        <field name="name">bemade_fsm.partner.equipment.location.form</field>
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_form" />
         <field name="arch" type="xml">
@@ -17,13 +17,13 @@
                     <label for="equipment_ids" />
                     <field
             name="equipment_ids"
-            context="{'tree_view_ref': 'industry_fsm_equipment.fsm_equipment_view_tree_editable_no_partner'}"
+            context="{'tree_view_ref': 'fsm_equipment.fsm_equipment_view_tree_editable_no_partner'}"
             readonly="False"
           />
                     <label for="owned_equipment_ids" />
                     <field
             name="owned_equipment_ids"
-            context="{'tree_view_ref': 'industry_fsm_equipment.equipment_view_tree'}"
+            context="{'tree_view_ref': 'fsm_equipment.equipment_view_tree'}"
             readonly="True"
           />
                 </page>
@@ -32,7 +32,7 @@
                 <button
           class="oe_stat_button"
           type="action"
-          name="%(industry_fsm_equipment.act_res_partner_2_equipment)d"
+          name="%(fsm_equipment.act_res_partner_2_equipment)d"
           icon="fa-tachometer"
         >
                     <field
@@ -46,7 +46,7 @@
     </record>
     <record id="fsm_equipment_view_tree_editable_no_partner" model="ir.ui.view">
         <field name="name">fsm.equipment.view.tree.editable.no.partner</field>
-        <field name="inherit_id" ref="industry_fsm_equipment.equipment_view_tree_editable" />
+        <field name="inherit_id" ref="fsm_equipment.equipment_view_tree_editable" />
         <field name="model">fsm.equipment</field>
         <field name="arch" type="xml">
             <field name="partner_id" position="attributes">

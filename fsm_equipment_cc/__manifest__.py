@@ -1,13 +1,20 @@
 {
-    "name": "FSM Equipment",
+    "name": "FSM Equipment Management",
     "version": "17.0.0.2.0",
-    "summary": "Add the notion of client equipment for Field Service",
+    "summary": "Gestiona ONUs instaladas en FSM y movimientos de stock",
     "category": "Services/Field Service",
+    'description': """
+                   Extiende FSM (Field Service) para:
+                   - Seleccionar ONUs instaladas por número de serie.
+                   - Restringir selección a bodega asignada al técnico.
+                   - Permitir que varios usuarios compartan la misma bodega.
+                   - Al terminar el servicio, trasladar ONUs a bodega del cliente y registrar el contrato.
+                   """,
     "author": "Manexware S.A.",
     "website": "http://www.manexware.com",
     "license": "LGPL-3",
     "depends": ["industry_fsm", "account", "contacts", "incrementing_sequence_mixin", 'sale_subscription_isp',
-                "smartolt_connector"],
+                "smartolt_connector","stock"],
     "data": [
         "security/ir.model.access.csv",
         'data/fsm_data.xml',
