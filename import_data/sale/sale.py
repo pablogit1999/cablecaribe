@@ -136,7 +136,7 @@ IDX_TARIFA = 41
 # IDX_PERIODO = 24  # <- se espera "Mensual" o "Anual" (puedes ajustar este índice)
 
 soporte = PRODUCT.search([('name', '=', 'Soporte')], limit=1)
-tax_911 = PRODUCT.search([('name', '=', 'Otros Cargos')], limit=1)
+tax_911 = PRODUCT.search([('name', '=', '911')], limit=1)
 tax_cr = PRODUCT.search([('name', '=', 'Timbre de la Cruz Roja')], limit=1)
 
 # Procesamiento principal
@@ -163,10 +163,6 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
         descuento_quintil = MONTO_DESCUENTO_QUINTIL.get(quintil_num, 0.0)
 
         quintil_tag = f"QUINTIL {quintil_num}" if m else ''
-
-        precio_base = (tarifa + descuento_quintil) / 1.1475 if tiene_quintil else (tarifa / 1.1475)
-
-        precio_base2 = (tarifa + descuento_quintil) / 1.13 if tiene_quintil else (tarifa / 1.13)
 
         lista_productos = []
 
@@ -252,7 +248,11 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
 
         plan_rec = env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1)
         plan_name = product_rec.name if product_rec else (product_tv.name if product_tv else False)
-        sale_plan_id = env['cc.isp.plan'].search([('name', '=', plan_name)], limit=1)
+        print('-------------------------->', plan_name)
+        if plan_name:
+            sale_plan_id = env['cc.isp.plan'].search([('name', '=', plan_name)], limit=1)
+        else:
+            sale_plan_id = False
 
         # Diccionario para sale.order (sin líneas) — estado se queda en borrador
         order_vals = {
@@ -267,7 +267,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
             'date_order': date_order_dt or False,
             'validity_date': validity_date or False,
             'courtesy': tipo_cliente == 'other',
-            'sale_plan_id': sale_plan_id,
+            'sale_plan_id': sale_plan_id.id if sale_plan_id else False,
             'quintil_flag': tiene_quintil,
             'quintil_id': env['cc.isp.quintil'].search([('name', '=', quintil_tag)], limit=1).id if tiene_quintil else False,
             'description': producto_texto,

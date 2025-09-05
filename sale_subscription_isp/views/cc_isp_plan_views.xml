@@ -17,7 +17,7 @@
                             <field name="direction_up"/>
                         </group>
                         <group>
-                            <field name="type"/>
+                            <field name="plan_type"/>
                             <field name="smartolt_id_down"/>
                             <field name="speed_down"/>
                             <field name="direction_down"/>

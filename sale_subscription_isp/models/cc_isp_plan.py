@@ -16,7 +16,7 @@ class CableCaribePlan(models.Model):
     direction_up = fields.Char(string='Dirección Up')
     speed_down = fields.Char(string='Velocidad Down')
     direction_down = fields.Char(string='Dirección Down')
-    type = fields.Selection(
+    plan_type = fields.Selection(
         string='Tipo',
         selection=[('internet', 'Internet'),
                    ('duo', 'Internet + CATV'),
@@ -51,10 +51,13 @@ class CableCaribePlan(models.Model):
         json_data = conn.get_speed_profiles()
         data = json_data['data']['response']
         for plan in data:
+            if plan['type'] == 'iptv':
+                plan['type'] = 'tv'
             plan_id = self.env['cc.isp.plan'].search([('name', '=',f"Plan {plan['name']}")], limit=1)
+
             vals = {
                 'name': f"Plan {plan['name']}",
-                'type': plan['type'],
+                'plan_type': plan['type'],
             }
             if plan['direction'] == 'download':
                 vals.update({
