@@ -594,9 +594,11 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
         sb.append('</DetalleServicio>')
 
     if otrosCargos:
-        sb.append('<OtrosCargos>')
         for otro_cargo in otrosCargos:
+            sb.append('<OtrosCargos>')
             sb.append('<TipoDocumentoOC>' + str(otrosCargos[otro_cargo]['TipoDocumento']) + '</TipoDocumentoOC>')
+            if otrosCargos[otro_cargo]['TipoDocumento'] == '99':
+                sb.append('<TipoDocumentoOTROS>' + 'PAGO TERCEROS' + '</TipoDocumentoOTROS>')
 
             if otrosCargos[otro_cargo].get('NumeroIdentidadTercero'):
                 sb.append('<NumeroIdentidadTercero>' +
@@ -612,7 +614,7 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                 sb.append('<Porcentaje>' + str(otrosCargos[otro_cargo]['Porcentaje']) + '</Porcentaje>')
 
             sb.append('<MontoCargo>' + str(otrosCargos[otro_cargo]['MontoCargo']) + '</MontoCargo>')
-        sb.append('</OtrosCargos>')
+            sb.append('</OtrosCargos>')
 
     sb.append('<ResumenFactura>')
     sb.append('<CodigoTipoMoneda>')
