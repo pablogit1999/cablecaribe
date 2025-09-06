@@ -7,6 +7,7 @@ PRODUCT = env['product.template']
 CATEGORY = env['product.category']
 STOCK_LOCATION = env['stock.location']
 LOT = env['stock.lot']
+QUANT = env['stock.quant']
 
 # Ruta del archivo XLSX
 nombre_archivo = input("📄 Ingresa el nombre del archivo XLSX (ej. lotes.xlsx): ").strip()
@@ -83,6 +84,25 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
                 'location_id': location.id,
             })
             print(f"[{procesados}] ⚠️ Lote EXISTENTE: {lote_name} para producto {nombre_producto} - Ubicación actualizada")
+
+        # Actualizar el stock (agregar 1 unidad) para cada lote en la ubicación correspondiente
+        quant = QUANT.search([('lot_id', '=', lot.id), ('location_id', '=', location.id)], limit=1)
+        if not quant:
+            # Si no existe un registro de cantidad para este lote y ubicación, lo creamos
+            QUANT.create({
+                'product_id': product.product_variant_id.id,
+                'location_id': location.id,
+                'lot_id': lot.id,
+                'quantity': 1.0,  # Agregar 1 unidad
+                'company_id': env.user.company_id.id
+            })
+            print(f"[{procesados}] 🏷️ Stock CREADO: 1 unidad en la ubicación {ubicacion_name_normalizada} para el lote {lote_name}")
+        else:
+            # Si ya existe, solo actualizamos la cantidad
+            quant.write({
+                'quantity': quant.quantity + 1  # Agregar 1 unidad al stock existente
+            })
+            print(f"[{procesados}] ✅ Stock ACTUALIZADO: 1 unidad en la ubicación {ubicacion_name_normalizada} para el lote {lote_name}")
 
         # Realizar commit cada 100 registros procesados
         if procesados % 100 == 0:
