@@ -1,0 +1,26 @@
+<odoo>
+    <record id="view_simple_sales_wizard" model="ir.ui.view">
+        <field name="name">simple.sales.wizard.form</field>
+        <field name="model">simple.sales.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Procesar Venta">
+                <group>
+                    <field name="session_id" readonly="1"/>
+                    <field name="sale_order_id" options="{'no_create': True}"/>
+                    <field name="advance_payment_method"/>
+                </group>
+                <footer>
+                    <button name="action_process_sale" string="Procesar Venta" type="object" class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cashbox_sales_wizard" model="ir.actions.act_window">
+        <field name="name">Procesar Ventas del Día</field>
+        <field name="res_model">simple.sales.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -7,11 +7,12 @@
     'author': 'Manexware S.A.',
     'website': 'www.manexware.com',
     'license': 'GPL-3',
-    'depends': ['base', 'payment'],
+    'depends': ['base', 'payment', 'account', 'sale'],
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
         'wizard/cashbox_close_wizard_view.xml',
+        'wizard/cashbox_sale_wizard.xml',
         'reports/cashbox_session_report.xml',
         'reports/cashbox_session_template.xml',
         'views/cashbox_session_views.xml',

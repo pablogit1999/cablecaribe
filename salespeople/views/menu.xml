@@ -1,0 +1,17 @@
+<odoo>
+    <menuitem id="menu_salespeople_root"
+              name="Salespeople"
+              sequence="10"/>
+
+    <menuitem id="menu_salespeople_contacts"
+              name="Vendedores"
+              parent="menu_salespeople_root"
+              action="action_salespeople_orders"
+              sequence="20"/>
+
+    <menuitem id="menu_salespeople_create_sub"
+              name="Crear Suscripción"
+              parent="menu_salespeople_root"
+              action="action_salespeople_creator_wizard"
+              sequence="30"/>
+</odoo>

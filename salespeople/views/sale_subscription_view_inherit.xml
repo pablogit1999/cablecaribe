@@ -1,0 +1,51 @@
+<odoo>
+    <record id="sale_order_salespeople_form_view" model="ir.ui.view">
+        <field name="name">sale.order.salespeople.form</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_subscription.sale_subscription_primary_form_view"/>
+        <field name="arch" type="xml">
+            <form position="attributes">
+                <attribute name="create">false</attribute>
+                <attribute name="edit">false</attribute>
+                <attribute name="delete">false</attribute>
+            </form>
+        </field>
+    </record>
+
+    <record id="sale_order_salespeople_tree_view" model="ir.ui.view">
+        <field name="name">sale.order.salespeople.tree</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_subscription.sale_subscription_view_tree"/>
+        <field name="arch" type="xml">
+            <tree position="attributes">
+                <attribute name="create">false</attribute>
+                <attribute name="edit">false</attribute>
+                <attribute name="delete">false</attribute>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_salespeople_orders" model="ir.actions.act_window">
+        <field name="name">Sales Orders (Read Only)</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+        (0, 0, {'view_mode': 'tree', 'view_id': ref('sale_order_salespeople_tree_view')}),
+        (0, 0, {'view_mode': 'form', 'view_id': ref('sale_order_salespeople_form_view')})]"/>
+        <field name="context">{
+            'search_default_progress': 1,
+            'search_default_paused': 1
+            }
+        </field>
+        <field name="search_view_id" ref="sale_subscription.sale_subscription_view_search"/>
+    </record>
+
+    <record id="action_salespeople_creator_wizard" model="ir.actions.act_window">
+        <field name="name">Crear Suscripción</field>
+        <field name="res_model">subscription.quick.create</field>
+        <field name="view_mode">form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+        (0, 0, {'view_mode': 'form', 'view_id': ref('sale_subscription_isp.view_subscription_quick_create_form')})]"/>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -14,3 +14,9 @@ class CashierJournal(models.Model):
         comodel_name='account.journal',
         string='Diario de Caja',
         required=True)
+
+    deposit_journal_id = fields.Many2one(
+        comodel_name='account.journal',
+        string='Diario de Depósito',
+        help="Diario donde se registrará el asiento de cierre (por ejemplo, Banco o Caja General).",
+        required=True)

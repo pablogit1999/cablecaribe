@@ -2,6 +2,7 @@
 from dateutil.relativedelta import relativedelta
 
 from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 from odoo.exceptions import UserError
 
 
@@ -27,16 +28,18 @@ class SubscriptionQuickCreate(models.TransientModel):
     email = fields.Char()
     phone = fields.Char(unaccent=False)
     mobile = fields.Char(unaccent=False)
-    plan_id = fields.Many2one('sale.subscription.plan', string="Plan recurrente")
+    plan_id = fields.Many2one('sale.subscription.plan', string="Plan recurrente", default=lambda self: self.env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1).id or False)
     plan_type = fields.Selection(
         string='Tipo plan',
         selection=[('simple', 'Internet'),
                    ('duo', 'Internet + CATV'),
                    ('tv', 'CATV'), ],
         required=False, )
-    payment_term_id = fields.Many2one('account.payment.term', string="Términos de pago")
+    payment_term_id = fields.Many2one('account.payment.term', string="Términos de pago", default=lambda self: self.env['account.payment.term'].search([('name', '=', 'Pago inmediato')], limit=1).id or False)
 
     # Datos de la suscripción
+    #TODO PREGUNTAR LA CATEGORIA "PLAN" NO EXISTE
+    #TODO ESTA POR ALL ADICIONAL EL FILTRO ES POR "Producto de suscripción"
     product_id = fields.Many2one(
         comodel_name='product.product',
         string="Producto de suscripción",
@@ -54,9 +57,36 @@ class SubscriptionQuickCreate(models.TransientModel):
         required=False)
     courtesy = fields.Boolean(string='Como cortesía')
 
+    #NUEVA VARIABLE
+    customer_type = fields.Selection([
+        ('corporate', 'Corporativo'),
+        ('residential', 'Residencial'),
+        ('standard', 'Normal'),
+        ('other', 'Otro'),
+    ], string='Tipo cliente', default='standard')
+
 
     def action_create_subscription(self):
         self.ensure_one()
+
+        if not self.product_id:
+            raise ValidationError("El campo 'Producto' es obligatorio.")
+        if not self.plan_type:
+            raise ValidationError("El campo 'Tipo de plan' es obligatorio.")
+        if not self.plan_id:
+            raise ValidationError("El campo 'Plan' es obligatorio.")
+        if not self.payment_term_id:
+            raise ValidationError("El campo 'Términos de pago' es obligatorio.")
+        if not self.start_date:
+            raise ValidationError("El campo 'Fecha de inicio' es obligatorio.")
+        if not self.next_invoice_date:
+            raise ValidationError("El campo 'Fecha de próxima factura' es obligatorio.")
+
+        if not self.customer_type:
+            raise ValidationError("El campo 'Tipo cliente' es obligatorio.")
+
+        if self.quintil_flag and not self.quintil_id:
+            raise ValidationError("El campo 'Quintil' es obligatorio cuando la opción 'Quintil' está activada.")
 
         # 1. Buscar cliente existente por VAT exacto
         partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
@@ -87,6 +117,11 @@ class SubscriptionQuickCreate(models.TransientModel):
             'next_invoice_date': self.start_date + relativedelta(months=1),
             'start_date': self.start_date,
             'courtesy': self.courtesy,
+            'customer_type': self.customer_type,
+            #NUEVAS VARIABLES
+            'quintil_flag': self.quintil_flag,
+            'quintil_id': self.quintil_id.id,
+            'sale_plan_id': self.plan_id.id,
         })
         subscription.order_line = [(5, 0, 0)]
         plan_isp_id = self.env['cc.isp.plan'].search([('name', '=', self.product_id.name)])
@@ -103,7 +138,10 @@ class SubscriptionQuickCreate(models.TransientModel):
             quintil = 0.00
         tax_product = 1 + (self.product_id.taxes_id[0].amount / 100)
         tv_amount = plan_amount * plan_isp_id.tv_percent / 100 / tax_product
-        sop_amount = plan_amount * plan_isp_id.sop_percent / 100 / tax_product
+        if self.courtesy:
+            sop_amount = 0.0
+        else:
+            sop_amount = plan_amount * plan_isp_id.sop_percent / 100 / tax_product
         internet_amount = ((plan_amount * plan_isp_id.internet_percent / 100) / tax_product) - quintil
         price_unit = tv_amount + sop_amount + internet_amount
         data = {
@@ -118,36 +156,73 @@ class SubscriptionQuickCreate(models.TransientModel):
         new_line = self.env['sale.order.line'].sudo().create(data)
         subscription.order_line += new_line
         subscription.order_line[0].price_unit = price_unit
-        product_install_id = self.env['product.product'].search([('default_code', '=', 'install')])
+        if not self.courtesy:
+            product_install_id = self.env['product.product'].search([('default_code', '=', 'SOPORTE')])
+            data = {
+                'product_id': product_install_id.id,
+                'name': product_install_id.name,
+                'order_id': subscription.id,
+                'product_uom_qty': 1,
+                'product_uom': product_install_id.uom_id.id,
+                'price_unit': product_install_id.list_price,
+                'display_type': None
+            }
+            new_install_line = self.env['sale.order.line'].sudo().create(data)
+            subscription.order_line += new_install_line
+        #nueva linea para cruz roja
+        tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')])
         data = {
-            'product_id': product_install_id.id,
-            'name': product_install_id.name,
+            'product_id': tax_red_cross.id,
+            'name': tax_red_cross.name,
             'order_id': subscription.id,
             'product_uom_qty': 1,
-            'product_uom': product_install_id.uom_id.id,
-            'price_unit': product_install_id.list_price,
+            'product_uom': tax_red_cross.uom_id.id,
+            'price_unit': tax_red_cross.list_price,
             'display_type': None
         }
-        new_install_line = self.env['sale.order.line'].sudo().create(data)
-        subscription.order_line += new_install_line
+        new_red_line = self.env['sale.order.line'].sudo().create(data)
+        subscription.order_line += new_red_line
+        #nueva linea para 911
+        tax_nine_one = self.env['product.product'].search([('default_code', '=', '99')])
+        data = {
+            'product_id': tax_nine_one.id,
+            'name': tax_nine_one.name,
+            'order_id': subscription.id,
+            'product_uom_qty': 1,
+            'product_uom': tax_nine_one.uom_id.id,
+            'price_unit': tax_nine_one.list_price,
+            'display_type': None
+        }
+        new_nine_one_line = self.env['sale.order.line'].sudo().create(data)
+        subscription.order_line += new_nine_one_line
         # 4. Confirmar el pedido (si aún no lo está)
         if subscription.state != 'sale':
             subscription.action_confirm()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Sincronización completada',
+                'message': '🟢 Suscripción creada correctamente.',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'},
+            }
+        }
 
         # 5. Crear factura
-        invoice_wizard = self.env['sale.advance.payment.inv'].with_context(active_ids=subscription.ids).create({
-            'advance_payment_method': 'delivered',
-        })
-        invoice_wizard.create_invoices()
-
+        # invoice_wizard = self.env['sale.advance.payment.inv'].with_context(active_ids=subscription.ids).create({
+        #     'advance_payment_method': 'delivered',
+        # })
+        # invoice_wizard.create_invoices()
+        #
         # 6. Obtener la factura generada
         # invoice = subscription.invoice_ids.filtered(lambda inv: inv.state == 'draft')
         # if not invoice:
         #     raise UserError("No se generó factura para este pedido.")
-
+        #
         # 7. Validar factura contra hacienda
         # invoice.action_post()
-
+        #
         # 8. Registrar pago
         # payment_register = self.env['account.payment.register'].with_context(
         #     active_model='account.move',

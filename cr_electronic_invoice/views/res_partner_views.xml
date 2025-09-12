@@ -14,7 +14,7 @@
             </field>
 
             <field name="vat" position="after">
-                <field name="identification_id"/>
+                <field name="identification_id" string="Tipo de identificación"/>
                 <field name="inscribed"/>
                 <field name="supplier_rank" invisible="1" readonly="1"/>
             </field>

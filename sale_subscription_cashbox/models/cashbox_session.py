@@ -26,12 +26,16 @@ class CashboxSession(models.Model):
         'account.journal',
         string="Diario de Depósito",
         required=True,
+        default=lambda self: self.env['cashbox.cashier_journal'].search([('user_id', '=', self.env.user.id)],
+                                                                        limit=1).deposit_journal_id.id if self.env[
+            'cashbox.cashier_journal'].search([('user_id', '=', self.env.user.id)], limit=1) else False,
         help="Diario donde se registrará el asiento de cierre (por ejemplo, Banco o Caja General)."
     )
     cash_journal_id = fields.Many2one(
         'account.journal',
         string="Diario de Caja Chica",
         required=True,
+        default=lambda self: self.env['cashbox.cashier_journal'].search([('user_id', '=', self.env.user.id)], limit=1).journal_id.id if self.env['cashbox.cashier_journal'].search([('user_id', '=', self.env.user.id)], limit=1) else False,
         help="Diario desde el cual se realizan los cobros."
     )
     payments_by_method = fields.Json(
@@ -136,3 +140,18 @@ class CashboxSession(models.Model):
             session.payments_by_method = [{"method": k, "total": v} for k, v in data.items()]
             session.expected_balance = session.start_balance + sum(data.values())
             session.cashbox_difference = session.end_balance - session.expected_balance
+
+    def action_process_sales_simple(self):
+        """Abrir wizard simple para procesar ventas"""
+        self.ensure_one()
+        if self.state != 'open':
+            raise UserError("Solo puedes procesar ventas en una sesión abierta.")
+
+        return {
+            'name': 'Procesar Venta',
+            'type': 'ir.actions.act_window',
+            'res_model': 'simple.sales.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_session_id': self.id},
+        }

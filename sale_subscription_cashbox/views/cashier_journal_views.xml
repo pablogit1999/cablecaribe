@@ -6,6 +6,7 @@
             <tree>
                 <field name="user_id"/>
                 <field name="journal_id"/>
+                <field name="deposit_journal_id"/>
             </tree>
         </field>
     </record>
@@ -18,6 +19,7 @@
                 <group>
                     <field name="user_id"/>
                     <field name="journal_id"/>
+                    <field name="deposit_journal_id"/>
                 </group>
             </form>
         </field>
