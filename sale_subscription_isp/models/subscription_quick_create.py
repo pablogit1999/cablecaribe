@@ -109,6 +109,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             })
 
         # 3. Crear suscripción directamente
+        plan_isp_id = self.env['cc.isp.plan'].search([('name', '=', self.product_id.name)])
         subscription = self.env['sale.order'].create({
             'partner_id': partner.id,
             'date_order': fields.Date.today(),
@@ -121,10 +122,10 @@ class SubscriptionQuickCreate(models.TransientModel):
             #NUEVAS VARIABLES
             'quintil_flag': self.quintil_flag,
             'quintil_id': self.quintil_id.id,
-            'sale_plan_id': self.plan_id.id,
+            'sale_plan_id': plan_isp_id.id,
         })
         subscription.order_line = [(5, 0, 0)]
-        plan_isp_id = self.env['cc.isp.plan'].search([('name', '=', self.product_id.name)])
+
         if self.plan_type == 'simple':
             plan_amount = plan_isp_id.amount
         elif self.plan_type == 'duo':

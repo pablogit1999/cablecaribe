@@ -47,13 +47,17 @@ class SimpleSalesWizard(models.TransientModel):
         # 2. Crear pago
         payment = self._create_payment(invoice)
 
+        #3. Crear Servicio Externo
+        service = self._create_service(invoice)
+
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
                 'title': 'Éxito',
                 'message': f'Venta {self.sale_order_id.name} procesada correctamente',
-                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'},
             }
         }
 
@@ -107,7 +111,7 @@ class SimpleSalesWizard(models.TransientModel):
         if not invoice.invoice_payment_term_id:
             #1. Buscar término de pago inmediato por defecto
             immediate_term = self.env['account.payment.term'].search([
-                ('name', 'ilike', 'inmediato')
+                ('name', 'ilike', 'Pago inmediato')
             ], limit=1)
 
             if not immediate_term:
@@ -121,8 +125,11 @@ class SimpleSalesWizard(models.TransientModel):
                         'delay_type': 'days',
                     })]
                 })
-
             invoice.write({'invoice_payment_term_id': immediate_term.id})
+        if not invoice.payment_methods_id:
+            #3. Buscar metodos de pago
+            payment_method = self.env['payment.methods'].search([('name', 'ilike', 'Efectivo')])
+            invoice.write({'payment_methods_id': payment_method.id})
 
     def _create_payment(self, invoice):
         """Crear pago para la factura"""
@@ -151,3 +158,14 @@ class SimpleSalesWizard(models.TransientModel):
             lines_to_reconcile.reconcile()
 
         return payment
+
+    def _create_service(self, invoice):
+        """Crear servicio externo"""
+        project_type_id = self.env['project.project'].search([('name', 'ilike', 'Servicio externo')])
+        service = self.env['project.task'].create({
+            'name': f'Servicio {self.sale_order_id.name}',
+            'partner_id': invoice.partner_id.id,
+            'description': f'Servicio de internet',
+            'project_id': project_type_id.id
+        })
+        return service
