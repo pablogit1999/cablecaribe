@@ -22,9 +22,9 @@
               action="action_cashier_journal"/>
 
     <!-- Menú para Dashboard -->
-    <menuitem id="menu_cashbox_dashboard"
+    <!--<menuitem id="menu_cashbox_dashboard"
               name="Dashboard"
               parent="menu_cashbox_root"
               action="action_cashbox_session_dashboard"
-              sequence="20"/>
+              sequence="20"/>-->
 </odoo>
