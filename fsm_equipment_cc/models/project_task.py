@@ -54,12 +54,13 @@ class ProjectTask(models.Model):
         return True
 
     def action_activate_device(self):
-        for task in self:
-            if
-            for onu in task.onu_serial_ids:
-                task.subscription_device_id.action_activate_device()
-            else:
-                raise UserError("No hay dispositivo asignado para activar")
+        pass
+        # for task in self:
+        #     if
+        #     for onu in task.onu_serial_ids:
+        #         task.subscription_device_id.action_activate_device()
+        #     else:
+        #         raise UserError("No hay dispositivo asignado para activar")
 
     def action_fsm_validate(self):
         res = super().action_fsm_validate()
