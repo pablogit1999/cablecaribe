@@ -23,6 +23,7 @@ class SubscriptionInstallment(models.Model):
     invoice_id = fields.Many2one('account.move', string="Factura")
     payment_ref = fields.Char(string="Referencia de pago (banco)")
     external_reference = fields.Char(string="Referencia externa (opcional)")
+    payment_date = fields.Date(string="Fecha de pago")
 
 
     _sql_constraints = [

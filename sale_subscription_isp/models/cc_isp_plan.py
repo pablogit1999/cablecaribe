@@ -12,10 +12,10 @@ class CableCaribePlan(models.Model):
     name = fields.Char(string='Nombre')
     smartolt_id_up = fields.Integer(string='ID up')
     smartolt_id_down = fields.Integer(string='ID down')
-    speed_up = fields.Char(string='Velocidad Up')
     direction_up = fields.Char(string='Dirección Up')
-    speed_down = fields.Char(string='Velocidad Down')
     direction_down = fields.Char(string='Dirección Down')
+    speed_up = fields.Char(string='Velocidad Up')
+    speed_down = fields.Char(string='Velocidad Down')
     plan_type = fields.Selection(
         string='Tipo',
         selection=[('internet', 'Internet'),
@@ -26,6 +26,9 @@ class CableCaribePlan(models.Model):
 
     amount = fields.Float(
         string='Monto',
+        required=False)
+    amount_duo = fields.Float(
+        string='Monto DUO',
         required=False)
     tv_percent = fields.Float(
         string='% TV',
@@ -63,11 +66,13 @@ class CableCaribePlan(models.Model):
                 vals.update({
                     'direction_down': plan['direction'],
                     'speed_down': plan['speed'],
+                    'smartolt_id_down': plan['id'],
                 })
             else:
                 vals.update({
                     'direction_up': plan['direction'],
                     'speed_up': plan['speed'],
+                    'smartolt_id_up': plan['id'],
                 })
             if plan_id:
                 plan_id.write(vals)

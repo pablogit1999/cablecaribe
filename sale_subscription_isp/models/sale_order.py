@@ -66,8 +66,8 @@ class SaleOrder(models.Model):
         inverse_name='subscription_id',
         string='historial de Pago / cuotas',
         required=False)
-
     description = fields.Text(string="Descripción")
+    contract_date = fields.Date(string="Fecha de Contrato")
 
     def action_confirm(self):
         res = super().action_confirm()

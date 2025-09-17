@@ -10,32 +10,39 @@
             <form>
                 <sheet>
                     <group>
-                        <group>
-                            <field name="name"/>
-                            <field name="smartolt_id_up"/>
-                            <field name="speed_up"/>
-                            <field name="direction_up"/>
-                        </group>
-                        <group>
-                            <field name="plan_type"/>
-                            <field name="smartolt_id_down"/>
-                            <field name="speed_down"/>
-                            <field name="direction_down"/>
-                        </group>
-                    </group>
-                    <group>
-                        <group>
+                        <group string="Simple">
                             <field name="amount"/>
                             <field name="internet_percent"/>
                             <field name="tv_percent"/>
                             <field name="sop_percent"/>
                         </group>
-                        <group>
+                        <group string="DUO">
+                            <field name="amount_duo"/>
                             <field name="internet_percent_duo"/>
                             <field name="tv_percent_duo"/>
                             <field name="sop_percent_duo"/>
                         </group>
                     </group>
+                    <notebook>
+                        <page name="details" string="Datos SmartOLT">
+                            <group>
+                                <group>
+                                    <field name="name"/>
+                                    <field name="smartolt_id_up"/>
+                                    <field name="speed_up"/>
+                                    <field name="direction_up"/>
+                                </group>
+                                <group>
+                                    <field name="plan_type"/>
+                                    <field name="smartolt_id_down"/>
+                                    <field name="speed_down"/>
+                                    <field name="direction_down"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+
+
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids" groups="base.group_user"/>

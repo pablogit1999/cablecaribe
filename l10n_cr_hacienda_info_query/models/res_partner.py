@@ -108,7 +108,7 @@ class ResPartner(models.Model):
                                     ],
                                     limit=1
                                 ).id
-                                self.action_get_economic_activities()
+                                #TODO: self. action_get_economic_activities()
             except:
                 message = _('The email query service is unavailable at this moment')
                 _logger.info(message)

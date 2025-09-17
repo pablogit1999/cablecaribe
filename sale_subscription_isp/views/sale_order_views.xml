@@ -34,6 +34,7 @@
                 <field name="company_currency_id" invisible="1"/>
             </xpath>
             <xpath expr="//field[@name='date_order']" position="after">
+                <field name="contract_date"/>
                 <field name="renewal_date"/>
                 <field name="plan_type"/>
                 <field name="sale_plan_id"/>
