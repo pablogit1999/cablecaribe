@@ -182,7 +182,7 @@ class CableCaribePlan(models.Model):
         internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0)
         tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0)
         subtotal_duo = tv_amount_duo + internet_amount_duo + sop_amount_duo
-        internet_without_iva_duo = internet_amount_duo * (1 + (tax_rate / 100))
+        internet_without_iva_duo = internet_amount_duo * (1 - (tax_rate / 100))
         amount_911_duo = internet_without_iva_duo * (tax_911.list_price if tax_911 else 0.0) / 100
         amount_red_cross_duo = internet_without_iva_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
@@ -194,7 +194,7 @@ class CableCaribePlan(models.Model):
             self.total = round(price_unit, 0)
         else:
             iva = subtotal * tax_rate / 100
-            price_unit = subtotal + iva + amount_911 + amount_red_cross
+            price_unit = subtotal + amount_911 + amount_red_cross
             if subtotal > 0.0:
                 self.base_amount = base_amount
                 self.internet_amount = internet_amount
@@ -205,7 +205,7 @@ class CableCaribePlan(models.Model):
                 self.tax_red_cross = amount_red_cross
 
             iva_duo = subtotal_duo * tax_rate / 100
-            price_unit_duo = subtotal_duo + iva + amount_911_duo + amount_red_cross_duo
+            price_unit_duo = subtotal_duo + amount_911_duo + amount_red_cross_duo
             if subtotal_duo > 0.0:
                 self.base_amount_duo = base_amount_duo
                 self.internet_amount_duo = internet_amount_duo
