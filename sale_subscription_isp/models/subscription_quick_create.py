@@ -136,18 +136,20 @@ class SubscriptionQuickCreate(models.TransientModel):
                 }))
 
         #7. Líneas de impuestos adicionales
-        for code in ['02', '99']:
-            tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
-            if tax_product:
-                order_lines_vals.append((0, 0, {
-                    'product_id': tax_product.id,
-                    'name': tax_product.name,
-                    'product_uom_qty': 1,
-                    'price_unit': tax_product.list_price,
-                }))
+        if self.plan_type != 'tv':
+            internet_without_iva_duo = internet_amount * (1 - (tax_rate / 100))
+            for code in ['02', '99']:
+                tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
+                if tax_product:
+                    order_lines_vals.append((0, 0, {
+                        'product_id': tax_product.id,
+                        'name': tax_product.name,
+                        'product_uom_qty': 1,
+                        'price_unit': internet_without_iva_duo * tax_product.list_price /100,
+                    }))
 
         # 8. Crear la suscripción con todas sus líneas de una vez
-        #IMPORTANT AQUI SE HACE UNA SOLA CREACION DEBIDO A QUE AL HACERLO POR SEPRADO PROVOCA QUE EL CAMPO COMPUTADO DE PRICE_UNIT SE EJECUTE SIEMPRE Y PONE EL VALOR DEL PRODUCTO
+        #IMPORTANT AQUÏ SE HACE UNA SOLA CREACIÓN DEBIDO A QUE AL HACERLO POR SEPARADO PROVOCA QUE EL CAMPO COMPUTADO DE PRICE_UNIT SE EJECUTE SIEMPRE Y PONE EL VALOR DEL PRODUCTO
         subscription = self.env['sale.order'].create({
             'partner_id': partner.id,
             'date_order': fields.Date.today(),
