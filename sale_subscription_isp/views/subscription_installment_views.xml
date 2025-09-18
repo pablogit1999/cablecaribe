@@ -5,11 +5,12 @@
         <field name="model">subscription.installment</field>
         <field name="arch" type="xml">
             <tree>
-                <field name="id"/>
+                <field name="name"/>
                 <field name="subscription_id"/>
+                <field name="contract_number"/>
                 <field name="partner_id"/>
-                <field name="month_index"/>
-                <field name="date_due"/>
+                <field name="start"/>
+                <field name="end"/>
                 <field name="amount_total"/>
                 <field name="payment_date"/>
                 <field name="state"/>
@@ -23,25 +24,35 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <group>
+                    <group string="Cuota">
                         <group>
+                            <field name="name"/>
                             <field name="subscription_id"/>
+                            <field name="contract_number"/>
                             <field name="partner_id"/>
-                            <field name="month_index"/>
-                            <field name="date_due"/>
                             <field name="state"/>
-                            <field name="invoice_id"/>
-                            <field name="payment_ref"/>
-                            <field name="external_reference"/>
                         </group>
                         <group>
+                            <field name="start"/>
+                            <field name="end"/>
+                            <field name="due"/>
+                            <field name="month_index"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Valores">
                             <field name="amount_internet"/>
                             <field name="amount_tv"/>
                             <field name="amount_subsidy"/>
                             <field name="tax_iva"/>
                             <field name="tax_911"/>
-                            <field name="tax_cr"/>
+                            <field name="tax_red_cross"/>
                             <field name="amount_total"/>
+                        </group>
+                        <group string="Pago">
+                            <field name="invoice_id"/>
+                            <field name="payment_ref"/>
+                            <field name="external_reference"/>
                             <field name="payment_date"/>
                         </group>
                     </group>

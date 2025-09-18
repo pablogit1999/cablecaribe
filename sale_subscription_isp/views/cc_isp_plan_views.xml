@@ -10,13 +10,21 @@
             <form>
                 <sheet>
                     <group>
+                        <group>
+                            <field name="name"/>
+                        </group>
+                        <group>
+                            <field name="plan_type"/>
+                        </group>
+                    </group>
+                    <group>
                         <group string="Simple">
                             <field name="amount"/>
                             <field name="internet_percent"/>
                             <field name="tv_percent"/>
                             <field name="sop_percent"/>
                         </group>
-                        <group string="DUO">
+                        <group string="DUO" invisible="plan_type == 'tv'">
                             <field name="amount_duo"/>
                             <field name="internet_percent_duo"/>
                             <field name="tv_percent_duo"/>
@@ -27,13 +35,11 @@
                         <page name="details" string="Datos SmartOLT">
                             <group>
                                 <group>
-                                    <field name="name"/>
                                     <field name="smartolt_id_up"/>
                                     <field name="speed_up"/>
                                     <field name="direction_up"/>
                                 </group>
                                 <group>
-                                    <field name="plan_type"/>
                                     <field name="smartolt_id_down"/>
                                     <field name="speed_down"/>
                                     <field name="direction_down"/>
@@ -43,6 +49,7 @@
                         <page name="calculate" string="Precios">
                             <div class="oe_button_box" name="custom_buttons" groups="base.group_user">
                                 <button name="action_calculate_price"
+                                        string="Calcular"
                                         type="object"
                                         class="oe_stat_button"
                                         icon="fa-gear">
@@ -57,7 +64,12 @@
                                 </group>
                             </group>
                             <group>
-                                <group string="Simple / TV">
+                                <group string="TV" invisible="plan_type != 'tv'">
+                                    <field name="subtotal"/>
+                                    <field name="iva"/>
+                                    <field name="total"/>
+                                </group>
+                                <group string="Simple" invisible="plan_type == 'tv'">
                                     <field name="base_amount"/>
                                     <field name="internet_amount"/>
                                     <field name="iva"/>
@@ -101,6 +113,7 @@
                 <field name="speed_up"/>
                 <field name="speed_down"/>
                 <field name="amount"/>
+                <field name="amount_duo"/>
             </tree>
         </field>
     </record>

@@ -5,7 +5,6 @@ from odoo import models, fields, api
 from odoo.exceptions import ValidationError
 
 
-
 class SubscriptionQuickCreate(models.TransientModel):
     _name = "subscription.quick.create"
     _description = "Creación rápida de suscripción con cliente"
@@ -28,23 +27,23 @@ class SubscriptionQuickCreate(models.TransientModel):
     email = fields.Char()
     phone = fields.Char(unaccent=False)
     mobile = fields.Char(unaccent=False)
-    plan_id = fields.Many2one('sale.subscription.plan', string="Plan recurrente", default=lambda self: self.env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1).id or False)
+    plan_id = fields.Many2one(
+        comodel_name='sale.subscription.plan', string="Plan recurrente",
+        default=lambda self: self.env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1).id or False)
     plan_type = fields.Selection(
         string='Tipo plan',
         selection=[('simple', 'Internet'),
                    ('duo', 'Internet + CATV'),
                    ('tv', 'CATV'), ],
         required=False, )
-    payment_term_id = fields.Many2one('account.payment.term', string="Términos de pago", default=lambda self: self.env['account.payment.term'].search([('name', '=', 'Pago inmediato')], limit=1).id or False)
-
-    # Datos de la suscripción
-    #TODO PREGUNTAR LA CATEGORIA "PLAN" NO EXISTE
-    #TODO ESTA POR ALL ADICIONAL EL FILTRO ES POR "Producto de suscripción"
-    product_id = fields.Many2one(
-        comodel_name='product.product',
-        string="Producto de suscripción",
+    payment_term_id = fields.Many2one(
+        comodel_name='account.payment.term', string="Términos de pago",
+        default=lambda self: self.env['account.payment.term'].search([('name', '=', 'Pago inmediato')],
+                                                                     limit=1).id or False)
+    plan_isp_id = fields.Many2one(
+        comodel_name='cc.isp.plan',
+        string="Plan",
         required=True,
-        domain=[('recurring_invoice', '=', True)]
     )
     start_date = fields.Date(string="Fecha de inicio", default=fields.Date.today)
     next_invoice_date = fields.Date(string="Fecha de la siguiente factura", default=fields.Date.today)
@@ -57,7 +56,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         required=False)
     courtesy = fields.Boolean(string='Como cortesía')
 
-    #NUEVA VARIABLE
+    # NUEVA VARIABLE
     customer_type = fields.Selection([
         ('corporate', 'Corporativo'),
         ('residential', 'Residencial'),
@@ -68,9 +67,9 @@ class SubscriptionQuickCreate(models.TransientModel):
     def action_create_subscription(self):
         self.ensure_one()
 
-        #1. Validaciones
+        # 1. Validaciones
         required_fields = {
-            'product_id': 'Producto', 'plan_type': 'Tipo de plan', 'plan_id': 'Plan',
+            'plan_isp_id': 'Plan', 'plan_type': 'Tipo de plan', 'plan_id': 'Plan recurrente',
             'payment_term_id': 'Términos de pago', 'start_date': 'Fecha de inicio',
             'next_invoice_date': 'Fecha de próxima factura', 'customer_type': 'Tipo cliente'
         }
@@ -96,60 +95,98 @@ class SubscriptionQuickCreate(models.TransientModel):
 
         # 3. Preparar líneas de pedido
         order_lines_vals = []
-        plan_isp_id = self.env['cc.isp.plan'].search([('name', '=', self.product_id.name)], limit=1)
+        product_id = self.env['product.product'].search([('name', '=', self.plan_isp_id.name)], limit=1)
 
-        #4. Cálculo del precio del producto principal
-        if self.plan_type == 'simple':
-            plan_amount = plan_isp_id.amount
-        elif self.plan_type == 'duo':
-            plan_amount = plan_isp_id.amount_duo
+        # 4. Cálculo del precio del producto principal
+        amount = self.plan_isp_id.amount
+        amount_duo = self.plan_isp_id.amount_duo
+
+        quintil = self.quintil_id.amount if self.quintil_flag else 0.0
+
+        tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+        tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+
+        tax_rate = product_id.taxes_id[0].amount / 100 if product_id.taxes_id else 0
+
+        internet_percent = self.plan_isp_id.internet_percent
+        sop_percent = self.plan_isp_id.sop_percent
+        internet_percent_duo = self.plan_isp_id.internet_percent_duo
+        sop_percent_duo = self.plan_isp_id.sop_percent_duo
+
+        tax = 1 + (tax_rate / 100)
+        sop_amount = amount * (sop_percent / 100.0)
+        base_amount = amount - quintil - sop_amount
+        internet_amount = base_amount * (internet_percent / 100.0) / tax
+        tv_amount = base_amount * (self.plan_isp_id.tv_percent / 100.0) / tax
+        subtotal = tv_amount + internet_amount
+        amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
+        amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+
+        sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
+        base_amount_duo = amount_duo - quintil - sop_amount_duo
+        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
+        tv_amount_duo = base_amount_duo * (self.plan_isp_id.tv_percent_duo / 100.0) / tax
+        subtotal_duo = tv_amount_duo + internet_amount_duo
+        amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
+        amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+
+        if self.plan_type == 'tv':
+            final_price_unit = subtotal
+        elif self.plan_type == 'simple':
+            final_price_unit = subtotal
         else:
-            plan_amount = plan_isp_id.amount
+            final_price_unit = subtotal_duo
 
-        quintil_amount = self.quintil_id.amount if self.quintil_flag else 0.00
-        tax_product = 1 + (self.product_id.taxes_id[0].amount / 100 if self.product_id.taxes_id else 0)
 
-        tv_amount = (plan_amount * plan_isp_id.tv_percent / 100) / tax_product
-        sop_amount = 0.0 if self.courtesy else (plan_amount * plan_isp_id.sop_percent / 100) / tax_product
-        internet_amount = ((plan_amount * plan_isp_id.internet_percent / 100) / tax_product) - quintil_amount
-
-        final_price_unit = tv_amount + sop_amount + internet_amount
-
-        #5. Línea del producto principal
+        # 5. Línea del producto principal
         order_lines_vals.append((0, 0, {
-            'product_id': self.product_id.id,
-            'name': self.product_id.name,
+            'product_id': product_id.id,
+            'name': product_id.name,
             'product_uom_qty': 1,
             'price_unit': final_price_unit,
         }))
 
-        #6. Línea de instalación si no es cortesía
+        # 6. Línea de instalación si no es cortesía
         if not self.courtesy:
             product_install = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
-            percent_price = final_price_unit * (plan_isp_id.sop_percent / 100)
+            if self.plan_type == 'tv':
+                sop_price_unit = sop_amount / tax
+            elif self.plan_type == 'simple':
+                sop_price_unit = sop_amount / tax
+            else:
+                sop_price_unit = sop_amount_duo / tax
             if product_install:
                 order_lines_vals.append((0, 0, {
                     'product_id': product_install.id,
                     'name': product_install.name,
                     'product_uom_qty': 1,
-                    'price_unit': percent_price,
+                    'price_unit': sop_price_unit,
                 }))
 
-        #7. Líneas de impuestos adicionales
+        # 7. Líneas de impuestos adicionales
         if self.plan_type != 'tv':
-            internet_without_iva_duo = internet_amount * (1 - (tax_product / 100))
             for code in ['02', '99']:
+                if code == '99':
+                    if self.plan_type == 'simple':
+                        amount = amount_911
+                    else:
+                        amount = amount_911_duo
+                else:
+                    if self.plan_type == 'simple':
+                        amount = amount_red_cross
+                    else:
+                        amount = amount_red_cross_duo
                 tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
                 if tax_product:
                     order_lines_vals.append((0, 0, {
                         'product_id': tax_product.id,
                         'name': tax_product.name,
                         'product_uom_qty': 1,
-                        'price_unit': internet_without_iva_duo * tax_product.list_price /100,
+                        'price_unit': amount,
                     }))
 
         # 8. Crear la suscripción con todas sus líneas de una vez
-        #IMPORTANT AQUÏ SE HACE UNA SOLA CREACIÓN DEBIDO A QUE AL HACERLO POR SEPARADO PROVOCA QUE EL CAMPO COMPUTADO DE PRICE_UNIT SE EJECUTE SIEMPRE Y PONE EL VALOR DEL PRODUCTO
+        # IMPORTANT AQUÍ SE HACE UNA SOLA CREACIÓN DEBIDO A QUE AL HACERLO POR SEPARADO PROVOCA QUE EL CAMPO COMPUTADO DE PRICE_UNIT SE EJECUTE SIEMPRE Y PONE EL VALOR DEL PRODUCTO
         subscription = self.env['sale.order'].create({
             'partner_id': partner.id,
             'date_order': fields.Date.today(),
@@ -159,12 +196,12 @@ class SubscriptionQuickCreate(models.TransientModel):
             'start_date': self.start_date,
             'price_internet': internet_amount,
             'price_tv': tv_amount,
-            'subsidy_months':0,
+            'subsidy_months': 0,
             'contract_id': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
             'customer_type': self.customer_type,
             'quintil_flag': self.quintil_flag,
             'quintil_id': self.quintil_id.id,
-            'sale_plan_id': plan_isp_id.id,
+            'sale_plan_id': self.plan_isp_id.id,
             'order_line': order_lines_vals,
         })
 

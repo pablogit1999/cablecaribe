@@ -1,7 +1,6 @@
 # Copyright 2025 Manexware S.A.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 from dateutil.relativedelta import relativedelta
-from pkg_resources import require
 
 from odoo import fields, models
 
@@ -24,7 +23,7 @@ class SaleOrder(models.Model):
     company_currency_id = fields.Many2one(
         comodel_name='res.currency', string="Moneda", required=True,
         default=lambda self: self.env.company.currency_id)
-    contract_id = fields.Char(string="ID contrato")
+    contract_id = fields.Char(string="No. Contrato")
     state = fields.Selection(
         selection_add=[
             ('cut', 'Cortado'),
@@ -64,7 +63,7 @@ class SaleOrder(models.Model):
     installment_ids = fields.One2many(
         comodel_name='subscription.installment',
         inverse_name='subscription_id',
-        string='historial de Pago / cuotas',
+        string='Historial de Pago / cuotas',
         required=False)
     description = fields.Text(string="Descripción")
     contract_date = fields.Date(string="Fecha de Contrato")
@@ -76,11 +75,13 @@ class SaleOrder(models.Model):
             existing = self.env['subscription.installment'].search([('subscription_id', '=', sub.id)], limit=1)
             if existing:
                 continue
-            start_date = fields.Date.today()
-            # Crear 48 meses de cuotas por defecto (ajustable)
-            months_to_create = 48
+            today = fields.Date.today()
+            # Crear 36 meses de cuotas por defecto (ajustable)
+            months_to_create = 36
             for i in range(months_to_create):
-                due_date = (start_date + relativedelta(months=+i))
+                start = today.replace(day=1) + relativedelta(months=i)
+                end = start + relativedelta(day=31)
+                due = end + relativedelta(months=1)
                 month_index = i + 1
                 base_internet = float(sub.price_internet or 0.0)
                 base_tv = float(sub.price_tv or 0.0)
@@ -88,18 +89,34 @@ class SaleOrder(models.Model):
                 if sub.quintil_flag and month_index <= sub.subsidy_months:
                     subsidy = self.quintil_id.amount
                 vals = {
+                    'name': f"{month_index:06d}",
                     'subscription_id': sub.id,
+                    'contract_number': sub.contract_id,
                     'partner_id': sub.partner_id.id,
-                    'date_due': due_date,
+                    'start': start,
+                    'end': end,
+                    'due': due,
                     'month_index': month_index,
                     'amount_internet': base_internet,
                     'amount_tv': base_tv,
                     'amount_subsidy': subsidy,
                     'currency_id': sub.company_id.currency_id.id,
+                    'amount_total': sub.amount_total
                 }
                 inst = self.env['subscription.installment'].create(vals)
-                inst.compute_totals()
+                # inst.compute_totals()
+                today = end + relativedelta(day=1)
         return res
+
+    def _record_display_name(self):
+        """Controla cómo se muestran las órdenes en los Many2one"""
+        result = {}
+        for order in self:
+            display = order.name
+            if order.contract_id:
+                display = f"{order.contract_id} - {order.name}"
+            result[order.id] = display
+        return result
 
     # def action_activate_service(self):
     #     for sub in self:
@@ -114,16 +131,6 @@ class SaleOrder(models.Model):
     #         if sub.activated and sub.invoice_status == 'to_invoice':
     #             self.env['smartolt.api'].suspend_onu(sub.partner_id)
     #             sub.activated = False
-
-    def _record_display_name(self):
-        """Controla cómo se muestran las órdenes en los Many2one"""
-        result = {}
-        for order in self:
-            display = order.name
-            if order.contract_id:
-                display = f"{order.contract_id} - {order.name}"
-            result[order.id] = display
-        return result
 
     # def name_search(self, name='', args=None, operator='ilike', limit=100):
     #     args = args or []

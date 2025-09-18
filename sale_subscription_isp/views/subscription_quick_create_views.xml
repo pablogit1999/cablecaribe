@@ -33,7 +33,7 @@
                 </group>
                 <group string="Datos de la Suscripción">
                     <group>
-                        <field name="product_id"/>
+                        <field name="plan_isp_id"/>
                         <field name="plan_type"/>
                         <field name="plan_id"/>
                         <field name="payment_term_id"/>

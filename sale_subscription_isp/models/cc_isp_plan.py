@@ -1,7 +1,7 @@
 # Copyright 2025 Manexware S.A.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import fields, models
+from odoo import fields, models, api
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
 
@@ -33,51 +33,67 @@ class CableCaribePlan(models.Model):
         required=False)
     tv_percent = fields.Float(
         string='% TV',
+        digits=(16, 6),
         required=False)
     sop_percent = fields.Float(
         string='% SOP',
+        digits=(16, 6),
         required=False)
     internet_percent = fields.Float(
         string='% Internet',
+        digits=(16, 6),
         required=False)
     tv_percent_duo = fields.Float(
         string='% TV DUO',
+        digits=(16, 6),
         required=False)
     sop_percent_duo = fields.Float(
         string='% SOP DUO',
+        digits=(16, 6),
         required=False)
     internet_percent_duo = fields.Float(
         string='% Internet DUO',
+        digits=(16, 6),
         required=False)
     tax_911 = fields.Float(
         string='911',
+        digits=(16, 6),
         required=False)
     tax_red_cross = fields.Float(
         string='Cruz Roja',
+        digits=(16, 6),
         required=False)
     iva = fields.Float(
         string='IVA',
+        digits=(16, 6),
         required=False)
     subtotal = fields.Float(
         string='SubTotal',
+        digits=(16, 6),
         required=False)
     total = fields.Float(
-        string='SubTotal',
+        string='Total',
+        digits=(16, 2),
         required=False)
     tax_911_duo = fields.Float(
         string='911',
+        digits=(16, 6),
         required=False)
     tax_red_cross_duo = fields.Float(
         string='Cruz Roja',
+        digits=(16, 6),
         required=False)
     iva_duo = fields.Float(
         string='IVA',
+        digits=(16, 6),
         required=False)
     subtotal_duo = fields.Float(
         string='SubTotal',
+        digits=(16, 6),
         required=False)
     total_duo = fields.Float(
-        string='SubTotal',
+        string='Total',
+        digits=(16, 2),
         required=False)
     quintil_flag = fields.Boolean(
         string='Tiene quintil?',
@@ -88,15 +104,19 @@ class CableCaribePlan(models.Model):
         required=False)
     base_amount = fields.Float(
         string='Monto',
+        digits=(16, 6),
         required=False)
     base_amount_duo = fields.Float(
         string='Monto DUO',
+        digits=(16, 6),
         required=False)
     internet_amount = fields.Float(
         string='Monto Internet',
+        digits=(16, 6),
         required=False)
     internet_amount_duo = fields.Float(
         string='Monto Internet DUO',
+        digits=(16, 6),
         required=False)
 
     def action_get_profiles(self):
@@ -168,23 +188,22 @@ class CableCaribePlan(models.Model):
         internet_percent_duo = self.internet_percent_duo
         sop_percent_duo = self.sop_percent_duo
 
+        tax = 1 + (tax_rate / 100)
         sop_amount = amount * (sop_percent / 100.0)
         base_amount = amount - quintil - sop_amount
-        internet_amount = base_amount * (internet_percent / 100.0)
-        tv_amount = base_amount * (self.tv_percent / 100.0)
-        subtotal = tv_amount + internet_amount + sop_amount
-        internet_without_iva = internet_amount * (1 - (tax_rate / 100))
-        amount_911 = internet_without_iva * (tax_911.list_price if tax_911 else 0.0) / 100
-        amount_red_cross = internet_without_iva * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+        internet_amount = base_amount * (internet_percent / 100.0) / tax
+        tv_amount = base_amount * (self.tv_percent / 100.0) / tax
+        subtotal = tv_amount + internet_amount + (sop_amount / tax)
+        amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
+        amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
         sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
         base_amount_duo = amount_duo - quintil - sop_amount_duo
-        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0)
-        tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0)
-        subtotal_duo = tv_amount_duo + internet_amount_duo + sop_amount_duo
-        internet_without_iva_duo = internet_amount_duo * (1 - (tax_rate / 100))
-        amount_911_duo = internet_without_iva_duo * (tax_911.list_price if tax_911 else 0.0) / 100
-        amount_red_cross_duo = internet_without_iva_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
+        tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0) / tax
+        subtotal_duo = tv_amount_duo + internet_amount_duo + (sop_amount_duo / tax)
+        amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
+        amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
         # Aplicar impuestos según plan
         if self.plan_type == 'tv':
@@ -194,7 +213,7 @@ class CableCaribePlan(models.Model):
             self.total = round(price_unit, 0)
         else:
             iva = subtotal * tax_rate / 100
-            price_unit = subtotal + amount_911 + amount_red_cross
+            price_unit = subtotal + iva + amount_911 + amount_red_cross
             if subtotal > 0.0:
                 self.base_amount = base_amount
                 self.internet_amount = internet_amount
@@ -205,7 +224,7 @@ class CableCaribePlan(models.Model):
                 self.tax_red_cross = amount_red_cross
 
             iva_duo = subtotal_duo * tax_rate / 100
-            price_unit_duo = subtotal_duo + amount_911_duo + amount_red_cross_duo
+            price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
             if subtotal_duo > 0.0:
                 self.base_amount_duo = base_amount_duo
                 self.internet_amount_duo = internet_amount_duo
@@ -214,3 +233,8 @@ class CableCaribePlan(models.Model):
                 self.total_duo = round(price_unit_duo, 0)
                 self.tax_911_duo = amount_911_duo
                 self.tax_red_cross_duo = amount_red_cross_duo
+
+    @api.onchange('quintil_flag')
+    def _onchange_flag(self):
+        if not self.quintil_flag:
+            self.quintil_id= None
