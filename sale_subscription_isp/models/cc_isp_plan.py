@@ -92,6 +92,12 @@ class CableCaribePlan(models.Model):
     base_amount_duo = fields.Float(
         string='Monto DUO',
         required=False)
+    internet_amount = fields.Float(
+        string='Monto Internet',
+        required=False)
+    internet_amount_duo = fields.Float(
+        string='Monto Internet DUO',
+        required=False)
 
     def action_get_profiles(self):
         conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
@@ -152,7 +158,6 @@ class CableCaribePlan(models.Model):
 
         # IVA principal
         tax_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
-        tax_multiplier = 1 + (tax_rate / 100.0)
 
         # Determinar base_amount (plan simple o dúo)
         amount = self.amount
@@ -190,6 +195,7 @@ class CableCaribePlan(models.Model):
             price_unit =  subtotal +iva  + amount_911 +amount_red_cross
             if subtotal > 0.0:
                 self.base_amount = base_amount
+                self.internet_amount = internet_amount
                 self.subtotal = subtotal
                 self.iva = iva
                 self.total = round(price_unit, 0)
@@ -200,6 +206,7 @@ class CableCaribePlan(models.Model):
             price_unit_duo = subtotal_duo + iva + amount_911_duo + amount_red_cross_duo
             if subtotal_duo > 0.0:
                 self.base_amount_duo = base_amount_duo
+                self.internet_amount_duo = internet_amount_duo
                 self.subtotal_duo = subtotal_duo
                 self.iva_duo = iva_duo
                 self.total_duo = round(price_unit_duo, 0)

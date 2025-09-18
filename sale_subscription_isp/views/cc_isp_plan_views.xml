@@ -59,6 +59,7 @@
                             <group>
                                 <group string="Simple / TV">
                                     <field name="base_amount"/>
+                                    <field name="internet_amount"/>
                                     <field name="subtotal"/>
                                     <field name="iva"/>
                                     <field name="tax_911"/>
@@ -67,6 +68,7 @@
                                 </group>
                                 <group string="DUO" invisible="plan_type == 'tv'">
                                     <field name="base_amount_duo"/>
+                                    <field name="internet_amount"/>
                                     <field name="subtotal_duo"/>
                                     <field name="iva_duo"/>
                                     <field name="tax_911_duo"/>
