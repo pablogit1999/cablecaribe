@@ -1,10 +1,9 @@
 # models/subscription_quick_create.py
 from dateutil.relativedelta import relativedelta
 
-from addons.cablecaribe.import_data.sale.sale import contract_id
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError
-from odoo.exceptions import UserError
+
 
 
 class SubscriptionQuickCreate(models.TransientModel):
