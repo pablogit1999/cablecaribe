@@ -142,13 +142,6 @@ class CableCaribePlan(models.Model):
         internet_amount = (base_amount - quintil) * (internet_percent / 100.0)
         sop_amount = base_amount * (sop_percent / 100.0)
 
-
-
-
-        # Impuestos adicionales
-        amount_911 = subtotal * (tax_911.list_price if tax_911 else 0.0)
-        amount_red_cross = subtotal * (tax_red_cross.list_price if tax_red_cross else 0.0)
-
         # Aplicar impuestos según plan
         if self.plan_type == 'tv':
             tv_amount = base_amount * (self.tv_percent / 100.0)
@@ -162,6 +155,9 @@ class CableCaribePlan(models.Model):
             subtotal = tv_amount + internet_amount + sop_amount
             self.subtotal = subtotal
             self.iva = subtotal * (tax_rate / 100.0)
+            # Impuestos adicionales
+            amount_911 = subtotal * (tax_911.list_price if tax_911 else 0.0)
+            amount_red_cross = subtotal * (tax_red_cross.list_price if tax_red_cross else 0.0)
             price_unit = (
                     subtotal * tax_multiplier +
                     amount_911 +
