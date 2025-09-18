@@ -173,16 +173,16 @@ class CableCaribePlan(models.Model):
         internet_amount = base_amount * (internet_percent / 100.0)
         tv_amount = base_amount * (self.tv_percent / 100.0)
         subtotal = tv_amount + internet_amount + sop_amount
-        amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
-        amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+        amount_911 = (internet_amount *100 / tax_rate) * (tax_911.list_price if tax_911 else 0.0) / 100
+        amount_red_cross = (internet_amount *100 / tax_rate) * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
         sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
         base_amount_duo = amount_duo - quintil - sop_amount_duo
         internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0)
         tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0)
         subtotal_duo = tv_amount_duo + internet_amount_duo + sop_amount_duo
-        amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
-        amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+        amount_911_duo = (internet_amount_duo *100 / tax_rate )* (tax_911.list_price if tax_911 else 0.0) / 100
+        amount_red_cross_duo = (internet_amount_duo *100 / tax_rate) * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
         # Aplicar impuestos según plan
         if self.plan_type == 'tv':
