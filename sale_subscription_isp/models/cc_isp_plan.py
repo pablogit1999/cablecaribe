@@ -159,42 +159,41 @@ class CableCaribePlan(models.Model):
 
         sop_amount = amount * (sop_percent / 100.0)
         base_amount = amount - quintil - sop_amount
-        internet_amount = (base_amount - quintil) * (internet_percent / 100.0)
+        internet_amount = base_amount * (internet_percent / 100.0)
+        tv_amount = base_amount * (self.tv_percent / 100.0)
+        subtotal = tv_amount + internet_amount + sop_amount
+        amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
+        amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
         sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
         base_amount_duo = amount_duo - quintil - sop_amount_duo
         internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0)
+        tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0)
+        subtotal_duo = tv_amount_duo + internet_amount_duo + sop_amount_duo
+        amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
+        amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
         # Aplicar impuestos según plan
         if self.plan_type == 'tv':
-            tv_amount = base_amount * (self.tv_percent / 100.0)
-            subtotal = tv_amount + internet_amount + sop_amount
-            # Solo TV → no lleva IVA ni otros impuestos
             price_unit = subtotal
             self.tax_911 = 0.00
             self.tax_red_cross = 0.00
             self.total = round(price_unit, 0)
         else:
-            tv_amount = base_amount * (self.tv_percent / 100.0)
-            subtotal = tv_amount + internet_amount + sop_amount
-            self.subtotal = subtotal
-            self.iva = subtotal * (tax_rate / 100.0)
-            amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
-            amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-            price_unit =  (subtotal * tax_multiplier) + amount_911 +amount_red_cross
+            iva = subtotal * tax_rate /100
+            price_unit =  subtotal +iva  + amount_911 +amount_red_cross
             if subtotal > 0.0:
+                self.subtotal = subtotal
+                self.iva = iva
                 self.total = round(price_unit, 0)
                 self.tax_911 = amount_911
                 self.tax_red_cross = amount_red_cross
 
-            tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0)
-            subtotal_duo = tv_amount_duo + internet_amount_duo + sop_amount_duo
-            self.subtotal_duo = subtotal_duo
-            self.iva_duo = subtotal_duo * (tax_rate / 100.0)
-            amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
-            amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-            price_unit_duo = (subtotal_duo * tax_multiplier) + amount_911_duo + amount_red_cross_duo
+            iva_duo = subtotal_duo * tax_rate / 100
+            price_unit_duo = subtotal_duo + iva + amount_911_duo + amount_red_cross_duo
             if subtotal_duo > 0.0:
+                self.subtotal_duo = subtotal_duo
+                self.iva_duo = iva_duo
                 self.total_duo = round(price_unit_duo, 0)
                 self.tax_911_duo = amount_911_duo
                 self.tax_red_cross_duo = amount_red_cross_duo
