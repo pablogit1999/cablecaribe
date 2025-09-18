@@ -125,10 +125,10 @@ class SaleOrder(models.Model):
             result[order.id] = display
         return result
 
-    def name_search(self, name='', args=None, operator='ilike', limit=100):
-        args = args or []
-        domain = []
-        if name:
-            domain = ['|', ('contract_id', operator, name), ('name', operator, name)]
-        records = self.search(domain + args, limit=limit)
-        return records.name_get()
+    # def name_search(self, name='', args=None, operator='ilike', limit=100):
+    #     args = args or []
+    #     domain = []
+    #     if name:
+    #         domain = ['|', ('contract_id', operator, name), ('name', operator, name)]
+    #     records = self.search(domain + args, limit=limit)
+    #     return records.name_get()
