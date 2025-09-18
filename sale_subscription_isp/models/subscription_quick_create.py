@@ -137,7 +137,7 @@ class SubscriptionQuickCreate(models.TransientModel):
 
         #7. Líneas de impuestos adicionales
         if self.plan_type != 'tv':
-            internet_without_iva_duo = internet_amount * (1 - (tax_rate / 100))
+            internet_without_iva_duo = internet_amount * (1 - (tax_product / 100))
             for code in ['02', '99']:
                 tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
                 if tax_product:
