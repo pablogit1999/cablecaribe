@@ -178,10 +178,10 @@ class CableCaribePlan(models.Model):
             tv_amount = base_amount * (self.tv_percent / 100.0)
             subtotal = tv_amount + internet_amount + sop_amount
             self.subtotal = subtotal
-            self.iva = subtotal * (tax_rate / 100.0)
+            self.iva = (internet_amount + sop_amount) * (tax_rate / 100.0)
             amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
             amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-            price_unit =  (subtotal * tax_multiplier) + amount_911 +amount_red_cross
+            price_unit = ((internet_amount + sop_amount) * tax_multiplier) + amount_911 + amount_red_cross
             self.total = round(price_unit, 0)
             self.tax_911 = amount_911
             self.tax_red_cross = amount_red_cross
@@ -189,11 +189,11 @@ class CableCaribePlan(models.Model):
             tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0)
             subtotal_duo = tv_amount_duo + internet_amount_duo + sop_amount_duo
             self.subtotal_duo = subtotal_duo
-            self.iva_duo = subtotal_duo * (tax_rate / 100.0)
+            self.iva_duo = (internet_amount_duo + sop_amount_duo) * (tax_rate / 100.0)
             amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
             amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-            price_unit_duo = (subtotal_duo * tax_multiplier) + amount_911_duo + amount_red_cross_duo
+            price_unit_duo = ((
+                                          internet_amount_duo + sop_amount_duo) * tax_multiplier) + amount_911_duo + amount_red_cross_duo
             self.total_duo = round(price_unit_duo, 0)
             self.tax_911_duo = amount_911_duo
             self.tax_red_cross_duo = amount_red_cross_duo
-
