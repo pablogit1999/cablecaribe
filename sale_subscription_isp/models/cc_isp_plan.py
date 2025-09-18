@@ -86,6 +86,12 @@ class CableCaribePlan(models.Model):
         comodel_name='cc.isp.quintil',
         string='Quintil',
         required=False)
+    base_amount = fields.Float(
+        string='Monto',
+        required=False)
+    base_amount_duo = fields.Float(
+        string='Monto DUO',
+        required=False)
 
     def action_get_profiles(self):
         conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
@@ -183,6 +189,7 @@ class CableCaribePlan(models.Model):
             iva = subtotal * tax_rate /100
             price_unit =  subtotal +iva  + amount_911 +amount_red_cross
             if subtotal > 0.0:
+                self.base_amount = base_amount
                 self.subtotal = subtotal
                 self.iva = iva
                 self.total = round(price_unit, 0)
@@ -192,6 +199,7 @@ class CableCaribePlan(models.Model):
             iva_duo = subtotal_duo * tax_rate / 100
             price_unit_duo = subtotal_duo + iva + amount_911_duo + amount_red_cross_duo
             if subtotal_duo > 0.0:
+                self.base_amount_duo = base_amount_duo
                 self.subtotal_duo = subtotal_duo
                 self.iva_duo = iva_duo
                 self.total_duo = round(price_unit_duo, 0)
