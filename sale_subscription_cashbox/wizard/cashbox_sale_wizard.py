@@ -10,11 +10,22 @@ class SimpleSalesWizard(models.TransientModel):
 
     session_id = fields.Many2one('cashbox.session', string='Sesión', required=True)
     sale_order_id = fields.Many2one('sale.order', string='Seleccionar Venta', required=True)
-    advance_payment_method = fields.Selection([
-        ('delivered', 'Factura normal'),
-        ('percentage', 'Anticipo (porcentaje)'),
-        ('fixed', 'Anticipo (importe fijo)')
-    ], string='Crear Factura', default='delivered', required=True)
+    total_amount = fields.Monetary(
+        string="Total del Pedido",
+        related="sale_order_id.amount_total",
+        readonly=True
+    )
+    currency_id = fields.Many2one(
+        'res.currency',
+        related="sale_order_id.currency_id",
+        string="Moneda",
+        readonly=True
+    )
+    # advance_payment_method = fields.Selection([
+    #     ('delivered', 'Factura normal'),
+    #     ('percentage', 'Anticipo (porcentaje)'),
+    #     ('fixed', 'Anticipo (importe fijo)')
+    # ], string='Crear Factura', default='delivered', required=True)
 
     @api.model
     def default_get(self, fields_list):
@@ -83,7 +94,7 @@ class SimpleSalesWizard(models.TransientModel):
             active_ids=sale.ids,
             active_model='sale.order'
         ).create({
-            'advance_payment_method': self.advance_payment_method,
+            'advance_payment_method': 'delivered',
         })
 
         #4. Crear la factura
