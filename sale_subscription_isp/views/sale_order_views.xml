@@ -70,6 +70,7 @@
                 <field name="description" optional="hide"/>
                 <field name="renewal_date" optional="hide"/>
                 <field name="sale_plan_id" string="Plan" optional="show"/>
+                <field name="plan_type" string="Tipo plan" optional="show"/>
                 <field name="quintil_id" optional="show"/>
             </xpath>
         </field>
