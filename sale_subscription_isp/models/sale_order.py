@@ -131,4 +131,4 @@ class SaleOrder(models.Model):
         if name:
             domain = ['|', ('contract_id', operator, name), ('name', operator, name)]
         records = self.search(domain + args, limit=limit)
-        return [(rec.id, rec.display_name) for rec in records]
+        return records.name_get()
