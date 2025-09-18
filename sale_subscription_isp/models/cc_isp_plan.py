@@ -64,6 +64,21 @@ class CableCaribePlan(models.Model):
     total = fields.Float(
         string='SubTotal',
         required=False)
+    tax_911_duo = fields.Float(
+        string='911',
+        required=False)
+    tax_red_cross_duo = fields.Float(
+        string='Cruz Roja',
+        required=False)
+    iva_duo = fields.Float(
+        string='IVA',
+        required=False)
+    subtotal_duo = fields.Float(
+        string='SubTotal',
+        required=False)
+    total_duo = fields.Float(
+        string='SubTotal',
+        required=False)
     quintil_flag = fields.Boolean(
         string='Tiene quintil?',
         required=False)
@@ -134,13 +149,21 @@ class CableCaribePlan(models.Model):
         tax_multiplier = 1 + (tax_rate / 100.0)
 
         # Determinar base_amount (plan simple o dúo)
-        base_amount = self.amount if self.plan_type in ['tv', 'internet'] else self.amount_duo
-
+        amount = self.amount
+        amount_duo = self.amount_duo
         # Calcular componentes del plan
-        internet_percent = self.internet_percent if self.plan_type in ['tv', 'internet'] else self.internet_percent_duo
-        sop_percent = self.sop_percent if self.plan_type in ['tv', 'internet'] else self.sop_percent_duo
+        internet_percent = self.internet_percent
+        sop_percent = self.sop_percent
+        internet_percent_duo = self.internet_percent_duo
+        sop_percent_duo = self.sop_percent_duo
+
+        sop_amount = amount * (sop_percent / 100.0)
+        base_amount = amount - quintil - sop_amount
         internet_amount = (base_amount - quintil) * (internet_percent / 100.0)
-        sop_amount = base_amount * (sop_percent / 100.0)
+
+        sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
+        base_amount_duo = amount_duo - quintil - sop_amount_duo
+        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0)
 
         # Aplicar impuestos según plan
         if self.plan_type == 'tv':
@@ -148,21 +171,29 @@ class CableCaribePlan(models.Model):
             subtotal = tv_amount + internet_amount + sop_amount
             # Solo TV → no lleva IVA ni otros impuestos
             price_unit = subtotal
+            self.tax_911 = 0.00
+            self.tax_red_cross = 0.00
             self.total = round(price_unit, 0)
         else:
-            # Internet o dúo → se aplican impuestos adicionales
-            tv_amount = (base_amount - quintil) * (self.tv_percent / 100.0)
+            tv_amount = base_amount * (self.tv_percent / 100.0)
             subtotal = tv_amount + internet_amount + sop_amount
             self.subtotal = subtotal
             self.iva = subtotal * (tax_rate / 100.0)
-            # Impuestos adicionales
-            amount_911 = subtotal * (tax_911.list_price if tax_911 else 0.0)
-            amount_red_cross = subtotal * (tax_red_cross.list_price if tax_red_cross else 0.0)
-            price_unit = (
-                    subtotal * tax_multiplier +
-                    amount_911 +
-                    amount_red_cross
-            )
+            amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
+            amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+            price_unit =  (subtotal * tax_multiplier) + amount_911 +amount_red_cross
             self.total = round(price_unit, 0)
             self.tax_911 = amount_911
             self.tax_red_cross = amount_red_cross
+
+            tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0)
+            subtotal_duo = tv_amount_duo + internet_amount_duo + sop_amount_duo
+            self.subtotal_duo = subtotal_duo
+            self.iva_duo = subtotal_duo * (tax_rate / 100.0)
+            amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
+            amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+            price_unit_duo = (subtotal_duo * tax_multiplier) + amount_911_duo + amount_red_cross_duo
+            self.total_duo = round(price_unit_duo, 0)
+            self.tax_911_duo = amount_911_duo
+            self.tax_red_cross_duo = amount_red_cross_duo
+

@@ -59,15 +59,17 @@
                             <group>
                                 <group string="Simple / TV">
                                     <field name="subtotal"/>
+                                    <field name="iva"/>
                                     <field name="tax_911"/>
                                     <field name="tax_red_cross"/>
                                     <field name="total"/>
                                 </group>
-                                <group string="DUO">
-                                    <field name="subtotal"/>
-                                    <field name="tax_911"/>
-                                    <field name="tax_red_cross"/>
-                                    <field name="total"/>
+                                <group string="DUO" invisible="plan_type == 'tv'">
+                                    <field name="subtotal_duo"/>
+                                    <field name="iva_duo"/>
+                                    <field name="tax_911_duo"/>
+                                    <field name="tax_red_cross_duo"/>
+                                    <field name="total_duo"/>
                                 </group>
                             </group>
                         </page>
