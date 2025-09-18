@@ -40,6 +40,27 @@
                                 </group>
                             </group>
                         </page>
+                        <page name="calculate" string="Precios">
+                            <div class="oe_button_box" name="custom_buttons" groups="base.group_user">
+                                <button name="action_calculate_price"
+                                        type="object"
+                                        class="oe_stat_button"
+                                        icon="fa-book">
+                                </button>
+                            </div>
+                            <group string="Simple / TV">
+                                <field name="subtotal"/>
+                                <field name="tax_911"/>
+                                <field name="tax_red_cross"/>
+                                <field name="total"/>
+                            </group>
+                            <group string="DUO">
+                                <field name="subtotal"/>
+                                <field name="tax_911"/>
+                                <field name="tax_red_cross"/>
+                                <field name="total"/>
+                            </group>
+                        </page>
                     </notebook>
 
 

@@ -4,6 +4,7 @@
 from odoo import fields, models
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
+
 class CableCaribePlan(models.Model):
     _name = "cc.isp.plan"
     _inherit = ['mail.thread']
@@ -48,15 +49,37 @@ class CableCaribePlan(models.Model):
     internet_percent_duo = fields.Float(
         string='% Internet DUO',
         required=False)
+    tax_911 = fields.Float(
+        string='911',
+        required=False)
+    tax_red_cross = fields.Float(
+        string='Cruz Roja',
+        required=False)
+    iva = fields.Float(
+        string='IVA',
+        required=False)
+    subtotal = fields.Float(
+        string='SubTotal',
+        required=False)
+    total = fields.Float(
+        string='SubTotal',
+        required=False)
+    quintil_flag = fields.Boolean(
+        string='Tiene quintil?',
+        required=False)
+    quintil_id = fields.Many2one(
+        comodel_name='cc.isp.quintil',
+        string='Quintil',
+        required=False)
 
     def action_get_profiles(self):
-        conn =  ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
+        conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
         json_data = conn.get_speed_profiles()
         data = json_data['data']['response']
         for plan in data:
             if plan['type'] == 'iptv':
                 plan['type'] = 'tv'
-            plan_id = self.env['cc.isp.plan'].search([('name', '=',f"Plan {plan['name']}")], limit=1)
+            plan_id = self.env['cc.isp.plan'].search([('name', '=', f"Plan {plan['name']}")], limit=1)
 
             vals = {
                 'name': f"Plan {plan['name']}",
@@ -94,3 +117,50 @@ class CableCaribePlan(models.Model):
                     'standard_price': 1.0,  # costo
                     'cabys_code': '86200',
                 })
+
+    def action_calculate_price(self):
+        """Calcula el precio del plan considerando quintil, impuestos y cargos adicionales"""
+        quintil = self.quintil_id.amount if self.quintil_flag else 0.0
+
+        # Buscar producto base
+        product = self.env['product.product'].search([('name', '=', self.name)], limit=1)
+
+        # Buscar productos adicionales (911 y Cruz Roja) → idealmente deberían ser account.tax
+        tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+        tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+
+        # IVA principal
+        tax_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
+        tax_multiplier = 1 + (tax_rate / 100.0)
+
+        # Determinar base_amount (plan simple o dúo)
+        base_amount = self.amount if self.plan_type in ['tv', 'internet'] else self.amount_duo
+
+        # Calcular componentes del plan
+        tv_amount = base_amount * (self.tv_percent / 100.0)
+        internet_amount = (base_amount * (self.internet_percent / 100.0)) - quintil
+        sop_amount = base_amount * (self.sop_percent / 100.0)
+
+        subtotal = tv_amount + internet_amount + sop_amount
+        self.subtotal = subtotal
+
+        # Impuestos adicionales
+        amount_911 = subtotal * (tax_911.list_price if tax_911 else 0.0)
+        amount_red_cross = subtotal * (tax_red_cross.list_price if tax_red_cross else 0.0)
+
+        # Aplicar impuestos según plan
+        if self.plan_type == 'tv':
+            # Solo TV → no lleva IVA ni otros impuestos
+            price_unit = subtotal
+            self.total = round(price_unit, 0)
+        else:
+            # Internet o dúo → se aplican impuestos adicionales
+            self.iva = subtotal *  (tax_rate / 100.0)
+            price_unit = (
+                    subtotal * tax_multiplier +
+                    amount_911 +
+                    amount_red_cross
+            )
+            self.total = round(price_unit, 0)
+            self.tax_911= amount_911
+            self.tax_red_cross = amount_red_cross
