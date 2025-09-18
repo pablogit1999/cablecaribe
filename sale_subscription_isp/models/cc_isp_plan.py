@@ -137,12 +137,13 @@ class CableCaribePlan(models.Model):
         base_amount = self.amount if self.plan_type in ['tv', 'internet'] else self.amount_duo
 
         # Calcular componentes del plan
-        tv_amount = base_amount * (self.tv_percent / 100.0)
-        internet_amount = (base_amount * (self.internet_percent / 100.0)) - quintil
-        sop_amount = base_amount * (self.sop_percent / 100.0)
+        internet_percent = self.internet_percent if self.plan_type in ['tv', 'internet'] else self.internet_percent_duo
+        sop_percent = self.sop_percent if self.plan_type in ['tv', 'internet'] else self.sop_percent_duo
+        internet_amount = (base_amount - quintil) * (internet_percent / 100.0)
+        sop_amount = base_amount * (sop_percent / 100.0)
 
-        subtotal = tv_amount + internet_amount + sop_amount
-        self.subtotal = subtotal
+
+
 
         # Impuestos adicionales
         amount_911 = subtotal * (tax_911.list_price if tax_911 else 0.0)
@@ -150,17 +151,22 @@ class CableCaribePlan(models.Model):
 
         # Aplicar impuestos según plan
         if self.plan_type == 'tv':
+            tv_amount = base_amount * (self.tv_percent / 100.0)
+            subtotal = tv_amount + internet_amount + sop_amount
             # Solo TV → no lleva IVA ni otros impuestos
             price_unit = subtotal
             self.total = round(price_unit, 0)
         else:
             # Internet o dúo → se aplican impuestos adicionales
-            self.iva = subtotal *  (tax_rate / 100.0)
+            tv_amount = (base_amount - quintil) * (self.tv_percent / 100.0)
+            subtotal = tv_amount + internet_amount + sop_amount
+            self.subtotal = subtotal
+            self.iva = subtotal * (tax_rate / 100.0)
             price_unit = (
                     subtotal * tax_multiplier +
                     amount_911 +
                     amount_red_cross
             )
             self.total = round(price_unit, 0)
-            self.tax_911= amount_911
+            self.tax_911 = amount_911
             self.tax_red_cross = amount_red_cross
