@@ -7,7 +7,9 @@
                 <group>
                     <field name="session_id" readonly="1"/>
                     <field name="sale_order_id" options="{'no_create': True}"/>
-                    <field name="advance_payment_method"/>
+<!--                    <field name="advance_payment_method" column_invisible="1"/>-->
+                    <field name="total_amount" readonly="1" />
+                    <field name="currency_id" readonly="1" invisible="1"/>
                 </group>
                 <footer>
                     <button name="action_process_sale" string="Procesar Venta" type="object" class="btn-primary"/>

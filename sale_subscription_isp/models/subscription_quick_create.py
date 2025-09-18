@@ -65,51 +65,89 @@ class SubscriptionQuickCreate(models.TransientModel):
         ('other', 'Otro'),
     ], string='Tipo cliente', default='standard')
 
-
     def action_create_subscription(self):
         self.ensure_one()
 
-        if not self.product_id:
-            raise ValidationError("El campo 'Producto' es obligatorio.")
-        if not self.plan_type:
-            raise ValidationError("El campo 'Tipo de plan' es obligatorio.")
-        if not self.plan_id:
-            raise ValidationError("El campo 'Plan' es obligatorio.")
-        if not self.payment_term_id:
-            raise ValidationError("El campo 'Términos de pago' es obligatorio.")
-        if not self.start_date:
-            raise ValidationError("El campo 'Fecha de inicio' es obligatorio.")
-        if not self.next_invoice_date:
-            raise ValidationError("El campo 'Fecha de próxima factura' es obligatorio.")
-
-        if not self.customer_type:
-            raise ValidationError("El campo 'Tipo cliente' es obligatorio.")
+        #1. Validaciones
+        required_fields = {
+            'product_id': 'Producto', 'plan_type': 'Tipo de plan', 'plan_id': 'Plan',
+            'payment_term_id': 'Términos de pago', 'start_date': 'Fecha de inicio',
+            'next_invoice_date': 'Fecha de próxima factura', 'customer_type': 'Tipo cliente'
+        }
+        for field, label in required_fields.items():
+            if not getattr(self, field):
+                raise ValidationError(f"El campo '{label}' es obligatorio.")
 
         if self.quintil_flag and not self.quintil_id:
             raise ValidationError("El campo 'Quintil' es obligatorio cuando la opción 'Quintil' está activada.")
 
-        # 1. Buscar cliente existente por VAT exacto
+        # 2. Buscar o crear cliente
         partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
-
-        # 2. Crear cliente si no existe
         if not partner:
-            partner = self.env['res.partner'].create({
-                'name': self.partner_name,
-                'email': self.email,
-                'phone': self.phone,
-                'street': self.street,
-                'street2': self.street2,
-                'city': self.city,
-                'country_id': self.country_id,
-                'country_code': self.country_code,
+            partner_vals = {
+                'name': self.partner_name, 'vat': self.vat, 'email': self.email,
+                'phone': self.phone, 'street': self.street, 'street2': self.street2,
+                'city': self.city, 'country_id': self.country_id.id,
+                'state_id': self.state_id.id, 'customer_rank': 1,
                 'partner_latitude': self.partner_latitude,
                 'partner_longitude': self.partner_longitude,
-                'state_id': self.state_id,
-                'customer_rank': 1
-            })
+            }
+            partner = self.env['res.partner'].create(partner_vals)
 
-        # 3. Crear suscripción directamente
-        plan_isp_id = self.env['cc.isp.plan'].search([('name', '=', self.product_id.name)])
+        # 3. Preparar líneas de pedido
+        order_lines_vals = []
+        plan_isp_id = self.env['cc.isp.plan'].search([('name', '=', self.product_id.name)], limit=1)
+
+        #4. Cálculo del precio del producto principal
+        if self.plan_type == 'simple':
+            plan_amount = plan_isp_id.amount
+        elif self.plan_type == 'duo':
+            plan_amount = plan_isp_id.amount_duo
+        else:
+            plan_amount = plan_isp_id.amount
+
+        quintil_amount = self.quintil_id.amount if self.quintil_flag else 0.00
+        tax_product = 1 + (self.product_id.taxes_id[0].amount / 100 if self.product_id.taxes_id else 0)
+
+        tv_amount = (plan_amount * plan_isp_id.tv_percent / 100) / tax_product
+        sop_amount = 0.0 if self.courtesy else (plan_amount * plan_isp_id.sop_percent / 100) / tax_product
+        internet_amount = ((plan_amount * plan_isp_id.internet_percent / 100) / tax_product) - quintil_amount
+
+        final_price_unit = tv_amount + sop_amount + internet_amount
+
+        #5. Línea del producto principal
+        order_lines_vals.append((0, 0, {
+            'product_id': self.product_id.id,
+            'name': self.product_id.name,
+            'product_uom_qty': 1,
+            'price_unit': final_price_unit,
+        }))
+
+        #6. Línea de instalación si no es cortesía
+        if not self.courtesy:
+            product_install = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
+            percent_price = final_price_unit * (plan_isp_id.sop_percent / 100)
+            if product_install:
+                order_lines_vals.append((0, 0, {
+                    'product_id': product_install.id,
+                    'name': product_install.name,
+                    'product_uom_qty': 1,
+                    'price_unit': percent_price,
+                }))
+
+        #7. Líneas de impuestos adicionales
+        for code in ['02', '99']:
+            tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
+            if tax_product:
+                order_lines_vals.append((0, 0, {
+                    'product_id': tax_product.id,
+                    'name': tax_product.name,
+                    'product_uom_qty': 1,
+                    'price_unit': tax_product.list_price,
+                }))
+
+        # 8. Crear la suscripción con todas sus líneas de una vez
+        #IMPORTANT AQUI SE HACE UNA SOLA CREACION DEBIDO A QUE AL HACERLO POR SEPRADO PROVOCA QUE EL CAMPO COMPUTADO DE PRICE_UNIT SE EJECUTE SIEMPRE Y PONE EL VALOR DEL PRODUCTO
         subscription = self.env['sale.order'].create({
             'partner_id': partner.id,
             'date_order': fields.Date.today(),
@@ -119,86 +157,16 @@ class SubscriptionQuickCreate(models.TransientModel):
             'start_date': self.start_date,
             'courtesy': self.courtesy,
             'customer_type': self.customer_type,
-            #NUEVAS VARIABLES
             'quintil_flag': self.quintil_flag,
             'quintil_id': self.quintil_id.id,
             'sale_plan_id': plan_isp_id.id,
+            'order_line': order_lines_vals,
         })
-        subscription.order_line = [(5, 0, 0)]
 
-        if self.plan_type == 'simple':
-            plan_amount = plan_isp_id.amount
-        elif self.plan_type == 'duo':
-            plan_amount = plan_isp_id.amount_duo
-        else:
-            plan_amount = plan_isp_id.amount
-
-        if self.quintil_flag:
-            quintil = self.quintil_id.amount
-        else:
-            quintil = 0.00
-        tax_product = 1 + (self.product_id.taxes_id[0].amount / 100)
-        tv_amount = plan_amount * plan_isp_id.tv_percent / 100 / tax_product
-        if self.courtesy:
-            sop_amount = 0.0
-        else:
-            sop_amount = plan_amount * plan_isp_id.sop_percent / 100 / tax_product
-        internet_amount = ((plan_amount * plan_isp_id.internet_percent / 100) / tax_product) - quintil
-        price_unit = tv_amount + sop_amount + internet_amount
-        data = {
-            'product_id': self.product_id.id,
-            'name': self.product_id.name,
-            'order_id': subscription.id,
-            'product_uom_qty': 1,
-            'product_uom': self.product_id.uom_id.id,
-            'price_unit': price_unit,
-            'display_type': None
-        }
-        new_line = self.env['sale.order.line'].sudo().create(data)
-        subscription.order_line += new_line
-        subscription.order_line[0].price_unit = price_unit
-        if not self.courtesy:
-            product_install_id = self.env['product.product'].search([('default_code', '=', 'SOPORTE')])
-            data = {
-                'product_id': product_install_id.id,
-                'name': product_install_id.name,
-                'order_id': subscription.id,
-                'product_uom_qty': 1,
-                'product_uom': product_install_id.uom_id.id,
-                'price_unit': product_install_id.list_price,
-                'display_type': None
-            }
-            new_install_line = self.env['sale.order.line'].sudo().create(data)
-            subscription.order_line += new_install_line
-        #nueva linea para cruz roja
-        tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')])
-        data = {
-            'product_id': tax_red_cross.id,
-            'name': tax_red_cross.name,
-            'order_id': subscription.id,
-            'product_uom_qty': 1,
-            'product_uom': tax_red_cross.uom_id.id,
-            'price_unit': tax_red_cross.list_price,
-            'display_type': None
-        }
-        new_red_line = self.env['sale.order.line'].sudo().create(data)
-        subscription.order_line += new_red_line
-        #nueva linea para 911
-        tax_nine_one = self.env['product.product'].search([('default_code', '=', '99')])
-        data = {
-            'product_id': tax_nine_one.id,
-            'name': tax_nine_one.name,
-            'order_id': subscription.id,
-            'product_uom_qty': 1,
-            'product_uom': tax_nine_one.uom_id.id,
-            'price_unit': tax_nine_one.list_price,
-            'display_type': None
-        }
-        new_nine_one_line = self.env['sale.order.line'].sudo().create(data)
-        subscription.order_line += new_nine_one_line
-        # 4. Confirmar el pedido (si aún no lo está)
+        # 9. Confirmar el pedido
         if subscription.state != 'sale':
             subscription.action_confirm()
+
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
