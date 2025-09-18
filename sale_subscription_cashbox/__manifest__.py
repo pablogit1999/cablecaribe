@@ -7,7 +7,7 @@
     'author': 'Manexware S.A.',
     'website': 'www.manexware.com',
     'license': 'GPL-3',
-    'depends': ['base', 'payment', 'account', 'sale'],
+    'depends': ['base', 'payment', 'account', 'sale_subscription_isp'],
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',

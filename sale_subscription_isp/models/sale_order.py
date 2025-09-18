@@ -114,3 +114,21 @@ class SaleOrder(models.Model):
     #         if sub.activated and sub.invoice_status == 'to_invoice':
     #             self.env['smartolt.api'].suspend_onu(sub.partner_id)
     #             sub.activated = False
+
+    def _record_display_name(self):
+        """Controla cómo se muestran las órdenes en los Many2one"""
+        result = {}
+        for order in self:
+            display = order.name
+            if order.contract_id:
+                display = f"{order.contract_id} - {order.name}"
+            result[order.id] = display
+        return result
+
+    def name_search(self, name='', args=None, operator='ilike', limit=100):
+        args = args or []
+        domain = []
+        if name:
+            domain = ['|', ('contract_id', operator, name), ('name', operator, name)]
+        records = self.search(domain + args, limit=limit)
+        return [(rec.id, rec.display_name) for rec in records]

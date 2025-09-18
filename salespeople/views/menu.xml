@@ -1,6 +1,6 @@
 <odoo>
     <menuitem id="menu_salespeople_root"
-              name="Salespeople"
+              name="Vendedores"
               web_icon="salespeople,static/description/icon.png"
               sequence="10"/>
 
@@ -12,7 +12,7 @@
 
     <menuitem id="menu_salespeople_create_sub"
               name="Crear Suscripción"
-              parent="menu_salespeople_root"
+              parent="menu_salespeople_contacts"
               action="action_salespeople_creator_wizard"
               sequence="30"/>
 </odoo>

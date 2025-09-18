@@ -142,13 +142,13 @@ class CashboxSession(models.Model):
             session.cashbox_difference = session.end_balance - session.expected_balance
 
     def action_process_sales_simple(self):
-        """Abrir wizard simple para procesar ventas"""
+        """Abrir wizard simple para procesar cobro"""
         self.ensure_one()
         if self.state != 'open':
-            raise UserError("Solo puedes procesar ventas en una sesión abierta.")
+            raise UserError("Solo puedes procesar cobros en una sesión abierta.")
 
         return {
-            'name': 'Procesar Venta',
+            'name': 'Procesar Cobro',
             'type': 'ir.actions.act_window',
             'res_model': 'simple.sales.wizard',
             'view_mode': 'form',

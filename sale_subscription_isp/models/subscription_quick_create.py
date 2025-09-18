@@ -1,6 +1,7 @@
 # models/subscription_quick_create.py
 from dateutil.relativedelta import relativedelta
 
+from addons.cablecaribe.import_data.sale.sale import contract_id
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError
 from odoo.exceptions import UserError
@@ -157,7 +158,10 @@ class SubscriptionQuickCreate(models.TransientModel):
             'payment_term_id': self.payment_term_id.id,
             'next_invoice_date': self.start_date + relativedelta(months=1),
             'start_date': self.start_date,
-            'courtesy': self.courtesy,
+            'price_internet': internet_amount,
+            'price_tv': tv_amount,
+            'subsidy_months':0,
+            'contract_id': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
             'customer_type': self.customer_type,
             'quintil_flag': self.quintil_flag,
             'quintil_id': self.quintil_id.id,

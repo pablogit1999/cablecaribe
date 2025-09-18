@@ -10,10 +10,11 @@
     'author': 'Manexware S.A.',
     'category': 'Subscription',
     'website': 'www.manexware.com',
-    'depends': ['sale','sale_subscription','smartolt_connector'],
+    'depends': ['sale', 'sale_subscription', 'smartolt_connector'],
     'data': [
         'security/ir.model.access.csv',
         'data/cc_isp_quintil_data.xml',
+        'data/ir_sequence.xml',
         'views/cc_isp_quintil_views.xml',
         'views/cc_isp_plan_views.xml',
         'views/sale_order_views.xml',
