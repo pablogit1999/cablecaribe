@@ -45,20 +45,30 @@
                                 <button name="action_calculate_price"
                                         type="object"
                                         class="oe_stat_button"
-                                        icon="fa-book">
+                                        icon="fa-gear">
                                 </button>
                             </div>
-                            <group string="Simple / TV">
-                                <field name="subtotal"/>
-                                <field name="tax_911"/>
-                                <field name="tax_red_cross"/>
-                                <field name="total"/>
+                            <group>
+                                <group>
+                                    <field name="quintil_flag"/>
+                                </group>
+                                <group>
+                                    <field name="quintil_id"/>
+                                </group>
                             </group>
-                            <group string="DUO">
-                                <field name="subtotal"/>
-                                <field name="tax_911"/>
-                                <field name="tax_red_cross"/>
-                                <field name="total"/>
+                            <group>
+                                <group string="Simple / TV">
+                                    <field name="subtotal"/>
+                                    <field name="tax_911"/>
+                                    <field name="tax_red_cross"/>
+                                    <field name="total"/>
+                                </group>
+                                <group string="DUO">
+                                    <field name="subtotal"/>
+                                    <field name="tax_911"/>
+                                    <field name="tax_red_cross"/>
+                                    <field name="total"/>
+                                </group>
                             </group>
                         </page>
                     </notebook>
