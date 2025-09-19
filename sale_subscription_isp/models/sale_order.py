@@ -82,8 +82,9 @@ class SaleOrder(models.Model):
     vineta = fields.Char(string="Vineta")
     precinto = fields.Char(string="Precinto")
     technology = fields.Char(string="Tecnología")
-    type_plan = fields.Char(string="Tipo de plan")
+    type_contract = fields.Char(string="Tipo de contrato")
     duration = fields.Integer(string="Duracion")
+    penalidad = fields.Char(string="Penalidad")
 
     def action_confirm(self):
         res = super().action_confirm()

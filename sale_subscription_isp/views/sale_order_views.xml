@@ -26,7 +26,8 @@
                 <field name="courtesy"/>
                 <field name="price_internet"/>
                 <field name="price_tv"/>
-                <field name="type_plan"/>
+                <field name="penalidad"/>
+                <field name="type_contract"/>
                 <field name="duration"/>
             </xpath>
             <xpath expr="//field[@name='payment_term_id']" position="after">
