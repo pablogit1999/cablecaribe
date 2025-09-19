@@ -155,3 +155,16 @@ class CashboxSession(models.Model):
             'target': 'new',
             'context': {'default_session_id': self.id},
         }
+
+    def action_open_subscription_wizard(self):
+        """Abrir wizard de gestión de cuotas de suscripción"""
+        return {
+            'name': 'Gestionar Cuotas de Suscripción',
+            'type': 'ir.actions.act_window',
+            'res_model': 'subscription.installment.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_session_id': self.id,
+            }
+        }

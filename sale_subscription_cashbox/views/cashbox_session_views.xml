@@ -26,6 +26,7 @@
                 <header>
                     <button name="action_open" type="object" string="Abrir Sesión" invisible="state not in ['draft']" class="btn-primary"/>
                     <button name="action_process_sales_simple" type="object" string="Procesar Ventas" invisible="state not in ['open']" class="btn-info"/>
+                    <button name="action_open_subscription_wizard" type="object" string="Gestionar Cuotas" invisible="state not in ['open']" class="btn-warning"/>
                     <button name="action_open_close_wizard" type="object" string="Cerrar Sesión" invisible="state not in ['open']"
                             class="btn-secondary"/>
                     <button name="action_post" type="object" string="Contabilizar" invisible="state not in ['closed']" class="btn-success"/>
