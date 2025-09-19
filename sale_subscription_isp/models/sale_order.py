@@ -24,20 +24,20 @@ class SaleOrder(models.Model):
         comodel_name='res.currency', string="Moneda", required=True,
         default=lambda self: self.env.company.currency_id)
     contract_id = fields.Char(string="No. Contrato")
-    state = fields.Selection(
+    subscription_state = fields.Selection(
         selection_add=[
-            ('cut', 'Cortado'),
-            ('to_install', 'Por Instalar'),
-            ('to_reinstall', 'Por Reinstalar'),
-            ('removed', 'Retirado'),
-            ('rejected', 'Rechazado'),
+            ('8_cut', 'Cortado'),
+            ('9_to_install', 'Por Instalar'),
+            ('10_to_reinstall', 'Por Reinstalar'),
+            ('11_removed', 'Retirado'),
+            ('12_rejected', 'Rechazado'),
         ],
         ondelete={
-            'cut': 'cascade',
-            'to_install': 'cascade',
-            'to_reinstall': 'cascade',
-            'removed': 'cascade',
-            'rejected': 'cascade',
+            '8_cut': 'cascade',
+            '9_to_install': 'cascade',
+            '10_to_reinstall': 'cascade',
+            '11_removed': 'cascade',
+            '12_rejected': 'cascade',
         }
     )
     renewal_date = fields.Date(string="Fecha renovación")

@@ -133,7 +133,6 @@ class SubscriptionQuickCreate(models.TransientModel):
         else:
             final_price_unit = plan_amount
 
-
         # 5. Línea del producto principal
         order_lines_vals.append((0, 0, {
             'product_id': product_id.id,
@@ -205,16 +204,21 @@ class SubscriptionQuickCreate(models.TransientModel):
         if subscription.state != 'sale':
             subscription.action_confirm()
 
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
+        self.env['bus.bus']._sendone(
+            self.env.user.partner_id,
+            'simple_notification',
+            {
                 'title': 'Sincronización completada',
                 'message': '🟢 Suscripción creada correctamente.',
                 'sticky': False,
-                'next': {'type': 'ir.actions.client', 'tag': 'reload'},
+                'type': 'success',
             }
-        }
+        )
+
+        action = self.env.ref('sales_subscription_vendors.action_salespeople_orders').read()[0]
+        action['target'] = 'main'
+        return action
+
 
         # 5. Crear factura
         # invoice_wizard = self.env['sale.advance.payment.inv'].with_context(active_ids=subscription.ids).create({

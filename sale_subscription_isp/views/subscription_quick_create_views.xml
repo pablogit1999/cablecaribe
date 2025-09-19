@@ -44,7 +44,7 @@
                         <field name="next_invoice_date"/>
                         <field name="quintil_flag"/>
                         <field name="quintil_id"/>
-                        <field name="courtesy"/>
+                        <field name="courtesy" string="Cortesía de instalación"/>
                     </group>
                 </group>
                 <footer>
