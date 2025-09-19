@@ -55,6 +55,34 @@ class CableCaribePlan(models.Model):
         string='% Internet DUO',
         digits=(16, 6),
         required=False)
+    base_amount = fields.Float(
+        string='Monto',
+        digits=(16, 6),
+        required=False)
+    internet = fields.Float(
+        string='Internet',
+        digits=(16, 6),
+        required=False)
+    tv = fields.Float(
+        string='TV',
+        digits=(16, 6),
+        required=False)
+    plan = fields.Float(
+        string='Plan',
+        digits=(16, 6),
+        required=False)
+    sop = fields.Float(
+        string='SOP',
+        digits=(16, 6),
+        required=False)
+    subtotal = fields.Float(
+        string='SubTotal',
+        digits=(16, 6),
+        required=False)
+    iva = fields.Float(
+        string='IVA',
+        digits=(16, 6),
+        required=False)
     tax_911 = fields.Float(
         string='911',
         digits=(16, 6),
@@ -63,17 +91,37 @@ class CableCaribePlan(models.Model):
         string='Cruz Roja',
         digits=(16, 6),
         required=False)
-    iva = fields.Float(
-        string='IVA',
-        digits=(16, 6),
-        required=False)
-    subtotal = fields.Float(
-        string='SubTotal',
-        digits=(16, 6),
-        required=False)
     total = fields.Float(
         string='Total',
         digits=(16, 2),
+        required=False)
+    base_amount_duo = fields.Float(
+        string='Monto DUO',
+        digits=(16, 6),
+        required=False)
+    internet_duo = fields.Float(
+        string='Internet',
+        digits=(16, 6),
+        required=False)
+    tv_duo = fields.Float(
+        string='TV',
+        digits=(16, 6),
+        required=False)
+    plan_duo = fields.Float(
+        string='Plan',
+        digits=(16, 6),
+        required=False)
+    sop_duo = fields.Float(
+        string='SOP',
+        digits=(16, 6),
+        required=False)
+    subtotal_duo = fields.Float(
+        string='SubTotal',
+        digits=(16, 6),
+        required=False)
+    iva_duo = fields.Float(
+        string='IVA',
+        digits=(16, 6),
         required=False)
     tax_911_duo = fields.Float(
         string='911',
@@ -81,14 +129,6 @@ class CableCaribePlan(models.Model):
         required=False)
     tax_red_cross_duo = fields.Float(
         string='Cruz Roja',
-        digits=(16, 6),
-        required=False)
-    iva_duo = fields.Float(
-        string='IVA',
-        digits=(16, 6),
-        required=False)
-    subtotal_duo = fields.Float(
-        string='SubTotal',
         digits=(16, 6),
         required=False)
     total_duo = fields.Float(
@@ -102,22 +142,7 @@ class CableCaribePlan(models.Model):
         comodel_name='cc.isp.quintil',
         string='Quintil',
         required=False)
-    base_amount = fields.Float(
-        string='Monto',
-        digits=(16, 6),
-        required=False)
-    base_amount_duo = fields.Float(
-        string='Monto DUO',
-        digits=(16, 6),
-        required=False)
-    internet_amount = fields.Float(
-        string='Monto Internet',
-        digits=(16, 6),
-        required=False)
-    internet_amount_duo = fields.Float(
-        string='Monto Internet DUO',
-        digits=(16, 6),
-        required=False)
+
 
     def action_get_profiles(self):
         conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
@@ -193,7 +218,8 @@ class CableCaribePlan(models.Model):
         base_amount = amount - quintil - sop_amount
         internet_amount = base_amount * (internet_percent / 100.0) / tax
         tv_amount = base_amount * (self.tv_percent / 100.0) / tax
-        subtotal = tv_amount + internet_amount + (sop_amount / tax)
+        plan_amount = tv_amount + internet_amount
+        subtotal = plan_amount + (sop_amount / tax)
         amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
         amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
@@ -201,7 +227,8 @@ class CableCaribePlan(models.Model):
         base_amount_duo = amount_duo - quintil - sop_amount_duo
         internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
         tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0) / tax
-        subtotal_duo = tv_amount_duo + internet_amount_duo + (sop_amount_duo / tax)
+        plan_amount_duo = tv_amount_duo + internet_amount_duo
+        subtotal_duo = plan_amount_duo + (sop_amount_duo / tax)
         amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
         amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
@@ -216,23 +243,29 @@ class CableCaribePlan(models.Model):
             price_unit = subtotal + iva + amount_911 + amount_red_cross
             if subtotal > 0.0:
                 self.base_amount = base_amount
-                self.internet_amount = internet_amount
+                self.internet = internet_amount
+                self.tv = tv_amount
+                self.plan= plan_amount
+                self.sop = sop_amount
                 self.subtotal = subtotal
                 self.iva = iva
-                self.total = round(price_unit, 0)
                 self.tax_911 = amount_911
                 self.tax_red_cross = amount_red_cross
+                self.total = round(price_unit, 0)
 
             iva_duo = subtotal_duo * tax_rate / 100
             price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
             if subtotal_duo > 0.0:
                 self.base_amount_duo = base_amount_duo
-                self.internet_amount_duo = internet_amount_duo
+                self.internet_duo = internet_amount_duo
+                self.tv_duo = tv_amount_duo
+                self.plan_duo= plan_amount_duo
+                self.sop_duo = sop_amount_duo
                 self.subtotal_duo = subtotal_duo
                 self.iva_duo = iva_duo
-                self.total_duo = round(price_unit_duo, 0)
                 self.tax_911_duo = amount_911_duo
                 self.tax_red_cross_duo = amount_red_cross_duo
+                self.total_duo = round(price_unit_duo, 0)
 
     @api.onchange('quintil_flag')
     def _onchange_flag(self):

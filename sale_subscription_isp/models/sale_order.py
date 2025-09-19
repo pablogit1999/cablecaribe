@@ -79,15 +79,16 @@ class SaleOrder(models.Model):
             # Crear 36 meses de cuotas por defecto (ajustable)
             months_to_create = 36
             for i in range(months_to_create):
-                start = today.replace(day=1) + relativedelta(months=i)
+                start = today.replace(day=1) + relativedelta(months=i+1)
                 end = start + relativedelta(day=31)
                 due = end + relativedelta(months=1)
                 month_index = i + 1
                 base_internet = float(sub.price_internet or 0.0)
                 base_tv = float(sub.price_tv or 0.0)
-                subsidy = 0.0
-                if sub.quintil_flag and month_index <= sub.subsidy_months:
-                    subsidy = self.quintil_id.amount
+                if sub.quintil_flag and month_index <= months_to_create:
+                    subsidy = sub.quintil_id.amount
+                else:
+                    subsidy = 0.0
                 vals = {
                     'name': f"{month_index:06d}",
                     'subscription_id': sub.id,

@@ -50,6 +50,9 @@
                             <field name="partner_id"/>
                             <field name="start"/>
                             <field name="end"/>
+                             <field name="amount_internet"/>
+                             <field name="amount_tv"/>
+                             <field name="amount_subsidy"/>
                             <field name="amount_total"/>
                             <field name="payment_date"/>
                             <field name="state"/>
