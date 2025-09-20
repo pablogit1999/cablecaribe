@@ -3,6 +3,7 @@ import os
 import openpyxl
 import pandas as pd
 from datetime import datetime, timedelta, date
+import re
 
 # Inicializar el modelo PARTNER
 PARTNER = env['res.partner']
@@ -124,6 +125,12 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         latitud = float(row[17]) if pd.notna(row[17]) else 0
         longitud = float(row[18]) if pd.notna(row[18]) else 0
         nacimiento = excel_a_fecha((row[19]).strip())  # Fecha de Nacimiento
+        quintil_texto = str(row[44]).strip() if (len(row) > 44 and row[44]) else ''
+
+        m = re.search(r'(?i)\bquintil\s*([123])\b', quintil_texto)
+        quintil_num = int(m.group(1)) if m else None
+
+        quintil_tag = f"QUINTIL {quintil_num}" if m else ''
 
         # Asegurarse de que ruc y cedula sean cadenas de texto y manejar casos de NaN
         ruc_value = str(row[0]).strip() if pd.notna(row[0]) else ''
@@ -175,6 +182,9 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             'birthdate_date': nacimiento if nacimiento else False,
             'customer_rank': 1 if es_cliente else 0,
             'supplier_rank': 1 if es_proveedor else 0,
+            'quintil_id': env['cc.isp.quintil'].search([('name', '=', quintil_tag)],
+                                                       limit=1).id if quintil_tag else False,
+            'quintil_flag': True if quintil_tag else False,
         }
 
         partner = PARTNER.search([('vat', '=', ruc_value)], limit=1)
@@ -209,12 +219,12 @@ contactos_ids = [contacto.id for contacto in
                  contactos_creados]  # Obtener los IDs de los contactos creados o actualizados
 
 # Ejecutar el metodo en masa para los contactos
-try:
-    contactos = PARTNER.browse(contactos_ids)
-    contactos.action_get_economic_activities()
-    print(f"🧑‍💼 Ejecutado action_get_economic_activities para {len(contactos)} contactos.")
-except Exception as e:
-    print(f"❌ Error al ejecutar action_get_economic_activities para los contactos. Error: {str(e)}")
+# try:
+#     contactos = PARTNER.browse(contactos_ids)
+#     contactos.action_get_economic_activities()
+#     print(f"🧑‍💼 Ejecutado action_get_economic_activities para {len(contactos)} contactos.")
+# except Exception as e:
+#     print(f"❌ Error al ejecutar action_get_economic_activities para los contactos. Error: {str(e)}")
 
 # for contacto in contactos_creados:
 #     try:

@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 from dateutil.relativedelta import relativedelta
 
-from odoo import fields, models
+from odoo import fields, models, api
 
 
 class SaleOrder(models.Model):
@@ -87,7 +87,8 @@ class SaleOrder(models.Model):
         selection=[('post', 'Postpago'),
                    ('pre', 'Prepago'), ]
     )
-    duration = fields.Integer(string="Duración")
+    duration = fields.Integer(string="Duración", compute="_compute_meses_diferencia",
+        store=True)
     penalidad = fields.Float(string="Penalidad")
 
     def action_confirm(self):
@@ -140,6 +141,15 @@ class SaleOrder(models.Model):
                 display = f"{order.contract_number} - {order.name}"
             result[order.id] = display
         return result
+
+    @api.depends('contract_date', 'end_date')
+    def _compute_meses_diferencia(self):
+        for record in self:
+            if record.contract_date and record.end_date:
+                diff = relativedelta(record.end_date, record.contract_date)
+                record.duration = diff.years * 12 + diff.months
+            else:
+                record.duration = 0
 
     # def action_activate_service(self):
     #     for sub in self:

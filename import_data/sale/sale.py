@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 import os
-from dataclasses import fields
-from datetime import datetime, timedelta, date  # <-- necesario para excel_a_fecha y date_order
 import re
-import openpyxl
+from datetime import datetime, timedelta, date  # <-- necesario para excel_a_fecha y date_order
 
+import openpyxl
 
 # Inicializar los modelos
 SALE = env['sale.order']
 SALE_LINE = env['sale.order.line']
 PARTNER = env['res.partner']
 PRODUCT = env['product.product']
+
 
 # -------------------------
 # Utilidades adicionales
@@ -20,6 +20,7 @@ def ultimo_dia_mes(d):
     # Ir al día 28 y sumar 4 días cae en el siguiente mes
     nxt = d.replace(day=28) + timedelta(days=4)
     return nxt - timedelta(days=nxt.day)
+
 
 # Solicitar el nombre del archivo XLSX
 nombre_archivo = input("📄 Ingresa el nombre del archivo XLSX (ej. contratos.xlsx): ").strip()
@@ -48,6 +49,7 @@ commit_counter = 0  # Contador de registros procesados para el commit
 # Definir la ruta de errores
 ruta_errores = os.path.join(ruta_script, 'errores_importacion.txt')
 
+
 def excel_a_fecha(valor):
     """Convierte diferentes formatos a datetime.date:
        - Si es número (serial Excel) -> convierte asumiendo base 1899-12-30
@@ -71,21 +73,23 @@ def excel_a_fecha(valor):
                 continue
     return False
 
+
 def to_float(v, default=0.0):
     if v in (None, '', False):
         return default
     s = str(v).strip()
-    s = re.sub(r'[^\d.,-]', '', s)      # quita símbolo de moneda, espacios
+    s = re.sub(r'[^\d.,-]', '', s)  # quita símbolo de moneda, espacios
     if s.count(',') == 1 and s.count('.') == 0:
-        s = s.replace(',', '.')         # 123,45 -> 123.45
+        s = s.replace(',', '.')  # 123,45 -> 123.45
     elif s.count('.') > 1 and s.count(',') == 0:
-        s = s.replace('.', '')          # 1.234.567 -> 1234567
+        s = s.replace('.', '')  # 1.234.567 -> 1234567
     elif s.count(',') > 1 and s.count('.') == 0:
-        s = s.replace(',', '')          # 1,234,567 -> 1234567
+        s = s.replace(',', '')  # 1,234,567 -> 1234567
     try:
         return float(s)
     except:
         return default
+
 
 # uso:
 # tarifa = to_float(row[IDX_TARIFA], 0.0)
@@ -94,13 +98,25 @@ def to_float(v, default=0.0):
 ESTATE_MAP = {
     'ACTIVO': 'sale',
     'ANULADO': 'cancel',
-    'CORTADO': 'cut',
+    'CORTADO': 'draft',
     'CORTESIA': 'draft',
     'POR APROBAR': 'draft',
-    'POR INSTALAR': 'to_install',
-    'POR REINSTALAR': 'to_reinstall',
-    'RECHAZADO': 'rejected',
-    'RETIRADO': 'removed',
+    'POR INSTALAR': 'draft',
+    'POR REINSTALAR': 'draft',
+    'RECHAZADO': 'cancel',
+    'RETIRADO': 'cancel',
+}
+
+ESTATE_MAP_SALE = {
+    'ACTIVO': '3_progress',
+    'ANULADO': '6_churn',
+    'CORTADO': '8_cut',
+    'CORTESIA': '3_progress',
+    'POR APROBAR': '1_draft',
+    'POR INSTALAR': '9_to_install',
+    'POR REINSTALAR': '10_to_reinstall',
+    'RECHAZADO': '12_rejected',
+    'RETIRADO': '11_removed',
 }
 
 PLAN_TYPE_MAP = {
@@ -116,6 +132,11 @@ CUSTOMER_TYPE_MAP = {
     "CORTESIA": "other",
 }
 
+CONTRACT_TYPE_MAP = {
+    "PREPAGO": "pre",
+    "POSTPAGO": "post",
+}
+
 # Índices de columnas (ajusta si tu layout cambia)
 IDX_CONTRACT_ID = 2
 IDX_FECHA = 4
@@ -127,6 +148,25 @@ IDX_TIPO_PLAN = 22
 IDX_TIPO_CLIENTE = 23
 IDX_PRODUCTO = 44
 IDX_TARIFA = 41
+
+IDX_ESTADO_SALE = 14
+
+IDX_OLT = 45
+IDX_ROUTER = 46
+IDX_NAP = 47
+IDX_SERIAL_NO = 48
+IDX_IPS = 49
+IDX_IPV6S = 50
+IDX_MACS = 51
+IDX_VLAN = 52
+IDX_PPPOE = 53
+IDX_BOX = 54
+IDX_VINETA = 55
+IDX_PRECINTO = 56
+IDX_TECHNOLOGY = 57
+IDX_TYPE_CONTRACT = 59
+# IDX_DURATION = 14
+IDX_PENALIDAD = 13
 
 # print('Elimninar lineas')
 # # ⚠️ cuidado: esto elimina TODAS las líneas de pedidos de venta
@@ -140,21 +180,41 @@ tax_911 = PRODUCT.search([('name', '=', '911')], limit=1)
 tax_cr = PRODUCT.search([('name', '=', 'Timbre de la Cruz Roja')], limit=1)
 
 # Procesamiento principal
-for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos desde la fila 2 para evitar encabezados
+for row in sheet.iter_rows(min_row=linea_proceso,
+                           values_only=True):  # Empezamos desde la fila 2 para evitar encabezados
     procesados += 1
     try:
         # Obtener datos con los nombres exactos de las columnas
         contract_id = str(row[IDX_CONTRACT_ID]).strip() if row[IDX_CONTRACT_ID] is not None else ''
         fecha = excel_a_fecha(str(row[IDX_FECHA]).strip()) if row[IDX_FECHA] is not None else False
-        fecha_renovacion = excel_a_fecha(str(row[IDX_FECHA_RENOV]).strip()) if row[IDX_FECHA_RENOV] is not None else False
-        fecha_vencimiento_excel = excel_a_fecha(str(row[IDX_FECHA_VENC_XLS]).strip()) if row[IDX_FECHA_VENC_XLS] is not None else False
+        fecha_renovacion = excel_a_fecha(str(row[IDX_FECHA_RENOV]).strip()) if row[
+                                                                                   IDX_FECHA_RENOV] is not None else False
+        fecha_vencimiento_excel = excel_a_fecha(str(row[IDX_FECHA_VENC_XLS]).strip()) if row[
+                                                                                             IDX_FECHA_VENC_XLS] is not None else False
         estado = ESTATE_MAP[str(row[IDX_ESTADO]).strip()] if row[IDX_ESTADO] else False
+        estado_sale = ESTATE_MAP_SALE[str(row[IDX_ESTADO_SALE]).strip()] if row[IDX_ESTADO_SALE] else False
         cliente = str(row[IDX_CLIENTE_VAT]).strip() if row[IDX_CLIENTE_VAT] else ''
         tipo_plan = PLAN_TYPE_MAP.get(str(row[IDX_TIPO_PLAN]).strip()) if row[IDX_TIPO_PLAN] else False
         tipo_cliente = CUSTOMER_TYPE_MAP.get(str(row[IDX_TIPO_CLIENTE]).strip()) if row[IDX_TIPO_CLIENTE] else False
         producto_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
         quintil_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
         tarifa = (to_float(row[IDX_TARIFA], 0.0))
+        olt_texto = str(row[IDX_OLT]).strip() if (len(row) > IDX_OLT and row[IDX_OLT]) else ''
+        router_texto = str(row[IDX_ROUTER]).strip() if (len(row) > IDX_ROUTER and row[IDX_ROUTER]) else ''
+        nap_texto = str(row[IDX_NAP]).strip() if (len(row) > IDX_NAP and row[IDX_NAP]) else ''
+        serial_no_texto = str(row[IDX_SERIAL_NO]).strip() if (len(row) > IDX_SERIAL_NO and row[IDX_SERIAL_NO]) else ''
+        ips_texto = str(row[IDX_IPS]).strip() if (len(row) > IDX_IPS and row[IDX_IPS]) else ''
+        ipv6s_texto = str(row[IDX_IPV6S]).strip() if (len(row) > IDX_IPV6S and row[IDX_IPV6S]) else ''
+        macs_texto = str(row[IDX_MACS]).strip() if (len(row) > IDX_MACS and row[IDX_MACS]) else ''
+        vlan_texto = str(row[IDX_VLAN]).strip() if (len(row) > IDX_VLAN and row[IDX_VLAN]) else ''
+        pppoe_texto = str(row[IDX_PPPOE]).strip() if (len(row) > IDX_PPPOE and row[IDX_PPPOE]) else ''
+        box_texto = str(row[IDX_BOX]).strip() if (len(row) > IDX_BOX and row[IDX_BOX]) else ''
+        vineta_texto = str(row[IDX_VINETA]).strip() if (len(row) > IDX_VINETA and row[IDX_VINETA]) else ''
+        precinto_texto = str(row[IDX_PRECINTO]).strip() if (len(row) > IDX_PRECINTO and row[IDX_PRECINTO]) else ''
+        technology_texto = str(row[IDX_TECHNOLOGY]).strip() if (
+                len(row) > IDX_TECHNOLOGY and row[IDX_TECHNOLOGY]) else ''
+        type_contract_texto = CONTRACT_TYPE_MAP.get(str(row[IDX_TYPE_CONTRACT]).strip()) if row[IDX_TYPE_CONTRACT] else False
+        penalidad_texto = str(row[IDX_PENALIDAD]).strip() if (len(row) > IDX_PENALIDAD and row[IDX_PENALIDAD]) else ''
 
         m = re.search(r'(?i)\bquintil\s*([123])\b', quintil_texto)
         quintil_num = int(m.group(1)) if m else None
@@ -212,9 +272,11 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
                 ], limit=1)
 
         # Si el texto contiene "basico" o "tv", asigna un producto específico
-        if 'basico' in producto_texto.lower():
+        if 'basico' in producto_texto.lower() or tipo_plan == 'duo':
             product_tv = PRODUCT.search([('name', 'ilike', 'Plan SOLOTV')], limit=1)
 
+        if not product_rec and tipo_plan == 'duo':
+            product_rec = PRODUCT.search([('name', '=', 'Plan 10M')], limit=1)
 
         # Validación: identificación (VAT) obligatoria
         if not cliente:
@@ -259,24 +321,43 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
             'company_id': env.user.company_id.id,
             'partner_id': partner.id if partner else False,
             'state': 'draft',
-            'contract_id': contract_id or False,
+            'subscription_state': estado_sale,
+            'contract_number': contract_id or False,
             'renewal_date': fecha_renovacion or False,
             'plan_type': tipo_plan or 'internet',
             'customer_type': tipo_cliente or 'standard',
             'plan_id': plan_rec.id if plan_rec else False,
-            'date_order': date_order_dt or False,
+            'contract_date': date_order_dt or False,
             'validity_date': validity_date or False,
             'courtesy': tipo_cliente == 'other',
             'sale_plan_id': sale_plan_id.id if sale_plan_id else False,
             'quintil_flag': tiene_quintil,
-            'quintil_id': env['cc.isp.quintil'].search([('name', '=', quintil_tag)], limit=1).id if tiene_quintil else False,
+            'quintil_id': env['cc.isp.quintil'].search([('name', '=', quintil_tag)],
+                                                       limit=1).id if tiene_quintil else False,
             'description': producto_texto,
+            # campos adicionales aquí
+            'olt': olt_texto.replace('<br>', ''),
+            'router': router_texto.replace('<br>', ''),
+            'nap': nap_texto.replace('<br>', ''),
+            'serial_no': serial_no_texto.replace('<br>', ''),
+            'ips': ips_texto.replace('<br>', ''),
+            'ipv6s': ipv6s_texto.replace('<br>', ''),
+            'macs': macs_texto.replace('<br>', ''),
+            'vlan': vlan_texto.replace('<br>', ''),
+            'pppoe': pppoe_texto.replace('<br>', ''),
+            'box': box_texto.replace('<br>', ''),
+            'vineta': vineta_texto.replace('<br>', ''),
+            'precinto': precinto_texto.replace('<br>', ''),
+            'technology': technology_texto.replace('<br>', ''),
+            'type_contract': type_contract_texto.replace('<br>', ''),
+            'end_date': fecha_vencimiento_excel,
+            'penalidad': penalidad_texto,
         }
 
         # Crear o actualizar por contract_id (si viene)
         order = False
         if contract_id:
-            order = SALE.search([('contract_id', '=', contract_id)], limit=1)
+            order = SALE.search([('contract_number', '=', contract_id)], limit=1)
 
         if order:
             order.write(order_vals)
@@ -296,8 +377,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
         total_quintil = 0
 
         if product_rec or product_tv:
-
-            if tipo_plan == 'tv':
+            if tipo_plan == 'tv' and product_tv:
                 soporte_sin_imp = (tarifa * 0.25)
                 precio_soporte = soporte_sin_imp / 1.13
                 total = tarifa - soporte_sin_imp
@@ -323,12 +403,12 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
                     }
                 )
 
-            if tipo_plan == 'internet':
+            if tipo_plan == 'internet' and product_rec:
                 if product_rec.id not in [22, 15]:
                     soporte_sin_imp = ((tarifa + descuento_quintil) * 0.22)
-                    precio_soporte = soporte_sin_imp  / 1.13
+                    precio_soporte = soporte_sin_imp / 1.13
                     total = tarifa - soporte_sin_imp - descuento_quintil
-                    total_internet  = (total * 0.984749500) / 1.13
+                    total_internet = (total * 0.984749500) / 1.13
 
                     line_vals.append(
                         {
@@ -430,9 +510,13 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
 
             if tipo_plan == 'internet' and product_rec:
                 if product_rec.id in [22, 15]:
+                    soporte_sin_imp = ((tarifa + descuento_quintil) * 0.22)
+                    precio_soporte = soporte_sin_imp / 1.13
+                    total = tarifa - soporte_sin_imp - descuento_quintil
+                    total_internet = (total * 0.984749500) / 1.13
 
-                    total = 10000 - descuento_quintil
-                    total_internet = total / 1.13
+                    if descuento_quintil != 0 or tarifa < 10000:
+                        total_internet = 10000 - descuento_quintil
 
                     line_vals.append(
                         {
@@ -440,9 +524,20 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
                             'name': product_rec.name + (f" Con {quintil_tag}" if tiene_quintil else ""),
                             'product_uom_qty': 1.0,
                             'product_uom': product_rec.uom_id.id,
-                            'price_unit': total,
+                            'price_unit': total_internet,
                         }
                     )
+
+                    if descuento_quintil == 0:
+                        line_vals.append(
+                            {
+                                'product_id': soporte.id,
+                                'name': soporte.name,
+                                'product_uom_qty': 1.0,
+                                'product_uom': soporte.uom_id.id,
+                                'price_unit': precio_soporte,
+                            }
+                        )
 
                     line_vals.append(
                         {
@@ -450,7 +545,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
                             'name': tax_cr.name,
                             'product_uom_qty': 1.0,
                             'product_uom': soporte.uom_id.id,
-                            'price_unit': total * 0.01,
+                            'price_unit': total_internet * 0.01,
                         }
                     )
 
@@ -460,7 +555,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,values_only=True):  # Empezamos
                             'name': tax_911.name,
                             'product_uom_qty': 1.0,
                             'product_uom': product_rec.uom_id.id,
-                            'price_unit': total * 0.0075,
+                            'price_unit': total_internet * 0.0075,
                         }
                     )
 
