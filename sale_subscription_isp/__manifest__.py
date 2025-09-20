@@ -21,6 +21,7 @@
         'views/subscription_installment_views.xml',
         'views/subscription_quick_create_views.xml',
         'views/cc_isp_menu.xml',
+        'views/res_partner.xml',
     ],
     'demo': [
     ],

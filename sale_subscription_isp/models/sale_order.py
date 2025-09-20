@@ -71,7 +71,7 @@ class SaleOrder(models.Model):
 
     olt = fields.Char(string="OLT")
     router = fields.Char(string="Router")
-    nap = fields.Integer(string="Nap")
+    nap = fields.Char(string="Nap")
     serial_no = fields.Char(string="Serial No")
     ips = fields.Char(string="IPS")
     ipv6s = fields.Char(string="IPv6s")
@@ -82,9 +82,13 @@ class SaleOrder(models.Model):
     vineta = fields.Char(string="Vineta")
     precinto = fields.Char(string="Precinto")
     technology = fields.Char(string="Tecnología")
-    type_contract = fields.Char(string="Tipo de contrato")
-    duration = fields.Integer(string="Duracion")
-    penalidad = fields.Char(string="Penalidad")
+    type_contract = fields.Selection(
+        string='Tipo de contrato',
+        selection=[('post', 'Postpago'),
+                   ('pre', 'Prepago'), ]
+    )
+    duration = fields.Integer(string="Duración")
+    penalidad = fields.Float(string="Penalidad")
 
     def action_confirm(self):
         res = super().action_confirm()
