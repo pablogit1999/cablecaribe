@@ -43,3 +43,6 @@ class SubscriptionInstallment(models.Model):
             if invoice:
                 rec.invoice_id = invoice.id
             rec.state = 'paid'
+
+    def create_invoice(self):
+        pass

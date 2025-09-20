@@ -1,5 +1,5 @@
 {
-    'name': 'Manexware Odoo API GTI',
+    'name': 'Manexware Odoo API GTI Subscription Installment',
     'version': '17.0.1.0.0',
     'license': 'LGPL-3',
     'category': 'Extra Tools',

@@ -180,7 +180,7 @@ class InvoiceImpl:
                     if quote_id and len(quote_ids_old)==1:
                         if quote_id.start == quote_ids_old.start:
                             if amount == round(quote_id.amount_total, 2):
-                                invoice_id = quote_id.create_invoice() #TODO: crea este método
+                                invoice_id = quote_id.create_invoice()
                                 param_data = {
                                     'invoice_id': invoice_id.id,
                                     'payment_date': datetime.datetime.today(),
