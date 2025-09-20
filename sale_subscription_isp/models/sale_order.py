@@ -18,6 +18,7 @@ class SaleOrder(models.Model):
     subsidy_months = fields.Integer(string="Meses de subsidio", default=36)
     activated = fields.Boolean(string="Servicio Activado", default=False)
     courtesy = fields.Boolean(string='Como cortesía')
+    cutting_days = fields.Integer(string='Días para corte', default=24)
     price_internet = fields.Monetary(string='Precio Internet', currency_field='company_currency_id')
     price_tv = fields.Monetary(string='Precio TV', currency_field='company_currency_id')
     company_currency_id = fields.Many2one(
@@ -67,6 +68,23 @@ class SaleOrder(models.Model):
         required=False)
     description = fields.Text(string="Descripción")
     contract_date = fields.Date(string="Fecha de Contrato")
+
+    olt = fields.Char(string="OLT")
+    router = fields.Char(string="Router")
+    nap = fields.Integer(string="Nap")
+    serial_no = fields.Char(string="Serial No")
+    ips = fields.Char(string="IPS")
+    ipv6s = fields.Char(string="IPv6s")
+    macs = fields.Char(string="MACs")
+    vlan = fields.Char(string="VLANs")
+    pppoe = fields.Char(string="PPPoE")
+    box = fields.Char(string="Caja")
+    vineta = fields.Char(string="Vineta")
+    precinto = fields.Char(string="Precinto")
+    technology = fields.Char(string="Tecnología")
+    type_contract = fields.Char(string="Tipo de contrato")
+    duration = fields.Integer(string="Duracion")
+    penalidad = fields.Char(string="Penalidad")
 
     def action_confirm(self):
         res = super().action_confirm()

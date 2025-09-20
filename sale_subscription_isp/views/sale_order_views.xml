@@ -26,6 +26,9 @@
                 <field name="courtesy"/>
                 <field name="price_internet"/>
                 <field name="price_tv"/>
+                <field name="penalidad"/>
+                <field name="type_contract"/>
+                <field name="duration"/>
             </xpath>
             <xpath expr="//field[@name='payment_term_id']" position="after">
                 <field name="route_type"/>
@@ -50,14 +53,40 @@
                             <field name="partner_id"/>
                             <field name="start"/>
                             <field name="end"/>
-                             <field name="amount_internet"/>
-                             <field name="amount_tv"/>
-                             <field name="amount_subsidy"/>
+                            <field name="amount_internet"/>
+                            <field name="amount_tv"/>
+                            <field name="amount_subsidy"/>
                             <field name="amount_total"/>
                             <field name="payment_date"/>
                             <field name="state"/>
                         </tree>
                     </field>
+                </page>
+                <page name="technical_info" string="Información Técnica">
+                    <group col="3">
+                        <group>
+                            <field name="olt" string="OLT" width="100"/>
+                            <field name="router" string="Router" width="120"/>
+                            <field name="box" string="Caja" width="80"/>
+                            <field name="vineta" string="Vineta" width="80"/>
+                            <field name="precinto" string="Precinto" width="80"/>
+                        </group>
+
+                        <group>
+                            <field name="ips" string="IPv4" width="120"/>
+                            <field name="ipv6s" string="IPv6" width="140"/>
+                            <field name="macs" string="MAC" width="140"/>
+                            <field name="vlan" string="VLAN" width="80"/>
+                            <field name="pppoe" string="PPPoE" width="100"/>
+                        </group>
+                        <group>
+                            <field name="serial_no" string="Serial" width="120"/>
+                            <field name="technology" string="Tecnología" width="100"/>
+                            <field name="nap" string="NAP" width="60"/>
+                        </group>
+                    </group>
+
+
                 </page>
             </xpath>
         </field>

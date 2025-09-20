@@ -7,3 +7,9 @@ class ResPartner(models.Model):
     quintil_flag = fields.Boolean(
         string='Aplicó quintil?',
         required=False)
+
+    quintil_id = fields.Many2one(
+        comodel_name='cc.isp.quintil',
+        string='Quintil',)
+
+    subsidy_months = fields.Integer(string="Meses de subsidio")
