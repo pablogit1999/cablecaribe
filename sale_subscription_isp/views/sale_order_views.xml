@@ -38,7 +38,7 @@
             </xpath>
             <xpath expr="//field[@name='date_order']" position="after">
                 <field name="contract_date"/>
-                <field name="renewal_date"/>
+<!--                <field name="renewal_date"/>-->
                 <field name="plan_type"/>
                 <field name="sale_plan_id"/>
                 <field name="description"/>
@@ -102,7 +102,7 @@
 
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="description" optional="hide"/>
-                <field name="renewal_date" optional="hide"/>
+<!--                <field name="renewal_date" optional="hide"/>-->
                 <field name="sale_plan_id" string="Plan" optional="show"/>
                 <field name="plan_type" string="Tipo plan" optional="show"/>
                 <field name="quintil_id" optional="show"/>

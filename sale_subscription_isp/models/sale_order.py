@@ -41,7 +41,7 @@ class SaleOrder(models.Model):
             '12_rejected': 'cascade',
         }
     )
-    renewal_date = fields.Date(string="Fecha renovación")
+    # renewal_date = fields.Date(string="Fecha renovación")
     plan_type = fields.Selection(
         string='Tipo plan',
         selection=[('internet', 'Internet'),

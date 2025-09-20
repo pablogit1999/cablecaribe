@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 import os
 import re
-from datetime import datetime, timedelta, date  # <-- necesario para excel_a_fecha y date_order
-
+from datetime import datetime, timedelta, date
+import calendar
 import openpyxl
 
 # Inicializar los modelos
@@ -10,6 +10,8 @@ SALE = env['sale.order']
 SALE_LINE = env['sale.order.line']
 PARTNER = env['res.partner']
 PRODUCT = env['product.product']
+PAYMENT_TERM = env['account.payment.term']
+JOURNAL = env['account.journal']
 
 
 # -------------------------
@@ -48,7 +50,6 @@ commit_counter = 0  # Contador de registros procesados para el commit
 
 # Definir la ruta de errores
 ruta_errores = os.path.join(ruta_script, 'errores_importacion.txt')
-
 
 def excel_a_fecha(valor):
     """Convierte diferentes formatos a datetime.date:
@@ -149,7 +150,7 @@ IDX_TIPO_CLIENTE = 23
 IDX_PRODUCTO = 44
 IDX_TARIFA = 41
 
-IDX_ESTADO_SALE = 14
+# IDX_ESTADO_SALE = 14
 
 IDX_OLT = 45
 IDX_ROUTER = 46
@@ -178,6 +179,8 @@ IDX_PENALIDAD = 13
 soporte = PRODUCT.search([('name', '=', 'Soporte')], limit=1)
 tax_911 = PRODUCT.search([('name', '=', '911')], limit=1)
 tax_cr = PRODUCT.search([('name', '=', 'Timbre de la Cruz Roja')], limit=1)
+payment_term = PAYMENT_TERM.search([('name', '=', 'Pago inmediato')], limit=1)
+journal_id = JOURNAL.search([('name', '=', 'Facturas de cliente')], limit=1)
 
 # Procesamiento principal
 for row in sheet.iter_rows(min_row=linea_proceso,
@@ -187,12 +190,12 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         # Obtener datos con los nombres exactos de las columnas
         contract_id = str(row[IDX_CONTRACT_ID]).strip() if row[IDX_CONTRACT_ID] is not None else ''
         fecha = excel_a_fecha(str(row[IDX_FECHA]).strip()) if row[IDX_FECHA] is not None else False
-        fecha_renovacion = excel_a_fecha(str(row[IDX_FECHA_RENOV]).strip()) if row[
-                                                                                   IDX_FECHA_RENOV] is not None else False
+        # fecha_renovacion = excel_a_fecha(str(row[IDX_FECHA_RENOV]).strip()) if row[
+        #                                                                            IDX_FECHA_RENOV] is not None else False
         fecha_vencimiento_excel = excel_a_fecha(str(row[IDX_FECHA_VENC_XLS]).strip()) if row[
                                                                                              IDX_FECHA_VENC_XLS] is not None else False
         estado = ESTATE_MAP[str(row[IDX_ESTADO]).strip()] if row[IDX_ESTADO] else False
-        estado_sale = ESTATE_MAP_SALE[str(row[IDX_ESTADO_SALE]).strip()] if row[IDX_ESTADO_SALE] else False
+        estado_sale = ESTATE_MAP_SALE[str(row[IDX_ESTADO]).strip()] if row[IDX_ESTADO] else False
         cliente = str(row[IDX_CLIENTE_VAT]).strip() if row[IDX_CLIENTE_VAT] else ''
         tipo_plan = PLAN_TYPE_MAP.get(str(row[IDX_TIPO_PLAN]).strip()) if row[IDX_TIPO_PLAN] else False
         tipo_cliente = CUSTOMER_TYPE_MAP.get(str(row[IDX_TIPO_CLIENTE]).strip()) if row[IDX_TIPO_CLIENTE] else False
@@ -298,19 +301,17 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         if fecha:
             date_order_dt = datetime(fecha.year, fecha.month, fecha.day, 12, 0, 0)
 
-        # --- "hasta" (validity_date): último día del mismo mes del año siguiente ---
+
         validity_date = False
 
         if fecha:
             same_month_next_year = date(fecha.year + 1, fecha.month, 1)
             validity_date = ultimo_dia_mes(same_month_next_year)
-        # Si Excel trae un vencimiento, lo respetamos (si no quieres, comenta esta línea)
         if fecha_vencimiento_excel:
             validity_date = fecha_vencimiento_excel
 
         plan_rec = env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1)
         plan_name = product_rec.name if product_rec else (product_tv.name if product_tv else False)
-        print('-------------------------->', plan_name)
         if plan_name:
             sale_plan_id = env['cc.isp.plan'].search([('name', '=', plan_name)], limit=1)
         else:
@@ -320,10 +321,10 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         order_vals = {
             'company_id': env.user.company_id.id,
             'partner_id': partner.id if partner else False,
-            'state': 'draft',
+            'state': estado,
             'subscription_state': estado_sale,
             'contract_number': contract_id or False,
-            'renewal_date': fecha_renovacion or False,
+            # 'renewal_date': fecha_renovacion or False,
             'plan_type': tipo_plan or 'internet',
             'customer_type': tipo_cliente or 'standard',
             'plan_id': plan_rec.id if plan_rec else False,
@@ -351,7 +352,11 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             'technology': technology_texto.replace('<br>', ''),
             'type_contract': type_contract_texto.replace('<br>', ''),
             'end_date': fecha_vencimiento_excel,
-            'penalidad': penalidad_texto,
+            'penalidad': penalidad_texto.replace(' ', ''),
+            'payment_term_id': payment_term.id if payment_term else False,
+            'journal_id': journal_id.id if journal_id else False,
+            'activated': True if estado_sale == '3_progress' else False,
+            'next_invoice_date': (datetime.now().date().replace(day=calendar.monthrange(datetime.now().year, datetime.now().month)[1]) + timedelta(days=1))
         }
 
         # Crear o actualizar por contract_id (si viene)
@@ -360,11 +365,14 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             order = SALE.search([('contract_number', '=', contract_id)], limit=1)
 
         if order:
+            order.write({'state': 'draft'})
             order.write(order_vals)
+            order.write({'subscription_state': estado_sale})
             updated_total += 1
             print(f"[{procesados}] 🔄 ACTUALIZADO Contrato {contract_id} (VAT {cliente})")
         else:
             order = SALE.create(order_vals)
+            order.write({'subscription_state': estado_sale})  # actualizar estado después de crear
             created_total += 1
             print(f"[{procesados}] 🆕 CREADO Contrato {contract_id or order.name} (VAT {cliente})")
 
@@ -464,17 +472,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                         'name': product_rec.name + (f" Con {quintil_tag}" if tiene_quintil else ""),
                         'product_uom_qty': 1.0,
                         'product_uom': product_rec.uom_id.id,
-                        'price_unit': total_internet,
-                    }
-                )
-
-                line_vals.append(
-                    {
-                        'product_id': product_tv.id,
-                        'name': product_tv.name,
-                        'product_uom_qty': 1.0,
-                        'product_uom': product_tv.uom_id.id,
-                        'price_unit': total_tv,
+                        'price_unit': total_internet + total_tv,
                     }
                 )
 
@@ -559,7 +557,9 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                         }
                     )
 
+            order.write({'state': 'draft'})
             order.write({'order_line': [(5, 0, 0)] + [(0, 0, l) for l in line_vals]})
+            order.write({'state': estado})
             if not line_vals:
                 error_msg = f"[{procesados}] ❌ ERROR | No se pudo identificar producto desde: '{producto_texto}'."
                 errores.append(error_msg)
