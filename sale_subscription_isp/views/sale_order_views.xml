@@ -14,7 +14,7 @@
             <xpath expr="//div[@class='oe_title']" position="replace">
                 <div class="oe_title">
                     <h1>
-                        <field name="contract_id" readonly="1"/>
+                        <field name="contract_number" readonly="1"/>
                     </h1>
                 </div>
             </xpath>
@@ -97,7 +97,7 @@
         <field name="inherit_id" ref="sale_subscription.sale_subscription_view_tree"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='partner_id']" position="before">
-                <field name="contract_id"/>
+                <field name="contract_number"/>
             </xpath>
 
             <xpath expr="//field[@name='partner_id']" position="after">
@@ -115,7 +115,7 @@
         <field name="inherit_id" ref="sale_subscription.sale_subscription_view_search"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='name']" position="before">
-                <field name="contract_id"/>
+                <field name="contract_number"/>
             </xpath>
 
             <!--           <xpath expr="//filter[@name='partner_id']" position="after">-->

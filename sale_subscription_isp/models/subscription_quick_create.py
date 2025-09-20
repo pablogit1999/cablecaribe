@@ -192,7 +192,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'price_internet': internet_amount,
             'price_tv': tv_amount,
             'subsidy_months': 0,
-            'contract_id': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
+            'contract_number': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
             'customer_type': self.customer_type,
             'quintil_flag': self.quintil_flag,
             'quintil_id': self.quintil_id.id,

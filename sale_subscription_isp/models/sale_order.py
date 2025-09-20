@@ -24,7 +24,7 @@ class SaleOrder(models.Model):
     company_currency_id = fields.Many2one(
         comodel_name='res.currency', string="Moneda", required=True,
         default=lambda self: self.env.company.currency_id)
-    contract_id = fields.Char(string="No. Contrato")
+    contract_number = fields.Char(string="No. Contrato")
     subscription_state = fields.Selection(
         selection_add=[
             ('8_cut', 'Cortado'),
@@ -110,7 +110,7 @@ class SaleOrder(models.Model):
                 vals = {
                     'name': f"{month_index:06d}",
                     'subscription_id': sub.id,
-                    'contract_number': sub.contract_id,
+                    'contract_number': sub.contract_number,
                     'partner_id': sub.partner_id.id,
                     'start': start,
                     'end': end,
@@ -132,8 +132,8 @@ class SaleOrder(models.Model):
         result = {}
         for order in self:
             display = order.name
-            if order.contract_id:
-                display = f"{order.contract_id} - {order.name}"
+            if order.contract_number:
+                display = f"{order.contract_number} - {order.name}"
             result[order.id] = display
         return result
 
@@ -155,6 +155,6 @@ class SaleOrder(models.Model):
     #     args = args or []
     #     domain = []
     #     if name:
-    #         domain = ['|', ('contract_id', operator, name), ('name', operator, name)]
+    #         domain = ['|', ('contract_number', operator, name), ('name', operator, name)]
     #     records = self.search(domain + args, limit=limit)
     #     return records.name_get()
