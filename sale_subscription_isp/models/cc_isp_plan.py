@@ -10,6 +10,7 @@ class CableCaribePlan(models.Model):
     _inherit = ['mail.thread']
     _description = "Cable Caribe Plan"
 
+    active = fields.Boolean(string='Activo', default=True)
     name = fields.Char(string='Nombre')
     smartolt_id_up = fields.Integer(string='ID up')
     smartolt_id_down = fields.Integer(string='ID down')
