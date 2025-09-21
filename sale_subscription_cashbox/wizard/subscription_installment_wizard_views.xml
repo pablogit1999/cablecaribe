@@ -11,14 +11,12 @@
                         <field name="available_contract_ids" invisible="1"/>
                     </group>
 
-                    <!-- Grupo 1: Búsqueda por Número de Contrato (tu vista original) -->
                     <group string="Búsqueda por Contrato" invisible="search_type != 'contract'">
                         <group>
                             <field name="contract_number" required="search_type == 'contract'"/>
                         </group>
                     </group>
 
-                    <!-- Grupo 2: Búsqueda por Cliente (nueva vista) -->
                     <group string="Búsqueda por Cliente" invisible="search_type != 'partner'">
                          <group>
                             <field name="partner_search" placeholder="Escriba el nombre o la cédula..."/>
@@ -32,7 +30,6 @@
                          </group>
                     </group>
 
-                    <!-- Grupo común de filtros y resultados -->
                     <group>
                         <group>
                             <field name="state_filter"/>
@@ -44,7 +41,6 @@
                         </group>
                     </group>
 
-                    <!-- Resumen de selección (tu vista original) -->
                     <group name="summary_group" string="Resumen" invisible="count_selected == 0">
                         <group>
                             <field name="count_selected" readonly="1"/>
@@ -52,7 +48,6 @@
                         </group>
                     </group>
 
-                    <!-- Lista de cuotas (tu vista original, sin cambios) -->
                     <notebook>
                         <page string="Cuotas Encontradas" name="installments">
                             <field name="installment_ids" nolabel="1">
@@ -98,7 +93,6 @@
         </field>
     </record>
 
-    <!-- El resto de tu XML (vistas de línea y acción) no necesita cambios -->
     <record id="action_subscription_installment_wizard" model="ir.actions.act_window">
         <field name="name">Gestionar Cuotas de Suscripción</field>
         <field name="res_model">subscription.installment.wizard</field>
@@ -107,167 +101,3 @@
         <field name="context">{'default_session_id': active_id}</field>
     </record>
 </odoo>
-
-<!--<odoo>-->
-<!--    &lt;!&ndash; Vista Form del Wizard Principal &ndash;&gt;-->
-<!--    <record id="subscription_installment_wizard_form" model="ir.ui.view">-->
-<!--        <field name="name">subscription.installment.wizard.form</field>-->
-<!--        <field name="model">subscription.installment.wizard</field>-->
-<!--        <field name="arch" type="xml">-->
-<!--            <form string="Gestión de Cuotas de Suscripción">-->
-<!--                <header>-->
-<!--&lt;!&ndash;                    <button name="action_select_all" &ndash;&gt;-->
-<!--&lt;!&ndash;                            string="Seleccionar Todas" &ndash;&gt;-->
-<!--&lt;!&ndash;                            type="object" &ndash;&gt;-->
-<!--&lt;!&ndash;                            class="btn-secondary"&ndash;&gt;-->
-<!--&lt;!&ndash;                            invisible="not installment_ids"/>&ndash;&gt;-->
-<!--&lt;!&ndash;                    <button name="action_unselect_all" &ndash;&gt;-->
-<!--&lt;!&ndash;                            string="Deseleccionar Todas" &ndash;&gt;-->
-<!--&lt;!&ndash;                            type="object" &ndash;&gt;-->
-<!--&lt;!&ndash;                            class="btn-secondary"&ndash;&gt;-->
-<!--&lt;!&ndash;                            invisible="not installment_ids"/>&ndash;&gt;-->
-<!--                </header>-->
-
-<!--                <sheet>-->
-<!--                    &lt;!&ndash; Información de búsqueda &ndash;&gt;-->
-<!--                    <group name="search_group" string="Búsqueda">-->
-<!--                        <group>-->
-<!--                            <field name="session_id" invisible="1"/>-->
-<!--                            <field name="contract_number" placeholder="Ingrese número de contrato..."/>-->
-<!--                            <field name="state_filter"/>-->
-<!--                        </group>-->
-<!--                        <group>-->
-<!--                            <field name="partner_id" readonly="1"/>-->
-<!--                            <field name="subscription_id" readonly="1"/>-->
-<!--                            <field name="currency_id" invisible="1"/>-->
-<!--                        </group>-->
-<!--                    </group>-->
-
-<!--                    &lt;!&ndash; Resumen de selección &ndash;&gt;-->
-<!--                    <group name="summary_group" string="Resumen" invisible="count_selected == 0">-->
-<!--                        <group>-->
-<!--                            <field name="count_selected" readonly="1"/>-->
-<!--                            <field name="total_selected" readonly="1" widget="monetary"/>-->
-<!--                        </group>-->
-<!--                    </group>-->
-
-<!--                    &lt;!&ndash; Lista de cuotas &ndash;&gt;-->
-<!--                    <notebook>-->
-<!--                        <page string="Cuotas Encontradas" name="installments">-->
-<!--                            <field name="installment_ids" nolabel="1" context="{'form_view_ref': 'sale_subscription_cashbox.subscription_installment_wizard_line_form'}">-->
-<!--                                <tree string="Cuotas de Suscripción" editable="top" decoration-info="state == 'pending'" decoration-success="state == 'paid'" decoration-muted="state == 'cancelled'">-->
-<!--                                    &lt;!&ndash; Checkbox para selección &ndash;&gt;-->
-<!--                                    <field name="selected" readonly="state != 'pending'"/>-->
-
-<!--                                    &lt;!&ndash; Información de la cuota &ndash;&gt;-->
-<!--                                    <field name="name"/>-->
-<!--                                    <field name="start"/>-->
-<!--                                    <field name="end"/>-->
-<!--                                    <field name="due" decoration-danger="due &lt; context_today()"/>-->
-
-<!--                                    &lt;!&ndash; Montos detallados &ndash;&gt;-->
-<!--                                    <field name="amount_internet" widget="monetary" sum="Total Internet"/>-->
-<!--                                    <field name="amount_tv" widget="monetary" sum="Total TV"/>-->
-<!--                                    <field name="amount_sop" widget="monetary" sum="Total Instalación"/>-->
-<!--                                    <field name="tax_iva" widget="monetary" sum="Total IVA"/>-->
-<!--                                    <field name="tax_911" widget="monetary" sum="Total 911"/>-->
-<!--                                    <field name="tax_red_cross" widget="monetary" sum="Total Cruz Roja"/>-->
-<!--                                    <field name="amount_total" widget="monetary" sum="Total General"/>-->
-<!--                                    <field name="state" widget="badge"-->
-<!--                                           decoration-info="state == 'pending'"-->
-<!--                                           decoration-success="state == 'paid'"-->
-<!--                                           decoration-muted="state == 'cancelled'"/>-->
-<!--                                    <field name="payment_date" invisible="state != 'paid'"/>-->
-<!--                                    <field name="invoice_id" invisible="state != 'paid'"/>-->
-<!--                                    <field name="installment_id" invisible="1"/>-->
-<!--                                    <field name="currency_id" invisible="1"/>-->
-<!--                                    <field name="sale_state" invisible="1"/>-->
-<!--                                </tree>-->
-<!--                            </field>-->
-<!--                        </page>-->
-<!--                    </notebook>-->
-<!--                </sheet>-->
-
-<!--                <footer>-->
-<!--                    <button name="action_process_installments"-->
-<!--                            string="Procesar Cuotas Seleccionadas"-->
-<!--                            type="object"-->
-<!--                            class="btn-primary"-->
-<!--                            invisible="count_selected == 0"/>-->
-<!--                    <button string="Cancelar" special="cancel" class="btn-default"/>-->
-<!--                </footer>-->
-<!--            </form>-->
-<!--        </field>-->
-<!--    </record>-->
-
-<!--    <record id="subscription_installment_wizard_line_tree" model="ir.ui.view">-->
-<!--        <field name="name">subscription.installment.wizard.line.tree</field>-->
-<!--        <field name="model">subscription.installment.wizard.line</field>-->
-<!--        <field name="arch" type="xml">-->
-<!--            <tree string="Cuotas de Suscripción" editable="bottom">-->
-<!--                <field name="selected" widget="boolean_toggle"/>-->
-<!--                <field name="name"/>-->
-<!--                <field name="start"/>-->
-<!--                <field name="end"/>-->
-<!--                <field name="due"/>-->
-<!--                <field name="amount_internet" widget="monetary"/>-->
-<!--                <field name="amount_tv" widget="monetary"/>-->
-<!--                <field name="amount_total" widget="monetary"/>-->
-<!--                <field name="state" widget="badge"/>-->
-<!--                <field name="payment_date" invisible="state != 'paid'"/>-->
-<!--                <field name="currency_id" invisible="1"/>-->
-<!--                <field name="sale_state" invisible="1"/>-->
-<!--            </tree>-->
-<!--        </field>-->
-<!--    </record>-->
-
-<!--    <record id="subscription_installment_wizard_line_form" model="ir.ui.view">-->
-<!--        <field name="name">subscription.installment.wizard.line.form</field>-->
-<!--        <field name="model">subscription.installment.wizard.line</field>-->
-<!--        <field name="arch" type="xml">-->
-<!--            <form string="Detalle de Cuota">-->
-<!--                <sheet>-->
-<!--                    <group>-->
-<!--                        <group>-->
-<!--                            <field name="selected"/>-->
-<!--                            <field name="name"/>-->
-<!--                            <field name="state"/>-->
-<!--                            <field name="sale_state"/>-->
-<!--                        </group>-->
-<!--                        <group>-->
-<!--                            <field name="start"/>-->
-<!--                            <field name="end"/>-->
-<!--                            <field name="due"/>-->
-<!--                        </group>-->
-<!--                    </group>-->
-
-<!--                    <group string="Montos">-->
-<!--                        <group>-->
-<!--                            <field name="amount_internet" widget="monetary"/>-->
-<!--                            <field name="amount_tv" widget="monetary"/>-->
-<!--                        </group>-->
-<!--                        <group>-->
-<!--                            <field name="amount_total" widget="monetary"/>-->
-<!--                            <field name="currency_id" invisible="1"/>-->
-<!--                        </group>-->
-<!--                    </group>-->
-
-<!--                    <group string="Información de Pago" invisible="state != 'paid'">-->
-<!--                        <field name="payment_date"/>-->
-<!--                        <field name="invoice_id"/>-->
-<!--                    </group>-->
-<!--                </sheet>-->
-<!--            </form>-->
-<!--        </field>-->
-<!--    </record>-->
-
-<!--    <record id="action_subscription_installment_wizard" model="ir.actions.act_window">-->
-<!--        <field name="name">Gestionar Cuotas de Suscripción</field>-->
-<!--        <field name="res_model">subscription.installment.wizard</field>-->
-<!--        <field name="view_mode">form</field>-->
-<!--        <field name="view_id" ref="subscription_installment_wizard_form"/>-->
-<!--        <field name="target">new</field>-->
-<!--        <field name="context">{'default_session_id': active_id}</field>-->
-<!--    </record>-->
-
-<!--</odoo>-->
