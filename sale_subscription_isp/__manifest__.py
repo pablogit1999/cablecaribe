@@ -20,6 +20,7 @@
         'views/sale_order_views.xml',
         'views/subscription_installment_views.xml',
         'views/subscription_quick_create_views.xml',
+        'views/subscription_promotion_view.xml',
         'views/cc_isp_menu.xml',
         'views/res_partner.xml',
     ],

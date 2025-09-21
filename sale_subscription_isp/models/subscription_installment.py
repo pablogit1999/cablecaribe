@@ -29,6 +29,7 @@ class SubscriptionInstallment(models.Model):
     payment_ref = fields.Char(string="Referencia de pago (banco)")
     external_reference = fields.Char(string="Referencia externa (opcional)")
     payment_date = fields.Date(string="Fecha de pago")
+    amount_sop = fields.Monetary(string="Soporte", currency_field='currency_id')
 
 
     _sql_constraints = [
@@ -46,3 +47,10 @@ class SubscriptionInstallment(models.Model):
 
     def create_invoice(self):
         pass
+
+    #DEF PARA PREVIW INVOICE
+    def get_invoice_preview(self):
+        for record in self:
+            if record.invoice_id:
+                html_preview = record.invoice_id.preview_invoice()
+                return html_preview

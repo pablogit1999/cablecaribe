@@ -44,12 +44,15 @@
                             <field name="amount_internet"/>
                             <field name="amount_tv"/>
                             <field name="amount_subsidy"/>
+                            <field name="amount_sop"/>
                             <field name="tax_iva"/>
                             <field name="tax_911"/>
                             <field name="tax_red_cross"/>
                             <field name="amount_total"/>
                         </group>
                         <group string="Pago">
+                            <button name="get_invoice_preview" type="object" icon="fa-eye"
+                                    class="oe_inline_button oe_link oe_read_only pt-0"/>
                             <field name="invoice_id"/>
                             <field name="payment_ref"/>
                             <field name="external_reference"/>

@@ -64,6 +64,34 @@ class SubscriptionQuickCreate(models.TransientModel):
         ('other', 'Otro'),
     ], string='Tipo cliente', default='standard')
 
+    promotion_activate = fields.Boolean(string='Activate', default=False)
+
+    promotion_id = fields.Many2one('subscription.promotion', string='Promocion')
+    month_free_promotion = fields.Boolean(related='promotion_id.month_free', string='Mes gratis')
+
+    month_to_apply = fields.Selection(
+        selection=[
+            ('first_discount', 'Primer mes'),
+            ('second_discount', 'Segundo mes'),
+            ('third_discount', 'Tercer mes'),
+            ('fourth_discount', 'Cuarto mes'),
+            ('fifth_discount', 'Quinto mes'),
+            ('sixth_discount', 'Sexto mes')
+        ],
+        string="Mes a Aplicar",
+        required=True,
+        help="Seleccione el mes en el que desea aplicar el descuento"
+    )
+
+    @api.onchange('plan_id')
+    def _compute_promotion_activate(self):
+        """Verificador de Promociones Activados"""
+        activate = self.env['subscription.promotion'].sudo().search([('activation', '=', True)])
+        if activate:
+            self.promotion_activate = True
+        else:
+            self.promotion_activate = False
+
     def action_create_subscription(self):
         self.ensure_one()
 

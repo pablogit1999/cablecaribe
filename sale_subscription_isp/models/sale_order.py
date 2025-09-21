@@ -101,17 +101,81 @@ class SaleOrder(models.Model):
             today = fields.Date.today()
             # Crear 36 meses de cuotas por defecto (ajustable)
             months_to_create = 36
+            plan = sub.sale_plan_id
+            if not plan:
+                continue
+
+            # Datos base para cálculos
+            quintil_amount = sub.quintil_id.amount if sub.quintil_flag else 0.0
+            tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+            tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+            # Obtener tasa de IVA
+            main_product = self.env['product.product'].search([('name', '=', plan.name)], limit=1)
+            tax_rate = main_product.taxes_id[:1].amount if main_product.taxes_id else 13.0
+            tax_multiplier = 1 + (tax_rate / 100)
+
+            # tipo de plan
+            #aqui el error no dice duo ni tv solo internet
+            is_duo = sub.plan_type == 'duo'
+            is_tv_only = sub.plan_type == 'tv'
+
+            if is_duo:
+                base_amount = plan.amount_duo
+                sop_percent = plan.sop_percent_duo
+                internet_percent = plan.internet_percent_duo
+                tv_percent = plan.tv_percent_duo
+            else:
+                base_amount = plan.amount
+                sop_percent = plan.sop_percent
+                internet_percent = plan.internet_percent
+                tv_percent = plan.tv_percent
+
+            sop_ulti = base_amount * (sop_percent / 100.0)
+            sop_amount = sop_ulti / tax_multiplier
+            net_amount = base_amount - quintil_amount - sop_ulti
+            #tv e internet calculo
+            internet_amount = net_amount * (internet_percent / 100.0) / tax_multiplier
+            tv_amount = net_amount * (tv_percent / 100.0) / tax_multiplier
+
+            # Plan base sin impuestos
+            plan_base_amount = internet_amount + tv_amount
+
+            # Calcular impuestos adicionales
+            tax_911_amount = 0.0
+            tax_red_cross_amount = 0.0
+
+            if not is_tv_only:
+                tax_911_rate = tax_911_product.list_price if tax_911_product else 0.0
+                tax_red_cross_rate = tax_red_cross_product.list_price if tax_red_cross_product else 0.0
+
+                tax_911_amount = internet_amount * (tax_911_rate / 100.0)
+                tax_red_cross_amount = internet_amount * (tax_red_cross_rate / 100.0)
+
+
+
+            # soporte
+            sop_final = sop_amount if not sub.courtesy else 0.0
+
+            pre_calculated = plan_base_amount + sop_final
+
+            # Calcular IVA sobre el plan base
+            iva_amount = pre_calculated * (tax_rate / 100.0)
+
+            # Calcular total final
+            total_amount = plan_base_amount + iva_amount + tax_911_amount + tax_red_cross_amount + sop_final
             for i in range(months_to_create):
-                start = today.replace(day=1) + relativedelta(months=i+1)
+                start = today.replace(day=1) + relativedelta(months=i + 1)
                 end = start + relativedelta(day=31)
                 due = end + relativedelta(months=1)
+                #REALIZAR CAMBIOS PARA GENERAR NUMERO DE CUOTAS
+                '''
+                    100000 CUOTA DE SERVICIO
+                    200001 CUOTAS NORMALES 36
+                    30000N CUOTAS DE MORA -PENDIENTE-
+                '''
                 month_index = i + 1
-                base_internet = float(sub.price_internet or 0.0)
-                base_tv = float(sub.price_tv or 0.0)
-                if sub.quintil_flag and month_index <= months_to_create:
-                    subsidy = sub.quintil_id.amount
-                else:
-                    subsidy = 0.0
+
+                current_subsidy = quintil_amount if (sub.quintil_flag and month_index <= sub.subsidy_months) else 0.0
                 vals = {
                     'name': f"{month_index:06d}",
                     'subscription_id': sub.id,
@@ -121,11 +185,18 @@ class SaleOrder(models.Model):
                     'end': end,
                     'due': due,
                     'month_index': month_index,
-                    'amount_internet': base_internet,
-                    'amount_tv': base_tv,
-                    'amount_subsidy': subsidy,
                     'currency_id': sub.company_id.currency_id.id,
-                    'amount_total': sub.amount_total
+                    'amount_internet': internet_amount,
+                    'amount_tv': tv_amount,
+                    'amount_subsidy': current_subsidy,
+                    # #instalacion solo si es primer mes
+                    'amount_sop': sop_final,
+                    # 'amount_plan_base': plan_base_amount,
+                    'tax_iva': iva_amount,
+                    'tax_911': tax_911_amount,
+                    'tax_red_cross': tax_red_cross_amount,
+                    'amount_total': total_amount
+                    # if month_index == 1 else (total_amount - sop_final)
                 }
                 inst = self.env['subscription.installment'].create(vals)
                 # inst.compute_totals()

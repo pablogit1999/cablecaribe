@@ -33,6 +33,7 @@
                 </group>
                 <group string="Datos de la Suscripción">
                     <group>
+                        <field name="promotion_activate" invisible="1"/>
                         <field name="plan_isp_id"/>
                         <field name="plan_type"/>
                         <field name="plan_id"/>
@@ -45,6 +46,13 @@
                         <field name="quintil_flag"/>
                         <field name="quintil_id"/>
                         <field name="courtesy" string="Cortesía de instalación"/>
+                    </group>
+                </group>
+                <group string="Promociones" invisible="promotion_activate == False">
+                    <group>
+                        <field name="promotion_id"/>
+                        <field name="month_free_promotion"/>
+                        <field name="month_to_apply" invisible="month_free_promotion == True"/>
                     </group>
                 </group>
                 <footer>

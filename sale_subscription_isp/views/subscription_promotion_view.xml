@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_subscription_promotion_form" model="ir.ui.view">
+        <field name="name">subscription.promotion.form</field>
+        <field name="model">subscription.promotion</field>
+        <field name="arch" type="xml">
+            <form string="Promoción">
+                <sheet>
+                    <group>
+                        <group string="Información General">
+                            <field name="name" placeholder="Nombre de la promoción"/>
+                            <field name="activation"/>
+                            <field name="month_free"/>
+                        </group>
+                        <group string="Periodo de Vigencia">
+                            <field name="date_from"/>
+                            <field name="date_end"/>
+                            <field name="active_days" readonly="1"/>
+                            <field name="is_currently_active" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook invisible="month_free != False">
+                        <page string="Descuentos por Mes">
+                            <group string="Descuento 1 - 3">
+                                <field name="first_discount"/>
+                                <field name="second_discount"/>
+                                <field name="third_discount"/>
+
+                            </group>
+                            <group string="Descuento 4 - 6">
+                                <field name="fourth_discount"/>
+                                <field name="fifth_discount"/>
+                                <field name="sixth_discount"/>
+
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_subscription_promotion_tree" model="ir.ui.view">
+        <field name="name">subscription.promotion.tree</field>
+        <field name="model">subscription.promotion</field>
+        <field name="arch" type="xml">
+            <tree string="Promociones">
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_end"/>
+                <field name="activation"/>
+                <field name="month_free"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Acción de ventana -->
+    <record id="action_subscription_promotion" model="ir.actions.act_window">
+        <field name="name">Promociones</field>
+        <field name="res_model">subscription.promotion</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_subscription_promotion_tree"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Crea tu primera promoción para gestionar descuentos por meses.
+            </p>
+        </field>
+    </record>
+
+</odoo>
