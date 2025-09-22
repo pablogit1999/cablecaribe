@@ -4,6 +4,10 @@ import re
 from datetime import datetime, timedelta, date
 import calendar
 import openpyxl
+from decimal import Decimal, ROUND_HALF_UP
+
+def rd(value):
+    return float(Decimal(value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
 
 # Inicializar los modelos
 SALE = env['sale.order']
@@ -99,10 +103,10 @@ def to_float(v, default=0.0):
 ESTATE_MAP = {
     'ACTIVO': 'sale',
     'ANULADO': 'cancel',
-    'CORTADO': 'draft',
+    'CORTADO': 'sale',
     'CORTESIA': 'draft',
     'POR APROBAR': 'draft',
-    'POR INSTALAR': 'draft',
+    'POR INSTALAR': 'sale',
     'POR REINSTALAR': 'draft',
     'RECHAZADO': 'cancel',
     'RETIRADO': 'cancel',
@@ -383,13 +387,18 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         precio_soporte = 0
         precio = 0
         total_quintil = 0
-
+        diferencia = 0
         if product_rec or product_tv:
             if tipo_plan == 'tv' and product_tv:
                 soporte_sin_imp = (tarifa * 0.25)
-                precio_soporte = soporte_sin_imp / 1.13
+                precio_soporte = rd(soporte_sin_imp / 1.13)
                 total = tarifa - soporte_sin_imp
-                total_tv = total / 1.13
+                total_tv = rd(total / 1.13)
+                iva = (precio_soporte + total_tv) * 1.13
+
+                if iva != tarifa:
+                    diferencia = rd(tarifa - iva)
+
 
                 line_vals.append(
                     {
@@ -397,7 +406,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                         'name': product_tv.name,
                         'product_uom_qty': 1.0,
                         'product_uom': product_tv.uom_id.id,
-                        'price_unit': total_tv,
+                        'price_unit': total_tv + diferencia,
                     }
                 )
 
@@ -413,7 +422,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
 
             if tipo_plan == 'internet' and product_rec:
                 if product_rec.id not in [22, 15]:
-                    soporte_sin_imp = ((tarifa + descuento_quintil) * 0.22)
+                    soporte_sin_imp = (tarifa + descuento_quintil) * 0.22
                     precio_soporte = soporte_sin_imp / 1.13
                     total = tarifa - soporte_sin_imp - descuento_quintil
                     total_internet = (total * 0.984749500) / 1.13
