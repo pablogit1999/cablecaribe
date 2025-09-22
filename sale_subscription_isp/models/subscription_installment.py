@@ -1,6 +1,9 @@
+from datetime import timedelta
+
+from dateutil.relativedelta import relativedelta
+
 from odoo import models, fields, api
 from odoo.exceptions import UserError
-from dateutil.relativedelta import relativedelta, timedelta
 
 
 class SubscriptionInstallment(models.Model):
@@ -191,7 +194,7 @@ class SubscriptionInstallment(models.Model):
             result.append((record.id, display_name))
         return result
 
-    #@api.model
+    # @api.model
     def process_overdue_installments(self):
         """Función para procesar cuotas vencidas - ejecutada por cron"""
         today = fields.Date.today()
@@ -200,7 +203,7 @@ class SubscriptionInstallment(models.Model):
         overdue_installments = self.search([
             ('state', '=', 'pending'),
             # ('due', '<', today),
-            ('is_installation_fee', '=', False),# No aplicar mora a instalaciones
+            ('is_installation_fee', '=', False),  # No aplicar mora a instalaciones
             ('id', '=', self.id)
         ])
 
@@ -290,11 +293,9 @@ class SubscriptionInstallment(models.Model):
             ('state', '=', 'mora')
         ])
 
-
     # DEF PARA PREVIW INVOICE
     def get_invoice_preview(self):
         for record in self:
             if record.invoice_id:
                 html_preview = record.invoice_id.preview_invoice()
                 return html_preview
-
