@@ -385,7 +385,7 @@ class SaleOrder(models.Model):
             ('name', '=', '100000')
         ], limit=1)
 
-        if self.subscription_state == 'progress' and installment and installment.state == 'paid':
+        if self.subscription_state == '3_progress' and installment and installment.state == 'paid':
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(
                 company.smartolt_url,
@@ -407,14 +407,7 @@ class SaleOrder(models.Model):
             message = _("La suscripción no está en progreso o la cuota inicial aún no está pagada.")
 
         self.display_message('Habilitar ONU', message)
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'project.task',
-            'view_mode': 'form',
-            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
-            'res_id': self.id,
-            'target': 'main',  # abre en el marco principal y limpia las migas
-        }
+        return message
 
     def action_suspend_service(self, external_id):
         self.ensure_one()

@@ -15,6 +15,7 @@ class ProjectTask(models.Model):
         string="ONUs Instaladas",
     )
     it_is_an_installation = fields.Boolean(_('Es una instalación'))
+    smartolt_message = fields.Text('Mensaje')
 
     @api.onchange('user_ids')
     def _onchange_user_ids(self):
@@ -51,11 +52,21 @@ class ProjectTask(models.Model):
         return True
 
     def action_activate_device(self):
-        for task in self:
-            for onu in task.onu_serial_ids:
-                task.sale_order_id.action_activate_device(onu)
-            else:
-                raise UserError("No hay dispositivo asignado para activar")
+        self.ensure_one()
+        messages = []
+        for onu in self.onu_serial_ids:
+            result_msg = self.sale_order_id.action_activate_service(onu.name)
+            messages.append(result_msg)
+        if messages:
+            self.smartolt_message =  "\n".join(messages)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'project.task',
+            'view_mode': 'form',
+            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
+            'res_id': self.id,
+            'target': 'main',  # abre en el marco principal y limpia las migas
+        }
 
     def action_fsm_validate(self, stop_running_timers=False):
         self.ensure_one()

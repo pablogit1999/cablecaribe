@@ -115,6 +115,10 @@ class SubscriptionInstallment(models.Model):
                 'project_id': project.id,
                 'user_ids': [(4, self.env.user.id)],
                 'it_is_an_installation': True,
+                'planned_date_begin': fields.Date.today(),
+                'date_deadline': fields.Date.today() + timedelta(days=2),
+                'subscription_service_address': self.partner_id.contact_address,
+                'sale_order_id': record.subscription_id.id,
             })
             record.service_task_created = True
 

@@ -22,6 +22,7 @@
                     <group>
                         <group string="Equipos instalados">
                             <field name="onu_serial_ids" widget="many2many_tags"/>
+                            <field name="smartolt_message"/>
                         </group>
                         <group string="Dirección de la instalación">
                             <field name="subscription_service_address"/>
