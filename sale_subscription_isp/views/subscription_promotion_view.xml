@@ -5,11 +5,42 @@
         <field name="model">subscription.promotion</field>
         <field name="arch" type="xml">
             <form string="Promoción">
+                <header>
+                    <button name="action_activate" type="object"
+                            string="Activar"
+                            class="btn-success"
+                            invisible="activation"/>
+                    <button name="action_deactivate" type="object"
+                            string="Desactivar"
+                            class="btn-warning"
+                            invisible="not activation"/>
+                    <field name="activation" clickable="True"/>
+                </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_subscriptions" type="object"
+                                class="oe_stat_button"
+                                icon="fa-users">
+                            <field name="subscription_count" widget="statinfo" string="Suscripciones"/>
+                        </button>
+                    </div>
+
+                    <div class="alert alert-success" role="alert"
+                         invisible="not is_currently_active">
+                        <strong>Promoción Activa:</strong>
+                        Esta promoción está actualmente vigente y disponible.
+                    </div>
+
+                    <div class="alert alert-warning" role="alert"
+                         invisible="is_currently_active or not activation">
+                        <strong>Promoción Fuera de Vigencia:</strong>
+                        Esta promoción está desactivada o fuera del período de vigencia.
+                    </div>
+
                     <group>
                         <group string="Información General">
                             <field name="name" placeholder="Nombre de la promoción"/>
-                            <field name="activation"/>
+                            <field name="description" placeholder="Descripción detallada de la promoción"/>
                             <field name="month_free"/>
                         </group>
                         <group string="Periodo de Vigencia">
@@ -20,22 +51,43 @@
                         </group>
                     </group>
 
-                    <notebook invisible="month_free != False">
+                    <group string="Control de Uso">
+                        <group>
+                            <field name="max_usage" help="0 = Uso ilimitado"/>
+                            <field name="current_usage" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="subscription_count" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook invisible="month_free">
                         <page string="Descuentos por Mes">
-                            <group string="Descuento 1 - 3">
-                                <field name="first_discount"/>
-                                <field name="second_discount"/>
-                                <field name="third_discount"/>
-
+                            <div class="alert alert-info" role="alert">
+                                <strong>Configuración de Descuentos:</strong>
+                                Configure el porcentaje de descuento que se aplicará a cada mes de suscripción. Los
+                                descuentos se aplicarán secuencialmente desde el primer mes hasta el mes seleccionado
+                                por el cliente.
+                            </div>
+                            <group string="Meses 1 - 3">
+                                <field name="first_discount" widget="percentage"/>
+                                <field name="second_discount" widget="percentage"/>
+                                <field name="third_discount" widget="percentage"/>
                             </group>
-                            <group string="Descuento 4 - 6">
-                                <field name="fourth_discount"/>
-                                <field name="fifth_discount"/>
-                                <field name="sixth_discount"/>
-
+                            <group string="Meses 4 - 6">
+                                <field name="fourth_discount" widget="percentage"/>
+                                <field name="fifth_discount" widget="percentage"/>
+                                <field name="sixth_discount" widget="percentage"/>
                             </group>
                         </page>
                     </notebook>
+
+                    <div class="alert alert-info" role="alert"
+                         invisible="not month_free">
+                        <strong>Mes Gratis Activado:</strong>
+                        Esta promoción ofrece el primer mes gratuito. La primera facturación se diferirá automáticamente
+                        según las reglas establecidas.
+                    </div>
                 </sheet>
             </form>
         </field>
@@ -55,15 +107,41 @@
         </field>
     </record>
 
-    <!-- Acción de ventana -->
+    <record id="view_subscription_promotion_search" model="ir.ui.view">
+        <field name="name">subscription.promotion.search</field>
+        <field name="model">subscription.promotion</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="description"/>
+
+<!--                <filter name="active" string="Activas" domain="[('activation', '=', True)]"/>-->
+<!--                <filter name="inactive" string="Inactivas" domain="[('activation', '=', False)]"/>-->
+<!--                <filter name="currently_active" string="Vigentes Hoy" domain="[('is_currently_active', '=', True)]"/>-->
+<!--                <filter name="free_month" string="Mes Gratis" domain="[('month_free', '=', True)]"/>-->
+<!--                <filter name="with_discounts" string="Con Descuentos" domain="['|', '|', '|', '|', '|', ('first_discount', '>', 0), ('second_discount', '>', 0), ('third_discount', '>', 0), ('fourth_discount', '>', 0), ('fifth_discount', '>', 0), ('sixth_discount', '>', 0)]"/>-->
+
+<!--                <group expand="0" string="Agrupar por">-->
+<!--                    <filter name="group_by_activation" string="Estado" domain="[]" context="{'group_by': 'activation'}"/>-->
+<!--                    <filter name="group_by_month_free" string="Tipo" domain="[]" context="{'group_by': 'month_free'}"/>-->
+<!--                    <filter name="group_by_date_from" string="Fecha de Inicio" domain="[]" context="{'group_by': 'date_from'}"/>-->
+<!--                </group>-->
+            </search>
+        </field>
+    </record>
+
     <record id="action_subscription_promotion" model="ir.actions.act_window">
         <field name="name">Promociones</field>
         <field name="res_model">subscription.promotion</field>
         <field name="view_mode">tree,form</field>
         <field name="view_id" ref="view_subscription_promotion_tree"/>
+        <field name="context">{'search_default_active': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Crea tu primera promoción para gestionar descuentos por meses.
+            </p>
+            <p>
+                Las promociones te permiten ofrecer descuentos especiales o meses gratuitos a tus clientes.
             </p>
         </field>
     </record>

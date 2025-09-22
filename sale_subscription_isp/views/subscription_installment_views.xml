@@ -4,17 +4,26 @@
         <field name="name">subscription.installment.tree</field>
         <field name="model">subscription.installment</field>
         <field name="arch" type="xml">
-            <tree>
+            <tree decoration-info="is_installation_fee == True"
+                  decoration-success="state == 'paid'"
+                  decoration-warning="state == 'pending'"
+                  decoration-danger="state == 'cancelled'"
+                  decoration-bf="promotion_applied == True">
                 <field name="name"/>
                 <field name="subscription_id"/>
                 <field name="contract_number"/>
                 <field name="partner_id"/>
+                <field name="month_index"/>
                 <field name="start"/>
                 <field name="end"/>
-                <field name="amount_total"/>
+                <field name="amount_before_promotion" invisible="not promotion_applied" sum="Original"/>
+                <field name="promotion_discount_amount" invisible="not promotion_applied" sum="Descuentos"/>
+                <field name="amount_total" sum="Total"/>
                 <field name="payment_date"/>
                 <field name="state"/>
-            </tree>
+                <field name="is_installation_fee" invisible="1"/>
+                <field name="promotion_applied" invisible="1"/>
+                </tree>
         </field>
     </record>
 
@@ -23,14 +32,48 @@
         <field name="model">subscription.installment</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="mark_as_paid" type="object"
+                            string="Marcar como Pagado"
+                            class="btn-primary"
+                            invisible="state != 'pending'"/>
+                    <button name="process_overdue_installments" type="object"
+                            string="Mora"
+                            class="btn-secondary"
+                            invisible="invoice_id"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
                 <sheet>
-                    <group string="Cuota">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="get_invoice_preview" type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="not invoice_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Ver Factura</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="alert alert-info" role="alert"
+                         invisible="not is_installation_fee">
+                        <strong>Cuota de Instalación:</strong> Esta es la cuota inicial de instalación del servicio.
+                    </div>
+
+                    <div class="alert alert-success" role="alert"
+                         invisible="not promotion_applied">
+                        <strong>Promoción Aplicada:</strong> Esta cuota tiene un descuento promocional del
+                        <field name="promotion_discount_percent" readonly="1" style="display:inline;"/>%.
+                    </div>
+
+                    <group string="Información de la Cuota">
                         <group>
                             <field name="name"/>
                             <field name="subscription_id"/>
                             <field name="contract_number"/>
                             <field name="partner_id"/>
-                            <field name="state"/>
+                            <field name="is_installation_fee" invisible="1"/>
+                            <field name="promotion_applied" invisible="1"/>
                         </group>
                         <group>
                             <field name="start"/>
@@ -39,24 +82,54 @@
                             <field name="month_index"/>
                         </group>
                     </group>
+
                     <group>
-                        <group string="Valores">
+                        <group string="Valores Base">
                             <field name="amount_internet"/>
                             <field name="amount_tv"/>
                             <field name="amount_subsidy"/>
-                            <field name="amount_sop"/>
+                            <field name="amount_sop" invisible="not is_installation_fee"/>
+                        </group>
+                        <group string="Impuestos">
                             <field name="tax_iva"/>
                             <field name="tax_911"/>
                             <field name="tax_red_cross"/>
-                            <field name="amount_total"/>
                         </group>
-                        <group string="Pago">
-                            <button name="get_invoice_preview" type="object" icon="fa-eye"
-                                    class="oe_inline_button oe_link oe_read_only pt-0"/>
+                    </group>
+
+                    <group string="Promoción y Total" invisible="not promotion_applied">
+                        <group>
+                            <field name="amount_before_promotion" readonly="1"/>
+                            <field name="promotion_discount_percent" readonly="1" widget="percentage"/>
+                            <field name="promotion_discount_amount" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="amount_total" readonly="1" class="oe_subtotal_footer_separator"/>
+                        </group>
+                    </group>
+
+                    <group string="Total" invisible="promotion_applied">
+                        <field name="amount_total" readonly="1" class="oe_subtotal_footer_separator"/>
+                    </group>
+
+                    <group string="Información de Pago">
+                        <group>
                             <field name="invoice_id"/>
                             <field name="payment_ref"/>
                             <field name="external_reference"/>
+
+                        </group>
+                        <group>
+
                             <field name="payment_date"/>
+                            <button name="get_invoice_preview" type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-file-text-o"
+                                    invisible="not invoice_id">
+                                <div class="o_stat_info">
+                                    <span class="o_stat_text">Ver Factura</span>
+                                </div>
+                            </button>
                         </group>
                     </group>
                 </sheet>
@@ -64,10 +137,135 @@
         </field>
     </record>
 
+    <record id="view_subscription_installment_search" model="ir.ui.view">
+        <field name="name">subscription.installment.search</field>
+        <field name="model">subscription.installment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="contract_number"/>
+                <field name="partner_id"/>
+                <field name="subscription_id"/>
+
+                <filter name="pending" string="Pendientes" domain="[('state', '=', 'pending')]"/>
+                <filter name="paid" string="Pagadas" domain="[('state', '=', 'paid')]"/>
+                <filter name="installation" string="Instalación" domain="[('is_installation_fee', '=', True)]"/>
+                <filter name="with_promotion" string="Con Promoción" domain="[('promotion_applied', '=', True)]"/>
+                <separator/>
+                <filter name="overdue" string="Vencidas" domain="[('due', '&lt;', context_today().strftime('%Y-%m-%d')), ('state', '=', 'pending')]"/>
+
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_by_subscription" string="Suscripción" domain="[]" context="{'group_by': 'subscription_id'}"/>
+                    <filter name="group_by_partner" string="Cliente" domain="[]" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_by_state" string="Estado" domain="[]" context="{'group_by': 'state'}"/>
+                    <filter name="group_by_month" string="Mes de Servicio" domain="[]" context="{'group_by': 'start:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="action_subscription_installments" model="ir.actions.act_window">
         <field name="name">Cuotas de Suscripción</field>
         <field name="res_model">subscription.installment</field>
         <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No hay cuotas registradas.
+            </p>
+            <p>
+                Las cuotas se generan automáticamente cuando se confirma una suscripción.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_subscription_installments_with_promotion" model="ir.actions.act_window">
+        <field name="name">Cuotas con Promoción</field>
+        <field name="res_model">subscription.installment</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('promotion_applied', '=', True)]</field>
+        <field name="context">{'search_default_with_promotion': 1}</field>
+    </record>
+
+    <record id="action_installment_promotion_details" model="ir.actions.act_window">
+        <field name="name">Detalles de Promoción</field>
+        <field name="res_model">subscription.installment</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
     </record>
 
 </odoo>
+
+<!--<?xml version="1.0" encoding="utf-8"?>-->
+<!--<odoo>-->
+<!--    <record id="view_subscription_installment_tree" model="ir.ui.view">-->
+<!--        <field name="name">subscription.installment.tree</field>-->
+<!--        <field name="model">subscription.installment</field>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <tree>-->
+<!--                <field name="name"/>-->
+<!--                <field name="subscription_id"/>-->
+<!--                <field name="contract_number"/>-->
+<!--                <field name="partner_id"/>-->
+<!--                <field name="start"/>-->
+<!--                <field name="end"/>-->
+<!--                <field name="amount_total"/>-->
+<!--                <field name="payment_date"/>-->
+<!--                <field name="state"/>-->
+<!--            </tree>-->
+<!--        </field>-->
+<!--    </record>-->
+
+<!--    <record id="view_subscription_installment_form" model="ir.ui.view">-->
+<!--        <field name="name">subscription.installment.form</field>-->
+<!--        <field name="model">subscription.installment</field>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <form>-->
+<!--                <sheet>-->
+<!--                    <group string="Cuota">-->
+<!--                        <group>-->
+<!--                            <field name="name"/>-->
+<!--                            <field name="subscription_id"/>-->
+<!--                            <field name="contract_number"/>-->
+<!--                            <field name="partner_id"/>-->
+<!--                            <field name="state"/>-->
+<!--                        </group>-->
+<!--                        <group>-->
+<!--                            <field name="start"/>-->
+<!--                            <field name="end"/>-->
+<!--                            <field name="due"/>-->
+<!--                            <field name="month_index"/>-->
+<!--                        </group>-->
+<!--                    </group>-->
+<!--                    <group>-->
+<!--                        <group string="Valores">-->
+<!--                            <field name="amount_internet"/>-->
+<!--                            <field name="amount_tv"/>-->
+<!--                            <field name="amount_subsidy"/>-->
+<!--                            <field name="amount_sop"/>-->
+<!--                            <field name="tax_iva"/>-->
+<!--                            <field name="tax_911"/>-->
+<!--                            <field name="tax_red_cross"/>-->
+<!--                            <field name="amount_total"/>-->
+<!--                        </group>-->
+<!--                        <group string="Pago">-->
+<!--                            <button name="get_invoice_preview" type="object" icon="fa-eye"-->
+<!--                                    class="oe_inline_button oe_link oe_read_only pt-0"/>-->
+<!--                            <field name="invoice_id"/>-->
+<!--                            <field name="payment_ref"/>-->
+<!--                            <field name="external_reference"/>-->
+<!--                            <field name="payment_date"/>-->
+<!--                        </group>-->
+<!--                    </group>-->
+<!--                </sheet>-->
+<!--            </form>-->
+<!--        </field>-->
+<!--    </record>-->
+
+<!--    <record id="action_subscription_installments" model="ir.actions.act_window">-->
+<!--        <field name="name">Cuotas de Suscripción</field>-->
+<!--        <field name="res_model">subscription.installment</field>-->
+<!--        <field name="view_mode">tree,form</field>-->
+<!--    </record>-->
+
+<!--</odoo>-->

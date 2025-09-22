@@ -15,6 +15,7 @@
         'security/ir.model.access.csv',
         'data/cc_isp_quintil_data.xml',
         'data/ir_sequence.xml',
+        'data/cron_installment.xml',
         'views/cc_isp_quintil_views.xml',
         'views/cc_isp_plan_views.xml',
         'views/sale_order_views.xml',

@@ -1,4 +1,3 @@
-<!-- views/subscription_quick_create.xml -->
 <odoo>
     <record id="view_subscription_quick_create_form" model="ir.ui.view">
         <field name="name">subscription.quick.create.form</field>
@@ -29,8 +28,8 @@
                                    options='{"no_open": True, "no_create": True}'/>
                         </div>
                     </group>
-
                 </group>
+
                 <group string="Datos de la Suscripción">
                     <group>
                         <field name="promotion_activate" invisible="1"/>
@@ -44,17 +43,37 @@
                         <field name="start_date"/>
                         <field name="next_invoice_date"/>
                         <field name="quintil_flag"/>
-                        <field name="quintil_id"/>
+                        <field name="quintil_id" invisible="not quintil_flag" required="quintil_flag"/>
                         <field name="courtesy" string="Cortesía de instalación"/>
                     </group>
                 </group>
-                <group string="Promociones" invisible="promotion_activate == False">
+
+                <group string="Promociones" invisible="not promotion_activate">
                     <group>
-                        <field name="promotion_id"/>
-                        <field name="month_free_promotion"/>
-                        <field name="month_to_apply" invisible="month_free_promotion == True"/>
+                        <field name="promotion_id"
+                               required="promotion_activate"
+                               options="{'no_create': True, 'no_edit': True}"/>
+                        <field name="month_free_promotion" readonly="1"/>
+                        <field name="month_to_apply"
+                               invisible="month_free_promotion"
+                               required="promotion_id and not month_free_promotion"/>
+                    </group>
+                    <group>
+                        <field name="promotion_preview_text" readonly="1"
+                               widget="text"
+                               invisible="not promotion_id"
+                               style="background-color: #f0f8ff; padding: 10px; border: 1px solid #ccc; border-radius: 5px;"/>
                     </group>
                 </group>
+
+                <div class="alert alert-info" role="alert" invisible="not month_free_promotion">
+                    <strong>Mes Gratis Activado:</strong> La primera facturación se diferirá automáticamente según las reglas de la promoción.
+                </div>
+
+                <div class="alert alert-warning" role="alert" invisible="not courtesy">
+                    <strong>Cortesía de Instalación:</strong> La cuota de instalación se marcará como pagada automáticamente y se creará una tarea de servicio.
+                </div>
+
                 <footer>
                     <button string="Crear Suscripción" type="object" name="action_create_subscription"
                             class="btn-primary"/>
@@ -70,6 +89,4 @@
         <field name="view_mode">form</field>
         <field name="target">new</field>
     </record>
-
-
 </odoo>

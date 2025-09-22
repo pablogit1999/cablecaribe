@@ -94,8 +94,22 @@ class SaleOrder(models.Model):
                    ('pre', 'Prepago'), ]
     )
     duration = fields.Integer(string="Duración", compute="_compute_meses_diferencia",
-                              store=True)
+        store=True)
     penalidad = fields.Float(string="Penalidad")
+
+    promotion_id = fields.Many2one('subscription.promotion', string='Promoción Aplicada')
+    promotion_month_to_apply = fields.Selection(
+        selection=[
+            ('first_discount', 'Primer mes'),
+            ('second_discount', 'Segundo mes'),
+            ('third_discount', 'Tercer mes'),
+            ('fourth_discount', 'Cuarto mes'),
+            ('fifth_discount', 'Quinto mes'),
+            ('sixth_discount', 'Sexto mes')
+        ],
+        string="Mes de Promoción Aplicado"
+    )
+    promotion_is_free_month = fields.Boolean(string='Mes Gratis Aplicado')
 
     def action_confirm(self):
         res = super().action_confirm()
@@ -104,9 +118,12 @@ class SaleOrder(models.Model):
             existing = self.env['subscription.installment'].search([('subscription_id', '=', sub.id)], limit=1)
             if existing:
                 continue
-            today = fields.Date.today()
+
+            # Calcular fecha de inicio considerando promoción "mes gratis"
+            start_date = self._calculate_billing_start_date()
+
             # Crear 36 meses de cuotas por defecto (ajustable)
-            months_to_create = 36
+            months_to_create = 37
             plan = sub.sale_plan_id
             if not plan:
                 continue
@@ -121,7 +138,7 @@ class SaleOrder(models.Model):
             tax_multiplier = 1 + (tax_rate / 100)
 
             # tipo de plan
-            # aqui el error no dice duo ni tv solo internet
+            #aqui el error no dice duo ni tv solo internet
             is_duo = sub.plan_type == 'duo'
             is_tv_only = sub.plan_type == 'tv'
 
@@ -139,7 +156,7 @@ class SaleOrder(models.Model):
             sop_ulti = base_amount * (sop_percent / 100.0)
             sop_amount = sop_ulti / tax_multiplier
             net_amount = base_amount - quintil_amount - sop_ulti
-            # tv e internet calculo
+            #tv e internet calculo
             internet_amount = net_amount * (internet_percent / 100.0) / tax_multiplier
             tv_amount = net_amount * (tv_percent / 100.0) / tax_multiplier
 
@@ -157,6 +174,8 @@ class SaleOrder(models.Model):
                 tax_911_amount = internet_amount * (tax_911_rate / 100.0)
                 tax_red_cross_amount = internet_amount * (tax_red_cross_rate / 100.0)
 
+
+
             # soporte
             sop_final = sop_amount if not sub.courtesy else 0.0
 
@@ -167,45 +186,164 @@ class SaleOrder(models.Model):
 
             # Calcular total final
             total_amount = plan_base_amount + iva_amount + tax_911_amount + tax_red_cross_amount + sop_final
+
+            # Obtener producto de instalación (PASUB)
+            pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
+            pasub_price = pasub_product.list_price if pasub_product else 0.0
+
+            # Crear cuotas
+            current_date = start_date
             for i in range(months_to_create):
-                start = today.replace(day=1) + relativedelta(months=i + 1)
-                end = start + relativedelta(day=31)
-                due = end + relativedelta(months=1)
-                # REALIZAR CAMBIOS PARA GENERAR NUMERO DE CUOTAS
-                '''
-                    100000 CUOTA DE SERVICIO
-                    200001 CUOTAS NORMALES 36
-                    30000N CUOTAS DE MORA -PENDIENTE-
-                '''
+                # Calcular fechas secuenciales correctamente
+                start = current_date.replace(day=1)
+                end = start + relativedelta(day=31)  # Último día del mes
+                due = end + relativedelta(months=1, day=1)  # Primer día del mes siguiente
+
                 month_index = i + 1
+                if month_index == 1:
+                    installment_code = "100000"  # Cuota de instalación
+                else:
+                    sequential_number = month_index - 1
+                    installment_code = f"2{sequential_number:05d}"
 
                 current_subsidy = quintil_amount if (sub.quintil_flag and month_index <= sub.subsidy_months) else 0.0
-                vals = {
-                    'name': f"{month_index:06d}",
-                    'subscription_id': sub.id,
-                    'contract_number': sub.contract_number,
-                    'partner_id': sub.partner_id.id,
-                    'start': start,
-                    'end': end,
-                    'due': due,
-                    'month_index': month_index,
-                    'currency_id': sub.company_id.currency_id.id,
-                    'amount_internet': internet_amount,
-                    'amount_tv': tv_amount,
-                    'amount_subsidy': current_subsidy,
-                    # #instalacion solo si es primer mes
-                    'amount_sop': sop_final,
-                    # 'amount_plan_base': plan_base_amount,
-                    'tax_iva': iva_amount,
-                    'tax_911': tax_911_amount,
-                    'tax_red_cross': tax_red_cross_amount,
-                    'amount_total': total_amount
-                    # if month_index == 1 else (total_amount - sop_final)
-                }
-                inst = self.env['subscription.installment'].create(vals)
-                # inst.compute_totals()
-                today = end + relativedelta(day=1)
+
+                # Calcular valores según tipo de cuota
+                if month_index == 1:
+                    # Primera cuota - INSTALACIÓN (PASUB)
+                    if sub.courtesy:
+                        final_total = 0.0  # Si es cortesía, la instalación es gratis
+                        pasub_final = 0.0
+                    else:
+                        final_total = pasub_price
+                        pasub_final = pasub_price
+
+                    # Para cuota de instalación, no aplicar descuentos promocionales
+                    vals = {
+                        'name': installment_code,
+                        'subscription_id': sub.id,
+                        'contract_number': sub.contract_number,
+                        'partner_id': sub.partner_id.id,
+                        'start': start,
+                        'end': end,
+                        'due': due,
+                        'month_index': month_index,
+                        'currency_id': sub.company_id.currency_id.id,
+                        'amount_internet': 0.0,
+                        'amount_tv': 0.0,
+                        'amount_subsidy': 0.0,
+                        'amount_sop': pasub_final,
+                        'tax_iva': 0.0,
+                        'tax_911': 0.0,
+                        'tax_red_cross': 0.0,
+                        'amount_total': final_total
+                    }
+                else:
+                    # Cuotas de servicio mensual
+                    # Calcular total base del servicio (con soporte incluido)
+                    service_base = plan_base_amount + sop_final  # Soporte va a todas las cuotas de servicio
+                    service_iva = service_base * (tax_rate / 100.0)
+                    service_total = service_base + service_iva + tax_911_amount + tax_red_cross_amount
+
+                    # Aplicar promoción si corresponde
+                    final_total = self._apply_promotion_discount(service_total, month_index)
+
+                    vals = {
+                        'name': installment_code,
+                        'subscription_id': sub.id,
+                        'contract_number': sub.contract_number,
+                        'partner_id': sub.partner_id.id,
+                        'start': start,
+                        'end': end,
+                        'due': due,
+                        'month_index': month_index,
+                        'currency_id': sub.company_id.currency_id.id,
+                        'amount_internet': internet_amount,
+                        'amount_tv': tv_amount,
+                        'amount_subsidy': current_subsidy,
+                        'amount_sop': sop_final,
+                        'tax_iva': service_iva,
+                        'tax_911': tax_911_amount,
+                        'tax_red_cross': tax_red_cross_amount,
+                        'amount_total': final_total
+                    }
+
+                installment = self.env['subscription.installment'].create(vals)
+
+                # Si es cortesía, marcar primera cuota como pagada
+                if sub.courtesy and month_index == 1:
+                    installment.state = 'paid'
+                    installment.payment_date = fields.Date.today()
+
+                # Avanzar al siguiente mes
+                current_date = current_date + relativedelta(months=1)
+
         return res
+
+    def _calculate_billing_start_date(self):
+        """Calcular fecha de inicio de facturación considerando mes gratis"""
+        if not self.promotion_is_free_month:
+            return fields.Date.today()
+
+        today = fields.Date.today()
+        end_of_month = today + relativedelta(day=31)
+        days_to_month_end = (end_of_month - today).days
+
+        # Si quedan más de 15 días del mes, facturar el próximo mes
+        if days_to_month_end > 15:
+            return today + relativedelta(months=1, day=1)
+        else:
+            # Si quedan 15 días o menos, facturar en dos meses
+            return today + relativedelta(months=2, day=1)
+
+    def _apply_promotion_discount(self, base_amount, month_index):
+        """Aplicar descuento promocional según el mes"""
+        if not self.promotion_id or month_index == 1:  # No aplicar a cuota de instalación (100000)
+            return base_amount
+
+        discount_percentage = 0.0
+        promotion = self.promotion_id
+
+        # Determinar hasta qué mes aplicar descuento
+        max_month_to_apply = 1
+        if self.promotion_month_to_apply == 'first_discount':
+            max_month_to_apply = 2  # Solo segundo mes (primera cuota de servicio)
+        elif self.promotion_month_to_apply == 'second_discount':
+            max_month_to_apply = 3  # Hasta tercer mes
+        elif self.promotion_month_to_apply == 'third_discount':
+            max_month_to_apply = 4  # Hasta cuarto mes
+        elif self.promotion_month_to_apply == 'fourth_discount':
+            max_month_to_apply = 5  # Hasta quinto mes
+        elif self.promotion_month_to_apply == 'fifth_discount':
+            max_month_to_apply = 6  # Hasta sexto mes
+        elif self.promotion_month_to_apply == 'sixth_discount':
+            max_month_to_apply = 7  # Hasta séptimo mes
+
+        # Aplicar descuento según el mes (ajustado para que month_index 2 = primera cuota de servicio)
+        if month_index <= max_month_to_apply:
+            if month_index == 2:  # Primera cuota de servicio (200001)
+                discount_percentage = promotion.first_discount
+            elif month_index == 3:  # Segunda cuota de servicio (200002)
+                discount_percentage = promotion.second_discount
+            elif month_index == 4:  # Tercera cuota de servicio (200003)
+                discount_percentage = promotion.third_discount
+            elif month_index == 5:  # Cuarta cuota de servicio (200004)
+                discount_percentage = promotion.fourth_discount
+            elif month_index == 6:  # Quinta cuota de servicio (200005)
+                discount_percentage = promotion.fifth_discount
+            elif month_index == 7:  # Sexta cuota de servicio (200006)
+                discount_percentage = promotion.sixth_discount
+
+        if discount_percentage > 0:
+            discount_amount = base_amount * (discount_percentage / 100.0)
+            return base_amount - discount_amount
+
+        return base_amount
+
+    def _create_service_task(self, installment):
+        """Crear tarea de servicio cuando es cortesía - DEPRECATED"""
+        pass
+
 
     def _record_display_name(self):
         """Controla cómo se muestran las órdenes en los Many2one"""

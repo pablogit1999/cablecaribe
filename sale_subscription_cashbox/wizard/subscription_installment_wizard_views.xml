@@ -33,6 +33,9 @@
                     <group>
                         <group>
                             <field name="state_filter"/>
+                            <field name="payment_method_id"
+                                   required="1"
+                                   options="{'no_create': True, 'no_open': True}"/>
                         </group>
                         <group>
                              <field name="partner_id" readonly="1"/>
@@ -54,8 +57,10 @@
                                 <tree string="Cuotas de Suscripción" editable="top"
                                       decoration-info="state == 'pending'"
                                       decoration-success="state == 'paid'"
-                                      decoration-muted="state == 'cancelled'">
-                                    <field name="selected" readonly="state != 'pending'"/>
+                                      decoration-muted="state == 'cancelled'"
+                                      create="false"
+                                      delete="false">
+                                    <field name="selected" readonly="state not in ('pending', 'mora')"/>
                                     <field name="name"/>
                                     <field name="start"/>
                                     <field name="end"/>

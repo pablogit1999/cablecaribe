@@ -15,7 +15,8 @@ class SubscriptionPromotion(models.Model):
 
     # Campos de porcentaje de descuento para cada mes
     first_discount = fields.Float(string="Primer mes (%)", default=0.0, help="Porcentaje de descuento para primer mes")
-    second_discount = fields.Float(string="Segunndo mes (%)", default=0.0, help="Porcentaje de descuento para segundo mes")
+    second_discount = fields.Float(string="Segundo mes (%)", default=0.0,
+                                   help="Porcentaje de descuento para segundo mes")
     third_discount = fields.Float(string="Tercer mes (%)", default=0.0, help="Porcentaje de descuento para tercer mes")
     fourth_discount = fields.Float(string="Cuarto mes (%)", default=0.0, help="Porcentaje de descuento para cuarto mes")
     fifth_discount = fields.Float(string="Quinto mes (%)", default=0.0, help="Porcentaje de descuento para quinto mes")
@@ -26,6 +27,15 @@ class SubscriptionPromotion(models.Model):
     is_currently_active = fields.Boolean(string="Activa actualmente", compute="_compute_currently_active", store=False)
 
     month_free = fields.Boolean(string="Mes Gratis", default=False)
+
+    # Campos adicionales
+    description = fields.Text(string="Descripción", help="Descripción detallada de la promoción")
+    subscription_count = fields.Integer(string="Suscripciones", compute="_compute_subscription_count",
+                                        help="Número de suscripciones que usan esta promoción")
+    max_usage = fields.Integer(string="Uso Máximo",
+                               help="Número máximo de veces que se puede usar esta promoción (0 = ilimitado)")
+    current_usage = fields.Integer(string="Uso Actual", compute="_compute_subscription_count",
+                                   help="Número actual de usos")
 
     @api.depends('date_from', 'date_end')
     def _compute_active_days(self):
@@ -48,8 +58,150 @@ class SubscriptionPromotion(models.Model):
             else:
                 record.is_currently_active = False
 
+    def _compute_subscription_count(self):
+        """Contar suscripciones que usan esta promoción"""
+        for record in self:
+            count = self.env['sale.order'].search_count([('promotion_id', '=', record.id)])
+            record.subscription_count = count
+            record.current_usage = count
+
     @api.constrains('date_from', 'date_end')
     def _check_dates(self):
         for record in self:
             if record.date_from and record.date_end and record.date_end < record.date_from:
                 raise ValidationError("La fecha de fin no puede ser anterior a la fecha de inicio")
+
+    @api.constrains('first_discount', 'second_discount', 'third_discount', 'fourth_discount', 'fifth_discount',
+                    'sixth_discount')
+    def _check_discount_percentages(self):
+        """Validar que los porcentajes de descuento estén en un rango válido"""
+        for record in self:
+            discounts = [
+                record.first_discount, record.second_discount, record.third_discount,
+                record.fourth_discount, record.fifth_discount, record.sixth_discount
+            ]
+            for discount in discounts:
+                if discount < 0 or discount > 100:
+                    raise ValidationError("Los porcentajes de descuento deben estar entre 0% y 100%")
+
+    @api.constrains('month_free', 'first_discount', 'second_discount', 'third_discount', 'fourth_discount',
+                    'fifth_discount', 'sixth_discount')
+    def _check_promotion_logic(self):
+        """Validar lógica de promoción"""
+        for record in self:
+            if record.month_free:
+                discounts = [
+                    record.first_discount, record.second_discount, record.third_discount,
+                    record.fourth_discount, record.fifth_discount, record.sixth_discount
+                ]
+                if any(discount > 0 for discount in discounts):
+                    raise ValidationError(
+                        "No puede tener 'Mes Gratis' y descuentos por mes al mismo tiempo. Elija una opción.")
+
+    @api.constrains('max_usage', 'current_usage')
+    def _check_max_usage(self):
+        """Validar uso máximo"""
+        for record in self:
+            if record.max_usage > 0 and record.current_usage > record.max_usage:
+                raise ValidationError(f"Esta promoción ha alcanzado su límite máximo de uso ({record.max_usage})")
+
+    def action_view_subscriptions(self):
+        """Abrir vista de suscripciones que usan esta promoción"""
+        return {
+            'type': 'ir.actions.act_window',
+            'name': f'Suscripciones con promoción: {self.name}',
+            'res_model': 'sale.order',
+            'view_mode': 'tree,form',
+            'domain': [('promotion_id', '=', self.id)],
+            'context': {'default_promotion_id': self.id},
+        }
+
+    def action_deactivate(self):
+        """Desactivar promoción"""
+        for record in self:
+            record.activation = False
+
+    def action_activate(self):
+        """Activar promoción"""
+        for record in self:
+            if record.max_usage > 0 and record.current_usage >= record.max_usage:
+                raise UserError(
+                    f"No se puede activar la promoción '{record.name}' porque ha alcanzado su límite máximo de uso.")
+            record.activation = True
+
+    def get_applicable_discount(self, month_number):
+        """Obtener el descuento aplicable para un mes específico"""
+        self.ensure_one()
+
+        if self.month_free:
+            return 0.0  # Mes gratis no aplica descuentos directos
+
+        discount_mapping = {
+            1: self.first_discount,
+            2: self.second_discount,
+            3: self.third_discount,
+            4: self.fourth_discount,
+            5: self.fifth_discount,
+            6: self.sixth_discount,
+        }
+
+        return discount_mapping.get(month_number, 0.0)
+
+    def get_promotion_summary(self):
+        """Obtener resumen de la promoción"""
+        self.ensure_one()
+
+        if self.month_free:
+            return "Mes gratis - Primera facturación diferida"
+
+        discounts = []
+        discount_mapping = {
+            1: (self.first_discount, "Primer mes"),
+            2: (self.second_discount, "Segundo mes"),
+            3: (self.third_discount, "Tercer mes"),
+            4: (self.fourth_discount, "Cuarto mes"),
+            5: (self.fifth_discount, "Quinto mes"),
+            6: (self.sixth_discount, "Sexto mes"),
+        }
+
+        for month, (discount, label) in discount_mapping.items():
+            if discount > 0:
+                discounts.append(f"{label}: {discount}%")
+
+        return " | ".join(discounts) if discounts else "Sin descuentos configurados"
+
+    def name_get(self):
+        """Personalizar nombre mostrado"""
+        result = []
+        for record in self:
+            status = "🟢" if record.is_currently_active else "🔴"
+            free_month = " (Mes Gratis)" if record.month_free else ""
+            display_name = f"{status} {record.name}{free_month}"
+            result.append((record.id, display_name))
+        return result
+
+    @api.model
+    def get_active_promotions(self):
+        """Obtener promociones activas y vigentes"""
+        return self.search([
+            ('activation', '=', True),
+            ('is_currently_active', '=', True)
+        ])
+
+    @api.model
+    def check_promotion_availability(self, promotion_id):
+        """Verificar disponibilidad de una promoción"""
+        promotion = self.browse(promotion_id)
+        if not promotion.exists():
+            return False, "Promoción no encontrada"
+
+        if not promotion.activation:
+            return False, "Promoción desactivada"
+
+        if not promotion.is_currently_active:
+            return False, "Promoción fuera de vigencia"
+
+        if promotion.max_usage > 0 and promotion.current_usage >= promotion.max_usage:
+            return False, f"Promoción ha alcanzado su límite máximo ({promotion.max_usage})"
+
+        return True, "Promoción disponible"
