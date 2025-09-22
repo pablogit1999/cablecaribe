@@ -243,36 +243,9 @@ class SubscriptionQuickCreate(models.TransientModel):
             }
         )
 
-        action = self.env.ref('project.view_task_form2').read()[0]
+        action = self.env.ref('sales_subscription_vendors.action_salespeople_orders').read()[0]
         action['target'] = 'main'
         return action
-
-
-        # 5. Crear factura
-        # invoice_wizard = self.env['sale.advance.payment.inv'].with_context(active_ids=subscription.ids).create({
-        #     'advance_payment_method': 'delivered',
-        # })
-        # invoice_wizard.create_invoices()
-        #
-        # 6. Obtener la factura generada
-        # invoice = subscription.invoice_ids.filtered(lambda inv: inv.state == 'draft')
-        # if not invoice:
-        #     raise UserError("No se generó factura para este pedido.")
-        #
-        # 7. Validar factura contra hacienda
-        # invoice.action_post()
-        #
-        # 8. Registrar pago
-        # payment_register = self.env['account.payment.register'].with_context(
-        #     active_model='account.move',
-        #     active_ids=invoice.ids
-        # ).create({
-        #     'amount': invoice.amount_total,
-        #     'payment_date': fields.Date.today(),
-        #     'journal_id': self.env['account.journal'].search([('type', '=', 'bank')], limit=1).id,
-        #     'payment_method_id': self.env.ref('account.account_payment_method_manual_in').id,
-        # })
-        # payment_register.action_create_payments()
 
     @api.onchange('vat')
     def onchange_vat(self):
