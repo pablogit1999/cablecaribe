@@ -98,6 +98,7 @@
                         <field name="quote_due"/>
                         <field name="balance_payment"/>
                         <field name="quote_due_flag"/>
+                        <field name="days_cut"/>
                     </group>
                 </page>
                 <page name="promotion_details" string="Detalles de Promoción" invisible="not promotion_id">

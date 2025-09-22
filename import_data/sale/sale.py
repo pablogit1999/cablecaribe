@@ -172,6 +172,8 @@ IDX_TECHNOLOGY = 57
 IDX_TYPE_CONTRACT = 59
 # IDX_DURATION = 14
 IDX_PENALIDAD = 13
+IDX_SALDO = 42
+IDX_QUOTA = 40
 
 # print('Elimninar lineas')
 # # ⚠️ cuidado: esto elimina TODAS las líneas de pedidos de venta
@@ -222,6 +224,8 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                 len(row) > IDX_TECHNOLOGY and row[IDX_TECHNOLOGY]) else ''
         type_contract_texto = CONTRACT_TYPE_MAP.get(str(row[IDX_TYPE_CONTRACT]).strip()) if row[IDX_TYPE_CONTRACT] else False
         penalidad_texto = str(row[IDX_PENALIDAD]).strip() if (len(row) > IDX_PENALIDAD and row[IDX_PENALIDAD]) else ''
+        quota_texto = str(row[IDX_QUOTA]).strip() if (len(row) > IDX_QUOTA and row[IDX_QUOTA]) else ''
+        saldo_texto = str(row[IDX_SALDO]).strip() if (len(row) > IDX_SALDO and row[IDX_SALDO]) else ''
 
         m = re.search(r'(?i)\bquintil\s*([123])\b', quintil_texto)
         quintil_num = int(m.group(1)) if m else None
@@ -360,7 +364,9 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             'payment_term_id': payment_term.id if payment_term else False,
             'journal_id': journal_id.id if journal_id else False,
             'activated': True if estado_sale == '3_progress' else False,
-            'next_invoice_date': (datetime.now().date().replace(day=calendar.monthrange(datetime.now().year, datetime.now().month)[1]) + timedelta(days=1))
+            'next_invoice_date': (datetime.now().date().replace(day=calendar.monthrange(datetime.now().year, datetime.now().month)[1]) + timedelta(days=1)),
+            'quote_due': quota_texto.replace(' ', '') if quota_texto else False,
+            'balance_payment': saldo_texto.replace(' ', '') if saldo_texto else False,
         }
 
         # Crear o actualizar por contract_id (si viene)

@@ -114,6 +114,7 @@ class SaleOrder(models.Model):
     quote_due = fields.Integer(string='Quotas vencidas')
     balance_payment = fields.Float(string='Saldo a pagar')
     quote_due_flag = fields.Boolean(string='Tiene cuotas vencidas?', compute='_compute_quote_due_flag', store=True)
+    days_cut = fields.Integer(string='Días para corte', default=24)
 
     @api.depends('quote_due')
     def _compute_quote_due_flag(self):
