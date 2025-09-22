@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+
+    <record id="view_task_form_isp" model="ir.ui.view">
+        <field name="name">project.task.form.isp</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="sale_order_id" readonly="1"/>
+            </xpath>
+            <xpath expr="//notebook/page[@name='description_page']" position="after">
+                <page name="installation_tasks_page" string="Instalación Equipos">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_activate_device"
+                                type="object"
+                                string="Habilitar"
+                                title="Activar dispositivos"
+                                class="oe_stat_button btn-primary"
+                                icon="fa-bolt"/>
+                    </div>
+                    <group>
+                        <group string="Equipos instalados">
+                            <field name="onu_serial_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Dirección de la instalación">
+                            <field name="subscription_service_address"/>
+                            <field name="task_checklist_ok"/>
+                        </group>
+                    </group>
+
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
