@@ -1,10 +1,12 @@
 # Copyright 2025 Manexware S.A.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
-from dateutil.relativedelta import relativedelta
-from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
-from odoo import fields, models, api, _
 import json
 import logging
+
+from dateutil.relativedelta import relativedelta
+
+from odoo import fields, models, api, _
+from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
 _logger = logging.getLogger(__name__)
 
@@ -92,7 +94,7 @@ class SaleOrder(models.Model):
                    ('pre', 'Prepago'), ]
     )
     duration = fields.Integer(string="Duración", compute="_compute_meses_diferencia",
-        store=True)
+                              store=True)
     penalidad = fields.Float(string="Penalidad")
 
     def action_confirm(self):
@@ -119,7 +121,7 @@ class SaleOrder(models.Model):
             tax_multiplier = 1 + (tax_rate / 100)
 
             # tipo de plan
-            #aqui el error no dice duo ni tv solo internet
+            # aqui el error no dice duo ni tv solo internet
             is_duo = sub.plan_type == 'duo'
             is_tv_only = sub.plan_type == 'tv'
 
@@ -137,7 +139,7 @@ class SaleOrder(models.Model):
             sop_ulti = base_amount * (sop_percent / 100.0)
             sop_amount = sop_ulti / tax_multiplier
             net_amount = base_amount - quintil_amount - sop_ulti
-            #tv e internet calculo
+            # tv e internet calculo
             internet_amount = net_amount * (internet_percent / 100.0) / tax_multiplier
             tv_amount = net_amount * (tv_percent / 100.0) / tax_multiplier
 
@@ -155,8 +157,6 @@ class SaleOrder(models.Model):
                 tax_911_amount = internet_amount * (tax_911_rate / 100.0)
                 tax_red_cross_amount = internet_amount * (tax_red_cross_rate / 100.0)
 
-
-
             # soporte
             sop_final = sop_amount if not sub.courtesy else 0.0
 
@@ -171,7 +171,7 @@ class SaleOrder(models.Model):
                 start = today.replace(day=1) + relativedelta(months=i + 1)
                 end = start + relativedelta(day=31)
                 due = end + relativedelta(months=1)
-                #REALIZAR CAMBIOS PARA GENERAR NUMERO DE CUOTAS
+                # REALIZAR CAMBIOS PARA GENERAR NUMERO DE CUOTAS
                 '''
                     100000 CUOTA DE SERVICIO
                     200001 CUOTAS NORMALES 36
@@ -238,7 +238,7 @@ class SaleOrder(models.Model):
             }
         )
 
-    def action_activate_service(self,external_id ):
+    def action_activate_service(self, external_id):
         self.ensure_one()
         message = ''
         # Validar estado y cuota
@@ -247,18 +247,18 @@ class SaleOrder(models.Model):
             ('name', '=', '100000')
         ], limit=1)
 
-        if sub.subscription_state == 'progress' and installment and installment.state == 'paid':
+        if self.subscription_state == 'progress' and installment and installment.state == 'paid':
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(
                 company.smartolt_url,
-                                         company.get_smartolt_token()
+                company.get_smartolt_token()
             )
             try:
                 json_data = conn.enable_onu(external_id)
                 if json_data.get('status') and json_data.get('response_code') == 'success':
                     message += _('🟢 ONU habilitada correctamente.\n\n')
                     message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
-                    sub.activated = True
+                    self.activated = True
                 else:
                     message += _('⚠️ Error al habilitar ONU:\n\n')
                     message += json.dumps(json_data, indent=2, ensure_ascii=False)
@@ -278,7 +278,7 @@ class SaleOrder(models.Model):
             'target': 'main',  # abre en el marco principal y limpia las migas
         }
 
-    def action_suspend_service(self,external_id):
+    def action_suspend_service(self, external_id):
         self.ensure_one()
         message = ''
 
@@ -295,7 +295,7 @@ class SaleOrder(models.Model):
                 if json_data.get('status') and json_data.get('response_code') == 'success':
                     message += _('🟢 ONU deshabilitada correctamente.\n\n')
                     message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
-                    sub.activated = False
+                    self.activated = False
                 else:
                     message += _('⚠️ Error al deshabilitar ONU:\n\n')
                     message += json.dumps(json_data, indent=2, ensure_ascii=False)
