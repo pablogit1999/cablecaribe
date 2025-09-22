@@ -111,6 +111,15 @@ class SaleOrder(models.Model):
     )
     promotion_is_free_month = fields.Boolean(string='Mes Gratis Aplicado')
 
+    quote_due = fields.Integer(string='Quotas vencidas')
+    balance_payment = fields.Float(string='Saldo a pagar')
+    quote_due_flag = fields.Boolean(string='Tiene cuotas vencidas?', compute='_compute_quote_due_flag', store=True)
+
+    @api.depends('quote_due')
+    def _compute_quote_due_flag(self):
+        for record in self:
+            record.quote_due_flag = record.quote_due > 0
+
     def action_confirm(self):
         res = super().action_confirm()
         # Generar cuotas solo si no existen

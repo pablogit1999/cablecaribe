@@ -93,7 +93,13 @@
                         </group>
                     </group>
                 </page>
-
+                <page name="heredity_data" string="Datos Heredados">
+                    <group>
+                        <field name="quote_due"/>
+                        <field name="balance_payment"/>
+                        <field name="quote_due_flag"/>
+                    </group>
+                </page>
                 <page name="promotion_details" string="Detalles de Promoción" invisible="not promotion_id">
                     <group>
                         <group string="Promoción Aplicada">
