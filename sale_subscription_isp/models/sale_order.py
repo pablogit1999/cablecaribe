@@ -1,8 +1,12 @@
 # Copyright 2025 Manexware S.A.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 from dateutil.relativedelta import relativedelta
+from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
+from odoo import fields, models, api, _
+import json
+import logging
 
-from odoo import fields, models, api
+_logger = logging.getLogger(__name__)
 
 
 class SaleOrder(models.Model):
@@ -222,24 +226,90 @@ class SaleOrder(models.Model):
             else:
                 record.duration = 0
 
-    # def action_activate_service(self):
-    #     for sub in self:
-    #         if sub.subscription_state == 'progress' and not sub.activated and sub.invoice_status == 'upselling':
-    #             # Suponemos que SmartOLT requiere ID de cliente y producto
-    #             ConnectionSmartoltApi()
-    #             self.env['res.company'].activate_onu(sub.partner_id, sub.recurring_invoice_line_ids.product_id)
-    #             sub.activated = True
-    #
-    # def action_suspend_service(self):
-    #     for sub in self:
-    #         if sub.activated and sub.invoice_status == 'to_invoice':
-    #             self.env['smartolt.api'].suspend_onu(sub.partner_id)
-    #             sub.activated = False
+    def display_message(self, title: str, message: str):
+        self.env['bus.bus']._sendone(
+            self.env.user.partner_id,
+            'simple_notification',
+            {
+                'title': title,
+                'message': message,
+                'sticky': False,
+                'type': 'success',
+            }
+        )
 
-    # def name_search(self, name='', args=None, operator='ilike', limit=100):
-    #     args = args or []
-    #     domain = []
-    #     if name:
-    #         domain = ['|', ('contract_number', operator, name), ('name', operator, name)]
-    #     records = self.search(domain + args, limit=limit)
-    #     return records.name_get()
+    def action_activate_service(self,external_id ):
+        self.ensure_one()
+        message = ''
+        # Validar estado y cuota
+        installment = self.installment_ids.search([
+            ('subscription_id', '=', self.id),
+            ('name', '=', '100000')
+        ], limit=1)
+
+        if sub.subscription_state == 'progress' and installment and installment.state == 'paid':
+            company = self.company_id or self.env.company
+            conn = ConnectionSmartoltApi(
+                company.smartolt_url,
+                                         company.get_smartolt_token()
+            )
+            try:
+                json_data = conn.enable_onu(external_id)
+                if json_data.get('status') and json_data.get('response_code') == 'success':
+                    message += _('🟢 ONU habilitada correctamente.\n\n')
+                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                    sub.activated = True
+                else:
+                    message += _('⚠️ Error al habilitar ONU:\n\n')
+                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
+            except Exception as e:
+                _logger.exception("Error habilitando ONU para %s", self.display_name)
+                message = _("Ocurrió un error al habilitar la ONU:\n%s") % str(e)
+        else:
+            message = _("La suscripción no está en progreso o la cuota inicial aún no está pagada.")
+
+        self.display_message('Habilitar ONU', message)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'project.task',
+            'view_mode': 'form',
+            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
+            'res_id': self.id,
+            'target': 'main',  # abre en el marco principal y limpia las migas
+        }
+
+    def action_suspend_service(self,external_id):
+        self.ensure_one()
+        message = ''
+
+        if not self.activated:
+            message = _("La suscripción ya está deshabilitada o no fue activada.")
+        else:
+            company = self.company_id or self.env.company
+            conn = ConnectionSmartoltApi(
+                company.smartolt_url,
+                company.get_smartolt_token()
+            )
+            try:
+                json_data = conn.disable_onu(external_id)
+                if json_data.get('status') and json_data.get('response_code') == 'success':
+                    message += _('🟢 ONU deshabilitada correctamente.\n\n')
+                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                    sub.activated = False
+                else:
+                    message += _('⚠️ Error al deshabilitar ONU:\n\n')
+                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
+            except Exception as e:
+                _logger.exception("Error deshabilitando ONU para %s", self.display_name)
+                message = _("Ocurrió un error al deshabilitar la ONU:\n%s") % str(e)
+
+        self.display_message(_('Deshabilitar ONU'), message)
+
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'project.task',
+            'view_mode': 'form',
+            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
+            'res_id': self.id,
+            'target': 'main',  # abre en el marco principal y limpia las migas
+        }

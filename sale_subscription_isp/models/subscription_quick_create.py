@@ -243,7 +243,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             }
         )
 
-        action = self.env.ref('sales_subscription_vendors.action_salespeople_orders').read()[0]
+        action = self.env.ref('project.view_task_form2').read()[0]
         action['target'] = 'main'
         return action
 
