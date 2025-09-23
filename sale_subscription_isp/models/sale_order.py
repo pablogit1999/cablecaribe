@@ -20,8 +20,17 @@ class SaleOrder(models.Model):
     quintil_id = fields.Many2one(
         comodel_name='cc.isp.quintil',
         string='Quintil',
-        required=False)
-    subsidy_months = fields.Integer(string="Meses de subsidio", default=36)
+        related='partner_id.quintil_id',
+        store=True)
+    subsidy_months = fields.Integer(string="Meses de subsidio")
+
+    @api.onchange('quintil_flag')
+    def _onchange_activated(self):
+        if self.quintil_flag:
+            self.subsidy_months = self.partner_id.subsidy_months
+        else:
+            self.subsidy_months = 0
+
     activated = fields.Boolean(string="Servicio Activado", default=False)
     courtesy = fields.Boolean(string='Como cortesía')
     cutting_days = fields.Integer(string='Días para corte', default=24)
