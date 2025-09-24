@@ -11,6 +11,7 @@
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
+        'security/ir_rule.xml',
         'wizard/cashbox_close_wizard_view.xml',
         'wizard/cashbox_sale_wizard.xml',
         'wizard/subscription_installment_wizard_views.xml',

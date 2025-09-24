@@ -124,6 +124,9 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_subscription.sale_subscription_view_tree"/>
         <field name="arch" type="xml">
+            <xpath expr="//tree" position="attributes">
+                <attribute name="default_order">name desc</attribute>
+            </xpath>
             <xpath expr="//field[@name='partner_id']" position="before">
                 <field name="contract_number"/>
             </xpath>

@@ -64,11 +64,15 @@ class SubscriptionInstallment(models.Model):
          'Ya existe una cuota para ese contrato y fecha.')
     ]
 
+
+
+
     @api.depends('name')
     def _compute_is_installation_fee(self):
         """Identificar si es cuota de instalación"""
         for record in self:
             record.is_installation_fee = record.name == '100000'
+
 
     @api.depends('name')
     def _compute_is_overdue_fee(self):
@@ -131,7 +135,10 @@ class SubscriptionInstallment(models.Model):
     def create(self, vals):
         """Sobrescribir create para calcular descuentos promocionales"""
         installment = super().create(vals)
-        installment._calculate_promotion_details()
+        # installment._calculate_promotion_details()
+        if (installment.name == '100000' and
+                not installment.service_task_created):
+            installment._create_installation_service()
         return installment
 
     def _calculate_promotion_details(self):
@@ -241,7 +248,10 @@ class SubscriptionInstallment(models.Model):
         if not mora_product:
             raise UserError("No se encontró el producto MORA. Debe configurarlo primero.")
 
-        mora_amount = mora_product.list_price
+        tax_rate_mora = mora_product.taxes_id[:1].amount if mora_product.taxes_id else 13.0
+        mora_amount = mora_product.list_price if mora_product else 0.0
+        pasub_price_tax = mora_amount * (tax_rate_mora / 100.0)
+        pasub_price_total = mora_amount + pasub_price_tax
 
         # Generar código de cuota de mora: 3000 + número de cuota original
         original_number = original_installment.name.replace('200', '').replace('100', '')
@@ -265,10 +275,10 @@ class SubscriptionInstallment(models.Model):
             'amount_tv': 0.0,
             'amount_subsidy': 0.0,
             'amount_sop': mora_amount,  # La mora va en soporte
-            'tax_iva': 0.0,
+            'tax_iva': pasub_price_tax if pasub_price_tax else 0.0,
             'tax_911': 0.0,
             'tax_red_cross': 0.0,
-            'amount_total': mora_amount,
+            'amount_total': pasub_price_total,
             'original_installment_id': original_installment.id,
             'state': 'mora'
         })

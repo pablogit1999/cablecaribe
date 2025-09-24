@@ -300,8 +300,11 @@ class SubscriptionQuickCreate(models.TransientModel):
             'payment_term_id': self.payment_term_id.id,
             'next_invoice_date': self.start_date + relativedelta(months=1),
             'start_date': self.start_date,
-            'price_internet': internet_amount,
-            'price_tv': tv_amount,
+            #revisar error me esta trayendo el de simple
+            'price_internet': internet_amount if self.plan_type == 'simple' else internet_amount_duo,
+            #no se estaba pasando el tipo de plan
+            'plan_type': self.plan_type,
+            'price_tv': tv_amount if self.plan_type == 'simple' else tv_amount_duo,
             'subsidy_months': 0,
             'contract_number': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
             'customer_type': self.customer_type,

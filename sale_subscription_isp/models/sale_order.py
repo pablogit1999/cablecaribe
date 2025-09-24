@@ -13,6 +13,7 @@ _logger = logging.getLogger(__name__)
 
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
+    _order = 'name desc'
 
     quintil_flag = fields.Boolean(
         string='Tiene quintil?',
@@ -59,10 +60,10 @@ class SaleOrder(models.Model):
     # renewal_date = fields.Date(string="Fecha renovación")
     plan_type = fields.Selection(
         string='Tipo plan',
-        selection=[('internet', 'Internet'),
+        selection=[('simple', 'Internet'),
                    ('duo', 'Internet + CATV'),
                    ('tv', 'CATV'), ],
-        default='internet',
+        default='simple',
         required=True, )
     sale_plan_id = fields.Many2one(
         comodel_name='cc.isp.plan',
@@ -130,6 +131,44 @@ class SaleOrder(models.Model):
         for record in self:
             record.quote_due_flag = record.quote_due > 0
 
+
+
+    @api.model
+    def _get_display_name(self):
+        return self.contract_number
+
+    def name_get(self):
+        """
+        Personalizar cómo se muestran las órdenes de venta en los campos Many2one
+        """
+        result = []
+        for record in self:
+            if record.is_subscription and hasattr(record, 'contract_number') and record.contract_number:
+                name = f"Contrato: {record.contract_number} - {record.partner_id.name}"
+            else:
+                name = record.name
+            result.append((record.id, name))
+        return result
+
+    @api.model
+    def name_search(self, name='', args=None, operator='ilike', limit=100):
+        """
+        Personalizar la búsqueda en campos Many2one
+        """
+        if args is None:
+            args = []
+
+        domain = args.copy()
+
+        if name:
+            domain = ['|', '|',
+                      ('name', operator, name),
+                      ('contract_number', operator, name),
+                      ('partner_id.name', operator, name)
+                      ] + domain
+
+        records = self.search(domain, limit=limit)
+        return records.name_get()
     def action_confirm(self):
         res = super().action_confirm()
         # Generar cuotas solo si no existen
@@ -142,7 +181,8 @@ class SaleOrder(models.Model):
             start_date = self._calculate_billing_start_date()
 
             # Crear 36 meses de cuotas por defecto (ajustable)
-            months_to_create = 37
+            months_to_create_with_quintil = 37
+            months_to_create_not_quintil = 13
             plan = sub.sale_plan_id
             if not plan:
                 continue
@@ -208,94 +248,190 @@ class SaleOrder(models.Model):
 
             # Obtener producto de instalación (PASUB)
             pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
+            tax_rate_pasub = pasub_product.taxes_id[:1].amount if pasub_product.taxes_id else 13.0
             pasub_price = pasub_product.list_price if pasub_product else 0.0
+            pasub_price_tax = pasub_price * (tax_rate_pasub / 100.0)
+            pasub_price_total = pasub_price + pasub_price_tax
 
             # Crear cuotas
             current_date = start_date
-            for i in range(months_to_create):
-                # Calcular fechas secuenciales correctamente
-                start = current_date.replace(day=1)
-                end = start + relativedelta(day=31)  # Último día del mes
-                due = end + relativedelta(months=1, day=1)  # Primer día del mes siguiente
+            if quintil_amount > 0:
+                for i in range(months_to_create_with_quintil):
+                    # Calcular fechas secuenciales correctamente
+                    start = current_date.replace(day=1)
+                    end = start + relativedelta(day=31)  # Último día del mes
+                    due = end + relativedelta(months=1, day=1)  # Primer día del mes siguiente
 
-                month_index = i + 1
-                if month_index == 1:
-                    installment_code = "100000"  # Cuota de instalación
-                else:
-                    sequential_number = month_index - 1
-                    installment_code = f"2{sequential_number:05d}"
-
-                current_subsidy = quintil_amount if (sub.quintil_flag and month_index <= sub.subsidy_months) else 0.0
-
-                # Calcular valores según tipo de cuota
-                if month_index == 1:
-                    # Primera cuota - INSTALACIÓN (PASUB)
-                    if sub.courtesy:
-                        final_total = 0.0  # Si es cortesía, la instalación es gratis
-                        pasub_final = 0.0
+                    month_index = i + 1
+                    if month_index == 1:
+                        installment_code = "100000"  # Cuota de instalación
                     else:
-                        final_total = pasub_price
-                        pasub_final = pasub_price
+                        sequential_number = month_index - 1
+                        installment_code = f"2{sequential_number:05d}"
 
-                    # Para cuota de instalación, no aplicar descuentos promocionales
-                    vals = {
-                        'name': installment_code,
-                        'subscription_id': sub.id,
-                        'contract_number': sub.contract_number,
-                        'partner_id': sub.partner_id.id,
-                        'start': start,
-                        'end': end,
-                        'due': due,
-                        'month_index': month_index,
-                        'currency_id': sub.company_id.currency_id.id,
-                        'amount_internet': 0.0,
-                        'amount_tv': 0.0,
-                        'amount_subsidy': 0.0,
-                        'amount_sop': pasub_final,
-                        'tax_iva': 0.0,
-                        'tax_911': 0.0,
-                        'tax_red_cross': 0.0,
-                        'amount_total': final_total
-                    }
-                else:
-                    # Cuotas de servicio mensual
-                    # Calcular total base del servicio (con soporte incluido)
-                    service_base = plan_base_amount + sop_final  # Soporte va a todas las cuotas de servicio
-                    service_iva = service_base * (tax_rate / 100.0)
-                    service_total = service_base + service_iva + tax_911_amount + tax_red_cross_amount
+                    current_subsidy = quintil_amount if (sub.quintil_flag and month_index <= sub.subsidy_months) else 0.0
 
-                    # Aplicar promoción si corresponde
-                    final_total = self._apply_promotion_discount(service_total, month_index)
+                    # Calcular valores según tipo de cuota
+                    if month_index == 1:
+                        # Primera cuota - INSTALACIÓN (PASUB)
+                        if sub.courtesy:
+                            final_total = 0.0  # Si es cortesía, la instalación es gratis
+                            pasub_final = 0.0
+                            tax_final = 0.0
+                        else:
+                            final_total = pasub_price_total
+                            pasub_final = pasub_price
+                            tax_final = pasub_price_tax
 
-                    vals = {
-                        'name': installment_code,
-                        'subscription_id': sub.id,
-                        'contract_number': sub.contract_number,
-                        'partner_id': sub.partner_id.id,
-                        'start': start,
-                        'end': end,
-                        'due': due,
-                        'month_index': month_index,
-                        'currency_id': sub.company_id.currency_id.id,
-                        'amount_internet': internet_amount,
-                        'amount_tv': tv_amount,
-                        'amount_subsidy': current_subsidy,
-                        'amount_sop': sop_final,
-                        'tax_iva': service_iva,
-                        'tax_911': tax_911_amount,
-                        'tax_red_cross': tax_red_cross_amount,
-                        'amount_total': final_total
-                    }
+                        # Para cuota de instalación, no aplicar descuentos promocionales
+                        vals = {
+                            'name': installment_code,
+                            'subscription_id': sub.id,
+                            'contract_number': sub.contract_number,
+                            'partner_id': sub.partner_id.id,
+                            'start': start,
+                            'end': end,
+                            'due': due,
+                            'month_index': month_index,
+                            'currency_id': sub.company_id.currency_id.id,
+                            'amount_internet': 0.0,
+                            'amount_tv': 0.0,
+                            'amount_subsidy': 0.0,
+                            'amount_sop': pasub_final,
+                            'tax_iva': tax_final,
+                            'tax_911': 0.0,
+                            'tax_red_cross': 0.0,
+                            'amount_total': final_total
+                        }
+                    else:
+                        # Cuotas de servicio mensual
+                        # Calcular total base del servicio (con soporte incluido)
+                        service_base = plan_base_amount + sop_final  # Soporte va a todas las cuotas de servicio
+                        service_iva = service_base * (tax_rate / 100.0)
+                        service_total = service_base + service_iva + tax_911_amount + tax_red_cross_amount
 
-                installment = self.env['subscription.installment'].create(vals)
+                        # Aplicar promoción si corresponde
+                        final_total = self._apply_promotion_discount(service_total, month_index)
 
-                # Si es cortesía, marcar primera cuota como pagada
-                if sub.courtesy and month_index == 1:
-                    installment.state = 'paid'
-                    installment.payment_date = fields.Date.today()
+                        vals = {
+                            'name': installment_code,
+                            'subscription_id': sub.id,
+                            'contract_number': sub.contract_number,
+                            'partner_id': sub.partner_id.id,
+                            'start': start,
+                            'end': end,
+                            'due': due,
+                            'month_index': month_index,
+                            'currency_id': sub.company_id.currency_id.id,
+                            'amount_internet': internet_amount,
+                            'amount_tv': tv_amount,
+                            'amount_subsidy': current_subsidy,
+                            'amount_sop': sop_final,
+                            'tax_iva': service_iva,
+                            'tax_911': tax_911_amount,
+                            'tax_red_cross': tax_red_cross_amount,
+                            'amount_total': final_total
+                        }
 
-                # Avanzar al siguiente mes
-                current_date = current_date + relativedelta(months=1)
+                    installment = self.env['subscription.installment'].create(vals)
+
+                    # Si es cortesía, marcar primera cuota como pagada
+                    if sub.courtesy and month_index == 1:
+                        installment.state = 'paid'
+                        installment.payment_date = fields.Date.today()
+
+                    # Avanzar al siguiente mes
+                    current_date = current_date + relativedelta(months=1)
+            else:
+                for i in range(months_to_create_not_quintil):
+                    # Calcular fechas secuenciales correctamente
+                    start = current_date.replace(day=1)
+                    end = start + relativedelta(day=31)  # Último día del mes
+                    due = end + relativedelta(months=1, day=1)  # Primer día del mes siguiente
+
+                    month_index = i + 1
+                    if month_index == 1:
+                        installment_code = "100000"  # Cuota de instalación
+                    else:
+                        sequential_number = month_index - 1
+                        installment_code = f"2{sequential_number:05d}"
+
+                    current_subsidy = quintil_amount if (
+                                sub.quintil_flag and month_index <= sub.subsidy_months) else 0.0
+
+                    # Calcular valores según tipo de cuota
+                    if month_index == 1:
+                        # Primera cuota - INSTALACIÓN (PASUB)
+                        if sub.courtesy:
+                            final_total = 0.0
+                            pasub_final = 0.0
+                            tax_final = 0.0
+                        else:
+                            final_total = pasub_price_total
+                            pasub_final = pasub_price
+                            tax_final = pasub_price_tax
+
+                        # Para cuota de instalación, no aplicar descuentos promocionales
+                        vals = {
+                            'name': installment_code,
+                            'subscription_id': sub.id,
+                            'contract_number': sub.contract_number,
+                            'partner_id': sub.partner_id.id,
+                            'start': start,
+                            'end': end,
+                            'due': due,
+                            'month_index': month_index,
+                            'currency_id': sub.company_id.currency_id.id,
+                            'amount_internet': 0.0,
+                            'amount_tv': 0.0,
+                            'amount_subsidy': 0.0,
+                            'amount_sop': pasub_final,
+                            'tax_iva': tax_final,
+                            'tax_911': 0.0,
+                            'tax_red_cross': 0.0,
+                            'amount_total': final_total
+                        }
+                    else:
+                        # Cuotas de servicio mensual
+                        # Calcular total base del servicio (con soporte incluido)
+                        service_base = plan_base_amount + sop_final  # Soporte va a todas las cuotas de servicio
+                        service_iva = service_base * (tax_rate / 100.0)
+                        service_total = service_base + service_iva + tax_911_amount + tax_red_cross_amount
+
+                        # Aplicar promoción si corresponde
+                        final_total = self._apply_promotion_discount(service_total, month_index)
+
+                        vals = {
+                            'name': installment_code,
+                            'subscription_id': sub.id,
+                            'contract_number': sub.contract_number,
+                            'partner_id': sub.partner_id.id,
+                            'start': start,
+                            'end': end,
+                            'due': due,
+                            'month_index': month_index,
+                            'currency_id': sub.company_id.currency_id.id,
+                            'amount_internet': internet_amount,
+                            'amount_tv': tv_amount,
+                            'amount_subsidy': current_subsidy,
+                            'amount_sop': sop_final,
+                            'tax_iva': service_iva,
+                            'tax_911': tax_911_amount,
+                            'tax_red_cross': tax_red_cross_amount,
+                            'amount_total': final_total
+                        }
+
+                    installment = self.env['subscription.installment'].create(vals)
+
+                    # Si es cortesía, marcar primera cuota como pagada
+                    if sub.courtesy and month_index == 1:
+                        installment.state = 'paid'
+                        installment.payment_date = fields.Date.today()
+
+                    # Avanzar al siguiente mes
+                    current_date = current_date + relativedelta(months=1)
+
+
 
         return res
 

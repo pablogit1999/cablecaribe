@@ -34,7 +34,8 @@
                     <group>
                         <field name="promotion_activate" invisible="1"/>
                         <field name="plan_isp_id"/>
-                        <field name="plan_type"/>
+                        <field name="plan_type"
+                        readonly="not plan_isp_id"/>
                         <field name="plan_id"/>
                         <field name="payment_term_id"/>
                         <field name="customer_type"/>
@@ -51,7 +52,6 @@
                 <group string="Promociones" invisible="not promotion_activate">
                     <group>
                         <field name="promotion_id"
-                               required="promotion_activate"
                                options="{'no_create': True, 'no_edit': True}"/>
                         <field name="month_free_promotion" readonly="1"/>
                         <field name="month_to_apply"

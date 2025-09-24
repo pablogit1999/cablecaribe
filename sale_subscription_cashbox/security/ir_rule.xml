@@ -1,0 +1,12 @@
+<odoo>
+    <record id="rule_cashbox_contador" model="ir.rule">
+        <field name="name">Solo puedo registros</field>
+        <field name="model_id" ref="sale_subscription_cashbox.model_cashbox_session"/>
+        <field name="domain_force">[
+            '|',
+            ('create_uid', '=', user.id),
+            ('user_id', '=', user.id)]
+        </field>
+        <field name="groups" eval="[(4, ref('sale_subscription_cashbox.group_cashbox_cashier'))]"/>
+    </record>
+</odoo>

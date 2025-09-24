@@ -6,3 +6,4 @@ from . import sale_order
 from . import subscription_quick_create
 from . import res_partner
 from . import subscription_promotion
+from . import account_journal_inherit
