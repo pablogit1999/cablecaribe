@@ -134,7 +134,8 @@ class SubscriptionPromotion(models.Model):
         self.ensure_one()
 
         if self.month_free:
-            return 0.0  # Mes gratis no aplica descuentos directos
+            # Mes gratis no aplica descuentos directos
+            return 0.0
 
         discount_mapping = {
             1: self.first_discount,
@@ -170,13 +171,84 @@ class SubscriptionPromotion(models.Model):
 
         return " | ".join(discounts) if discounts else "Sin descuentos configurados"
 
+    def get_all_active_discounts(self):
+        """NUEVO MÉTODO: Obtener todos los descuentos activos de la promoción para aplicar automáticamente"""
+        self.ensure_one()
+
+        if self.month_free:
+            return {'month_free': True, 'discounts': {}}
+
+        active_discounts = {}
+        discount_mapping = {
+            1: self.first_discount,
+            2: self.second_discount,
+            3: self.third_discount,
+            4: self.fourth_discount,
+            5: self.fifth_discount,
+            6: self.sixth_discount,
+        }
+
+        for month, discount in discount_mapping.items():
+            if discount > 0:
+                active_discounts[month] = discount
+
+        return {'month_free': False, 'discounts': active_discounts}
+
+    def get_detailed_promotion_info(self):
+        """NUEVO MÉTODO: Obtener información detallada para mostrar en la vista"""
+        self.ensure_one()
+
+        info = {
+            'name': self.name,
+            'description': self.description or '',
+            'month_free': self.month_free,
+            'date_from': self.date_from,
+            'date_end': self.date_end,
+            'max_usage': self.max_usage,
+            'current_usage': self.current_usage,
+            'remaining_usage': self.max_usage - self.current_usage if self.max_usage > 0 else None,
+            'discounts': []
+        }
+
+        if not self.month_free:
+            discount_data = [
+                (1, self.first_discount, 'Primer mes'),
+                (2, self.second_discount, 'Segundo mes'),
+                (3, self.third_discount, 'Tercer mes'),
+                (4, self.fourth_discount, 'Cuarto mes'),
+                (5, self.fifth_discount, 'Quinto mes'),
+                (6, self.sixth_discount, 'Sexto mes')
+            ]
+
+            for month_num, discount, label in discount_data:
+                if discount > 0:
+                    info['discounts'].append({
+                        'month': month_num,
+                        'discount': discount,
+                        'label': label
+                    })
+
+        return info
+
     def name_get(self):
         """Personalizar nombre mostrado"""
         result = []
         for record in self:
             status = "🟢" if record.is_currently_active else "🔴"
             free_month = " (Mes Gratis)" if record.month_free else ""
-            display_name = f"{status} {record.name}{free_month}"
+
+            # Agregar resumen de descuentos si no es mes gratis
+            discount_summary = ""
+            if not record.month_free:
+                active_discounts = sum(1 for d in [
+                    record.first_discount, record.second_discount, record.third_discount,
+                    record.fourth_discount, record.fifth_discount, record.sixth_discount
+                ] if d > 0)
+
+                if active_discounts > 0:
+                    discount_summary = f" ({active_discounts} meses con descuento)"
+
+            display_name = f"{status} {record.name}{free_month}{discount_summary}"
             result.append((record.id, display_name))
         return result
 

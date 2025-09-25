@@ -8,8 +8,6 @@
 
                 <!-- Búsqueda de Cliente -->
                 <group string="Búsqueda de Cliente">
-
-
                     <group class="oe_left">
                         <field name="vat" placeholder="Ingrese Tax ID del cliente"/>
                     </group>
@@ -27,6 +25,8 @@
                         <field name="email" readonly="partner_found"/>
                         <field name="phone" readonly="partner_found"/>
                         <field name="mobile" readonly="partner_found"/>
+                        <field name="identification_id" readonly="partner_found"/>
+                        <field name="quintil_user_id" readonly="partner_found"/>
                     </group>
                     <group>
                         <field name="street" readonly="partner_found"/>
@@ -54,6 +54,7 @@
                         <field name="plan_type" readonly="not plan_isp_id"/>
                         <field name="plan_id"/>
                         <field name="payment_term_id"/>
+                        <field name="type_contract"/>
                         <field name="customer_type"/>
                     </group>
                     <group>
@@ -65,26 +66,45 @@
                     </group>
                 </group>
 
-                <!-- Promociones -->
+                <!-- Promociones - SIMPLIFICADO -->
                 <group string="Promociones" invisible="not promotion_activate or not partner_found">
                     <group>
                         <field name="promotion_id"/>
                         <field name="month_free_promotion" readonly="1"/>
-                        <field name="month_to_apply" invisible="month_free_promotion"/>
+                        <!-- REMOVIDO: month_to_apply ya no es necesario -->
                     </group>
                     <group>
+                        <!-- Vista previa mejorada de la promoción -->
                         <field name="promotion_preview_text" widget="text" invisible="not promotion_id"
-                               style="background-color: #f0f8ff; padding: 8px; border: 1px solid #ccc;"/>
+                               style="background-color: #e8f4f8; padding: 12px; border: 2px solid #17a2b8; border-radius: 8px; font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; line-height: 1.4; white-space: pre-line;"
+                               readonly="1"/>
                     </group>
                 </group>
 
-                <!-- Alertas -->
-                <div class="alert alert-info" invisible="not month_free_promotion or not partner_found">
-                    <strong>Mes Gratis:</strong> Primera facturación diferida automáticamente.
+                <!-- Alertas Mejoradas -->
+                <div class="alert alert-info" invisible="not month_free_promotion or not partner_found"
+                     style="border-left: 4px solid #17a2b8; background-color: #d1ecf1; padding: 12px; margin: 10px 0;">
+                    <i class="fa fa-gift" style="color: #17a2b8; margin-right: 8px;"></i>
+                    <strong>Mes Gratis Activado:</strong> La primera facturación será diferida automáticamente.
                 </div>
 
-                <div class="alert alert-warning" invisible="not courtesy or not partner_found">
-                    <strong>Cortesía:</strong> Instalación sin costo.
+                <div class="alert alert-success" invisible="not promotion_id or month_free_promotion or not partner_found"
+                     style="border-left: 4px solid #28a745; background-color: #d4edda; padding: 12px; margin: 10px 0;">
+                    <i class="fa fa-percent" style="color: #28a745; margin-right: 8px;"></i>
+                    <strong>Promoción con Descuentos:</strong> Se aplicarán automáticamente todos los descuentos configurados en la promoción seleccionada.
+                </div>
+
+                <div class="alert alert-warning" invisible="not courtesy or not partner_found"
+                     style="border-left: 4px solid #ffc107; background-color: #fff3cd; padding: 12px; margin: 10px 0;">
+                    <i class="fa fa-handshake-o" style="color: #856404; margin-right: 8px;"></i>
+                    <strong>Instalación de Cortesía:</strong> La instalación será sin costo adicional.
+                </div>
+
+                <!-- Información adicional si hay promoción -->
+                <div class="alert alert-light" invisible="not promotion_id or not partner_found"
+                     style="border-left: 4px solid #6c757d; background-color: #f8f9fa; padding: 12px; margin: 10px 0;">
+                    <i class="fa fa-info-circle" style="color: #6c757d; margin-right: 8px;"></i>
+                    <strong>Información:</strong> Al crear la suscripción, todos los descuentos de la promoción se aplicarán automáticamente durante los meses correspondientes.
                 </div>
 
                 <footer>

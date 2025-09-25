@@ -27,6 +27,8 @@ class SubscriptionQuickCreate(models.TransientModel):
     email = fields.Char()
     phone = fields.Char(unaccent=False)
     mobile = fields.Char(unaccent=False)
+    identification_id = fields.Many2one('identification.type', string='Identificacion')
+    quintil_user_id = fields.Many2one('cc.isp.quintil', string='Quintil')
     plan_id = fields.Many2one(
         comodel_name='sale.subscription.plan', string="Plan recurrente",
         default=lambda self: self.env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1).id or False)
@@ -34,7 +36,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         string='Tipo plan',
         selection=[('simple', 'Internet'),
                    ('duo', 'Internet + CATV'),
-                   ('tv', 'CATV'), ],
+                  ],
         required=False, )
     payment_term_id = fields.Many2one(
         comodel_name='account.payment.term', string="Términos de pago",
@@ -64,7 +66,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         ('other', 'Otro'),
     ], string='Tipo cliente', default='standard')
 
-    # CAMPOS DE PROMOCIÓN ACTUALIZADOS
+    # CAMPOS DE PROMOCIÓN SIMPLIFICADOS
     promotion_activate = fields.Boolean(string='Promociones Disponibles', default=False)
     promotion_id = fields.Many2one(
         'subscription.promotion',
@@ -75,29 +77,24 @@ class SubscriptionQuickCreate(models.TransientModel):
         related='promotion_id.month_free',
         string='Mes gratis'
     )
-    month_to_apply = fields.Selection(
-        selection=[
-            ('first_discount', 'Primer mes'),
-            ('second_discount', 'Segundo mes'),
-            ('third_discount', 'Tercer mes'),
-            ('fourth_discount', 'Cuarto mes'),
-            ('fifth_discount', 'Quinto mes'),
-            ('sixth_discount', 'Sexto mes')
-        ],
-        string="Mes a Aplicar",
-        help="Seleccione hasta qué mes desea aplicar el descuento"
-    )
 
-    # Campos informativos de promoción
+    # Campo informativo de promoción
     promotion_preview_text = fields.Text(
-        string="Vista previa de descuentos",
+        string="Promoción aplicada",
         compute="_compute_promotion_preview",
-        help="Muestra los descuentos que se aplicarán"
+        help="Muestra los descuentos que se aplicarán con la promoción seleccionada"
     )
 
     # Control simple
     partner_found = fields.Boolean(string="Cliente encontrado", default=False)
     partner_not_found_message = fields.Html(string="Mensaje", readonly=True)
+    #Tipo de contrato
+    type_contract = fields.Selection(
+        string='Tipo de contrato',
+        selection=[('post', 'Postpago'),
+                   ('pre', 'Prepago'), ],
+        default='pre'
+    )
 
     @api.onchange('plan_id')
     def _compute_promotion_activate(self):
@@ -108,69 +105,54 @@ class SubscriptionQuickCreate(models.TransientModel):
         ])
         self.promotion_activate = bool(active_promotions)
 
-    @api.depends('promotion_id', 'month_to_apply')
+    @api.depends('promotion_id')
     def _compute_promotion_preview(self):
-        """Calcular vista previa de descuentos"""
+        """Calcular vista previa de descuentos - AHORA MUESTRA TODOS LOS DESCUENTOS AUTOMÁTICAMENTE"""
         for record in self:
             if not record.promotion_id:
                 record.promotion_preview_text = ""
                 continue
 
             promotion = record.promotion_id
-            preview_lines = []
+            preview_lines = [f"🎯 Promoción seleccionada: {promotion.name}"]
+
+            if promotion.description:
+                preview_lines.append(f"📝 {promotion.description}")
 
             if promotion.month_free:
-                preview_lines.append("✓ Mes gratis aplicado - Primer facturación diferida")
+                preview_lines.append("🎁 Mes gratis aplicado - Primera facturación diferida")
             else:
-                # Mostrar descuentos según el mes seleccionado
-                month_mapping = {
-                    'first_discount': [(1, promotion.first_discount, 'Primer mes')],
-                    'second_discount': [
-                        (1, promotion.first_discount, 'Primer mes'),
-                        (2, promotion.second_discount, 'Segundo mes')
-                    ],
-                    'third_discount': [
-                        (1, promotion.first_discount, 'Primer mes'),
-                        (2, promotion.second_discount, 'Segundo mes'),
-                        (3, promotion.third_discount, 'Tercer mes')
-                    ],
-                    'fourth_discount': [
-                        (1, promotion.first_discount, 'Primer mes'),
-                        (2, promotion.second_discount, 'Segundo mes'),
-                        (3, promotion.third_discount, 'Tercer mes'),
-                        (4, promotion.fourth_discount, 'Cuarto mes')
-                    ],
-                    'fifth_discount': [
-                        (1, promotion.first_discount, 'Primer mes'),
-                        (2, promotion.second_discount, 'Segundo mes'),
-                        (3, promotion.third_discount, 'Tercer mes'),
-                        (4, promotion.fourth_discount, 'Cuarto mes'),
-                        (5, promotion.fifth_discount, 'Quinto mes')
-                    ],
-                    'sixth_discount': [
-                        (1, promotion.first_discount, 'Primer mes'),
-                        (2, promotion.second_discount, 'Segundo mes'),
-                        (3, promotion.third_discount, 'Tercer mes'),
-                        (4, promotion.fourth_discount, 'Cuarto mes'),
-                        (5, promotion.fifth_discount, 'Quinto mes'),
-                        (6, promotion.sixth_discount, 'Sexto mes')
-                    ]
-                }
+                # Mostrar TODOS los descuentos configurados en la promoción
+                discount_data = [
+                    (1, promotion.first_discount, 'Primer mes'),
+                    (2, promotion.second_discount, 'Segundo mes'),
+                    (3, promotion.third_discount, 'Tercer mes'),
+                    (4, promotion.fourth_discount, 'Cuarto mes'),
+                    (5, promotion.fifth_discount, 'Quinto mes'),
+                    (6, promotion.sixth_discount, 'Sexto mes')
+                ]
 
-                if record.month_to_apply and record.month_to_apply in month_mapping:
-                    for month_num, discount, label in month_mapping[record.month_to_apply]:
-                        if discount > 0:
-                            preview_lines.append(f"• {label}: {discount}% descuento")
+                active_discounts = []
+                for month_num, discount, label in discount_data:
+                    if discount > 0:
+                        active_discounts.append(f"• {label}: {discount}% descuento")
 
-            record.promotion_preview_text = '\n'.join(preview_lines) if preview_lines else "No se aplicarán descuentos"
+                if active_discounts:
+                    preview_lines.append("💰 Descuentos que se aplicarán:")
+                    preview_lines.extend(active_discounts)
+                else:
+                    preview_lines.append("ℹ️ No hay descuentos configurados en esta promoción")
 
-    @api.onchange('promotion_id')
-    def _onchange_promotion_id(self):
-        """Limpiar selección de mes cuando se cambia promoción"""
-        if self.promotion_id and self.promotion_id.month_free:
-            self.month_to_apply = False
-        elif not self.promotion_id:
-            self.month_to_apply = False
+            # Información adicional de la promoción
+            if promotion.date_from and promotion.date_end:
+                preview_lines.append(f"📅 Vigencia: {promotion.date_from} al {promotion.date_end}")
+
+            if promotion.max_usage > 0:
+                remaining = promotion.max_usage - promotion.current_usage
+                preview_lines.append(f"📊 Usos disponibles: {remaining} de {promotion.max_usage}")
+
+            record.promotion_preview_text = '\n'.join(preview_lines)
+
 
     def action_create_subscription(self):
         self.ensure_one()
@@ -188,14 +170,16 @@ class SubscriptionQuickCreate(models.TransientModel):
         if self.quintil_flag and not self.quintil_id:
             raise ValidationError("El campo 'Quintil' es obligatorio cuando la opción 'Quintil' está activada.")
 
-        # Validación de promoción
+        # Validación de promoción simplificada
         if self.promotion_id:
-            if not self.promotion_id.month_free and not self.month_to_apply:
-                raise ValidationError("Debe seleccionar hasta qué mes aplicar la promoción.")
-
             # Validar que la promoción esté activa y vigente
             if not self.promotion_id.activation or not self.promotion_id.is_currently_active:
                 raise ValidationError("La promoción seleccionada no está activa o vigente.")
+
+            # Verificar disponibilidad de la promoción
+            available, message = self.promotion_id.check_promotion_availability(self.promotion_id.id)
+            if not available:
+                raise ValidationError(f"La promoción no está disponible: {message}")
 
         # 2. Buscar o crear cliente
         partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
@@ -245,7 +229,13 @@ class SubscriptionQuickCreate(models.TransientModel):
         amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
         amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
-        if self.plan_type == 'duo':
+        plan_type_search = self.env['cc.isp.plan'].search([('name', '=',self.plan_isp_id.name)])
+        if plan_type_search.name == 'Plan SOLOTV':
+            plan_type_selected = 'tv'
+        else:
+            plan_type_selected = self.plan_type
+
+        if plan_type_selected == 'duo':
             final_price_unit = plan_amount_duo
         else:
             final_price_unit = plan_amount
@@ -260,9 +250,9 @@ class SubscriptionQuickCreate(models.TransientModel):
 
         # 6. Línea de instalación
         product_install = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
-        if self.plan_type == 'tv':
+        if plan_type_selected == 'tv':
             sop_price_unit = sop_amount / tax
-        elif self.plan_type == 'simple':
+        elif plan_type_selected == 'simple':
             sop_price_unit = sop_amount / tax
         else:
             sop_price_unit = sop_amount_duo / tax
@@ -275,15 +265,15 @@ class SubscriptionQuickCreate(models.TransientModel):
             }))
 
         # 7. Líneas de impuestos adicionales
-        if self.plan_type != 'tv':
+        if plan_type_selected != 'tv':
             for code in ['02', '99']:
                 if code == '99':
-                    if self.plan_type == 'simple':
+                    if plan_type_selected == 'simple':
                         amount = amount_911
                     else:
                         amount = amount_911_duo
                 else:
-                    if self.plan_type == 'simple':
+                    if plan_type_selected == 'simple':
                         amount = amount_red_cross
                     else:
                         amount = amount_red_cross_duo
@@ -296,7 +286,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                         'price_unit': amount,
                     }))
 
-        # 8. Crear la suscripción con promoción aplicada
+        # 8. Crear la suscripción con promoción aplicada COMPLETAMENTE
         subscription_vals = {
             'partner_id': partner.id,
             'date_order': fields.Date.today(),
@@ -304,26 +294,26 @@ class SubscriptionQuickCreate(models.TransientModel):
             'payment_term_id': self.payment_term_id.id,
             'next_invoice_date': self.start_date + relativedelta(months=1),
             'start_date': self.start_date,
-            #revisar error me esta trayendo el de simple
-            'price_internet': internet_amount if self.plan_type == 'simple' else internet_amount_duo,
-            #no se estaba pasando el tipo de plan
-            'plan_type': self.plan_type,
-            'price_tv': tv_amount if self.plan_type == 'simple' else tv_amount_duo,
+            'price_internet': internet_amount if plan_type_selected == 'simple' or plan_type_selected == 'tv' else internet_amount_duo,
+            'plan_type': plan_type_selected,
+            'price_tv': tv_amount if plan_type_selected == 'simple' or plan_type_selected == 'tv' else tv_amount_duo,
             'subsidy_months': 0,
             'contract_number': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
             'customer_type': self.customer_type,
+            'type_contract': self.type_contract,
             'quintil_flag': self.quintil_flag,
             'quintil_id': self.quintil_id.id if self.quintil_flag else False,
             'sale_plan_id': self.plan_isp_id.id,
             'order_line': order_lines_vals,
             'courtesy': self.courtesy,
+            'subscription_state': '9_to_install'
         }
 
-        # Agregar campos de promoción si aplica
+        # Agregar campos de promoción - AHORA SE APLICAN TODOS LOS MESES AUTOMÁTICAMENTE
         if self.promotion_id:
             subscription_vals.update({
                 'promotion_id': self.promotion_id.id,
-                'promotion_month_to_apply': self.month_to_apply,
+                'promotion_month_to_apply': 'sixth_discount',
                 'promotion_is_free_month': self.promotion_id.month_free,
             })
 
@@ -333,12 +323,17 @@ class SubscriptionQuickCreate(models.TransientModel):
         if subscription.state != 'sale':
             subscription.action_confirm()
 
+        # Mensaje de éxito con información de la promoción
+        success_message = '🟢 Suscripción creada correctamente.'
+        if self.promotion_id:
+            success_message += f' Con promoción: {self.promotion_id.name}'
+
         self.env['bus.bus']._sendone(
             self.env.user.partner_id,
             'simple_notification',
             {
                 'title': 'Sincronización completada',
-                'message': '🟢 Suscripción creada correctamente.',
+                'message': success_message,
                 'sticky': False,
                 'type': 'success',
             }
@@ -347,27 +342,6 @@ class SubscriptionQuickCreate(models.TransientModel):
         action = self.env.ref('sales_subscription_vendors.action_salespeople_orders').read()[0]
         action['target'] = 'main'
         return action
-
-    # @api.onchange('vat')
-    # def onchange_vat(self):
-    #     if self.vat:
-    #         partner_id = self.env['res.partner'].search([('vat', '=', self.vat)])
-    #         if partner_id:
-    #             partner_id.geo_localize()
-    #             self.partner_id = partner_id
-    #             self.partner_name = partner_id.name
-    #             self.partner_longitude = partner_id.partner_longitude
-    #             self.partner_latitude = partner_id.partner_latitude
-    #             self.country_id = partner_id.country_id
-    #             self.country_code = partner_id.country_code
-    #             self.state_id = partner_id.state_id
-    #             self.city = partner_id.city
-    #             self.email = partner_id.email
-    #             self.phone = partner_id.phone
-    #             self.mobile = partner_id.mobile
-    #             self.street = partner_id.street
-    #             self.street2 = partner_id.street2
-    #             self.zip = partner_id.zip
 
     def action_search_partner(self):
         """Buscar cliente por VAT"""
@@ -394,6 +368,8 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'street': partner.street,
                 'street2': partner.street2,
                 'zip': partner.zip,
+                'identification_id':partner.identification_id,
+                'quintil_user_id':partner.quintil_id,
                 'partner_found': True,
                 'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>'
             })
@@ -415,6 +391,8 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'street': False,
                 'street2': False,
                 'zip': False,
+                'identification_id': False,
+                'quintil_user_id': False,
             })
         return {
             'type': 'ir.actions.act_window',
@@ -454,6 +432,8 @@ class SubscriptionQuickCreate(models.TransientModel):
             'customer_rank': 1,
             'partner_latitude': self.partner_latitude,
             'partner_longitude': self.partner_longitude,
+            'identification_id': self.identification_id,
+            'quintil_id': self.quintil_user_id,
         }
 
         partner = self.env['res.partner'].create(partner_vals)

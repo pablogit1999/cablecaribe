@@ -241,10 +241,9 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         tax_account = self._get_tax_account()
 
         # Buscar productos
+
         internet_product = self.env['product.product'].search(
-            ['|', ('name', 'ilike', 'internet'), ('default_code', '=', 'INTERNET')], limit=1)
-        tv_product = self.env['product.product'].search(
-            ['|', ('name', 'ilike', 'television'), ('default_code', '=', 'TV')], limit=1)
+            [('name', 'ilike', installments.subscription_id.sale_plan_id.name)], limit=1)
         sop_product = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
         pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
         mora_product = self.env['product.product'].search([('default_code', '=', 'MORA')], limit=1)
@@ -254,6 +253,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         sale_iva = self.env['account.tax'].search([('tax_code', '=', '01'),('name','=','IVA'),('type_tax_use', '=', 'sale')])
         sale_iva_0 = self.env['account.tax'].search(
             [('tax_code', '=', '01'), ('name', '=', 'IVA 0%'), ('type_tax_use', '=', 'sale')])
+        code_discount = self.env['discount.code'].search([('code', '=', '07')])
 
         for installment in installments:
             # Determinar tipo de cuota y facturar apropiadamente
@@ -287,6 +287,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                         'price_unit': installment.amount_internet + installment.amount_tv,
                         'account_id': income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
+                        'discount':installment.promotion_discount_percent,
+                        'discount_code_id':code_discount.id,
                     }))
 
                 # if installment.amount_tv > 0:
@@ -307,6 +309,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                         'price_unit': installment.amount_sop,
                         'account_id': income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
+                        'discount': installment.promotion_discount_percent,
+                        'discount_code_id': code_discount.id,
                     }))
 
         # Agregar impuestos adicionales solo para cuotas de servicio
@@ -381,6 +385,9 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             if (installment.name == '100000' and
                     not installment.service_task_created):
                 installment._create_installation_service()
+            installment.quintil_tax_verificate()
+
+
 
     def _get_income_account(self):
         account = self.env['account.account'].search(

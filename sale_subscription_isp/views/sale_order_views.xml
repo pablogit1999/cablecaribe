@@ -46,7 +46,7 @@
             <xpath expr="//field[@name='duration']" position="after">
 
                 <field name="promotion_id" readonly="1" invisible="not promotion_id"/>
-                <field name="promotion_month_to_apply" readonly="1" invisible="promotion_is_free_month or not promotion_id"/>
+<!--                <field name="promotion_month_to_apply" readonly="1" invisible="promotion_is_free_month or not promotion_id"/>-->
                 <field name="promotion_is_free_month" readonly="1" invisible="not promotion_id"/>
 
             </xpath>

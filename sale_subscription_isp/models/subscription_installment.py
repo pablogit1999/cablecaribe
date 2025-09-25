@@ -40,7 +40,7 @@ class SubscriptionInstallment(models.Model):
     payment_date = fields.Date(string="Fecha de pago")
     amount_sop = fields.Monetary(string="Soporte", currency_field='currency_id')
 
-    # NUEVOS CAMPOS PARA PROMOCIONES Y MORA
+    # CAMPOS PARA PROMOCIONES Y MORA
     promotion_discount_percent = fields.Float(string="% Descuento Aplicado",
                                               help="Porcentaje de descuento aplicado por promoción")
     promotion_discount_amount = fields.Monetary(string="Descuento Promocional", currency_field='currency_id',
@@ -55,24 +55,20 @@ class SubscriptionInstallment(models.Model):
     original_installment_id = fields.Many2one('subscription.installment', string="Cuota Original",
                                               help="Cuota original que generó esta mora")
 
-    # NUEVO CAMPO PARA CONTROLAR CREACIÓN DE SERVICIOS
+    # CAMPO PARA CONTROLAR CREACIÓN DE SERVICIOS
     service_task_created = fields.Boolean(string="Servicio Creado", default=False,
                                           help="Indica si ya se creó la tarea de servicio para esta instalación")
 
-    _sql_constraints = [
-        ('unique_subscription_due', 'unique(subscription_id, due)',
-         'Ya existe una cuota para ese contrato y fecha.')
-    ]
-
-
-
+    # _sql_constraints = [
+    #     ('unique_subscription_due', 'unique(subscription_id, due)',
+    #      'Ya existe una cuota para ese contrato y fecha.')
+    # ]
 
     @api.depends('name')
     def _compute_is_installation_fee(self):
         """Identificar si es cuota de instalación"""
         for record in self:
             record.is_installation_fee = record.name == '100000'
-
 
     @api.depends('name')
     def _compute_is_overdue_fee(self):
@@ -83,6 +79,7 @@ class SubscriptionInstallment(models.Model):
     def mark_as_paid(self, bank_ref=None, invoice=None):
         """Marcar cuota como pagada, linkear factura y referencia"""
         for rec in self:
+            old_state = rec.state
             rec.payment_ref = bank_ref or rec.payment_ref
             if invoice:
                 rec.invoice_id = invoice.id
@@ -90,9 +87,24 @@ class SubscriptionInstallment(models.Model):
             rec.state = 'paid'
 
             # Si es cuota de instalación y se marca como pagada, crear servicio
-            if (rec.name == '100000' and
-                    not rec.service_task_created):
+            if (rec.name == '100000' and not rec.service_task_created):
                 rec._create_installation_service()
+
+            # Actualizar contador de subsidio cuando se paga una cuota de servicio
+            # if (rec.subscription_id.quintil_flag and
+            #         not rec.is_installation_fee and
+            #         not rec.is_overdue_fee and
+            #         old_state != 'paid'):  # Solo si cambió de estado
+            #     rec.subscription_id.update_subsidy_months_count()
+
+    def quintil_tax_verificate(self):
+        for rec in self:
+            # old_state = rec.state
+            if (rec.subscription_id.quintil_flag and
+                    not rec.is_installation_fee and
+                    not rec.is_overdue_fee):
+                rec.subscription_id.update_subsidy_months_count()
+
 
     def _create_installation_service(self):
         """Crear tarea de servicio cuando se paga la instalación"""
@@ -133,62 +145,14 @@ class SubscriptionInstallment(models.Model):
 
     @api.model
     def create(self, vals):
-        """Sobrescribir create para calcular descuentos promocionales"""
+        """Sobrescribir create para crear servicios de instalación"""
         installment = super().create(vals)
-        # installment._calculate_promotion_details()
+
+        # Crear servicio si es instalación
         if (installment.name == '100000' and
-                not installment.service_task_created):
+                not installment.service_task_created and installment.state == 'paid'):
             installment._create_installation_service()
         return installment
-
-    def _calculate_promotion_details(self):
-        """Calcular detalles de promoción para la cuota"""
-        for record in self:
-            if not record.subscription_id.promotion_id or record.is_installation_fee:
-                continue
-
-            subscription = record.subscription_id
-            promotion = subscription.promotion_id
-
-            if promotion.month_free:
-                # Si es mes gratis, no hay descuento en cuotas individuales
-                continue
-
-            # Determinar si esta cuota debe tener descuento
-            discount_percent = 0.0
-            month_mapping = {
-                'first_discount': {2: promotion.first_discount},
-                'second_discount': {2: promotion.first_discount, 3: promotion.second_discount},
-                'third_discount': {2: promotion.first_discount, 3: promotion.second_discount,
-                                   4: promotion.third_discount},
-                'fourth_discount': {2: promotion.first_discount, 3: promotion.second_discount,
-                                    4: promotion.third_discount, 5: promotion.fourth_discount},
-                'fifth_discount': {2: promotion.first_discount, 3: promotion.second_discount,
-                                   4: promotion.third_discount, 5: promotion.fourth_discount,
-                                   6: promotion.fifth_discount},
-                'sixth_discount': {2: promotion.first_discount, 3: promotion.second_discount,
-                                   4: promotion.third_discount, 5: promotion.fourth_discount,
-                                   6: promotion.fifth_discount, 7: promotion.sixth_discount}
-            }
-
-            if subscription.promotion_month_to_apply in month_mapping:
-                discounts = month_mapping[subscription.promotion_month_to_apply]
-                if record.month_index in discounts:
-                    discount_percent = discounts[record.month_index]
-
-            if discount_percent > 0:
-                # Recalcular monto con descuento
-                original_amount = record.amount_total
-                discount_amount = original_amount * (discount_percent / 100.0)
-                new_total = original_amount - discount_amount
-
-                record.write({
-                    'amount_before_promotion': original_amount,
-                    'promotion_discount_percent': discount_percent,
-                    'promotion_discount_amount': discount_amount,
-                    'amount_total': new_total,
-                    'promotion_applied': True
-                })
 
     def name_get(self):
         """Personalizar nombre mostrado"""
@@ -196,20 +160,34 @@ class SubscriptionInstallment(models.Model):
         for record in self:
             if record.is_installation_fee:
                 display_name = f"Instalación - {record.contract_number}"
+            elif record.promotion_applied:
+                display_name = f"Cuota {record.month_index - 1:02d} - {record.contract_number} ({record.start.strftime('%b %Y')}) - Promoción {record.promotion_discount_percent}%"
             else:
                 display_name = f"Cuota {record.month_index - 1:02d} - {record.contract_number} ({record.start.strftime('%b %Y')})"
             result.append((record.id, display_name))
         return result
 
-    # @api.model
     def process_overdue_installments(self):
-        """Función para procesar cuotas vencidas - ejecutada por cron"""
+        """Función para procesar cuotas vencidas usando parámetro del sistema"""
         today = fields.Date.today()
 
-        # Buscar cuotas vencidas que aún están pendientes
+        cutoff_day = int(self.env['ir.config_parameter'].sudo().get_param('fecha_vencimiento', '24'))
+
+        # Construir fecha de corte: día del parámetro + mes y año actual
+        try:
+            cutoff_date = today.replace(day=cutoff_day)
+        except ValueError:
+            # Si el día no existe en el mes actual (ej: 31 en febrero), usar el último día del mes
+            cutoff_date = today.replace(day=1) + relativedelta(months=1, days=-1)
+            if cutoff_date.day > cutoff_day:
+                cutoff_date = today.replace(day=cutoff_day)
+
+        # _logger.info(f"Procesando moras con fecha de corte: {cutoff_date} (día {cutoff_day} del sistema)")
+
+        # Buscar cuotas que estén pendientes y que ya pasaron la fecha de corte
         overdue_installments = self.search([
             ('state', '=', 'pending'),
-            # ('due', '<', today),
+            ('start', '<=', cutoff_date),  # Cuotas que ya deberían estar pagadas según la fecha de corte
             ('is_installation_fee', '=', False),  # No aplicar mora a instalaciones
             ('id', '=', self.id)
         ])
@@ -234,8 +212,14 @@ class SubscriptionInstallment(models.Model):
             # Marcar cuota original como en mora
             installment.state = 'mora'
 
+            mora_count = self.search_count([
+                ('subscription_id', '=', installment.subscription_id.id),
+                ('is_overdue_fee', '=', True)
+            ])
+
             # Marcar suscripción como cortada
-            installment.subscription_id.subscription_state = '8_cut'
+            if mora_count >= 2:
+                installment.subscription_id.subscription_state = '8_cut'
 
             processed_count += 1
 
@@ -303,7 +287,7 @@ class SubscriptionInstallment(models.Model):
             ('state', '=', 'mora')
         ])
 
-    # DEF PARA PREVIW INVOICE
+    # MÉTODO PARA PREVIEW DE FACTURAS
     def get_invoice_preview(self):
         for record in self:
             if record.invoice_id:
