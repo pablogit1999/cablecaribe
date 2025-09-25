@@ -159,7 +159,7 @@ class SubscriptionQuickCreate(models.TransientModel):
 
         # 1. Validaciones
         required_fields = {
-            'plan_isp_id': 'Plan', 'plan_type': 'Tipo de plan', 'plan_id': 'Plan recurrente',
+            'plan_isp_id': 'Plan', 'plan_id': 'Plan recurrente',
             'payment_term_id': 'Términos de pago', 'start_date': 'Fecha de inicio',
             'next_invoice_date': 'Fecha de próxima factura', 'customer_type': 'Tipo cliente'
         }
