@@ -2,7 +2,7 @@
 from dateutil.relativedelta import relativedelta
 
 from odoo import models, fields, api
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError, UserError
 
 
 class SubscriptionQuickCreate(models.TransientModel):
@@ -10,7 +10,7 @@ class SubscriptionQuickCreate(models.TransientModel):
     _description = "Creación rápida de suscripción con cliente"
 
     # Datos del cliente
-    partner_name = fields.Char(string="Nombre del Cliente", required=True)
+    partner_name = fields.Char(string="Nombre del Cliente", required=False)
     partner_id = fields.Many2one(comodel_name='res.partner', string="Cliente")
     vat = fields.Char(string='Tax ID', index=True,
                       help="The Tax Identification Number. Values here will be validated based on the country format. You can use '/' to indicate that the partner is not subject to tax.")
@@ -43,7 +43,7 @@ class SubscriptionQuickCreate(models.TransientModel):
     plan_isp_id = fields.Many2one(
         comodel_name='cc.isp.plan',
         string="Plan",
-        required=True,
+        required=False,
     )
     start_date = fields.Date(string="Fecha de inicio", default=fields.Date.today)
     next_invoice_date = fields.Date(string="Fecha de la siguiente factura", default=fields.Date.today)
@@ -94,6 +94,10 @@ class SubscriptionQuickCreate(models.TransientModel):
         compute="_compute_promotion_preview",
         help="Muestra los descuentos que se aplicarán"
     )
+
+    # Control simple
+    partner_found = fields.Boolean(string="Cliente encontrado", default=False)
+    partner_not_found_message = fields.Html(string="Mensaje", readonly=True)
 
     @api.onchange('plan_id')
     def _compute_promotion_activate(self):
@@ -344,23 +348,127 @@ class SubscriptionQuickCreate(models.TransientModel):
         action['target'] = 'main'
         return action
 
-    @api.onchange('vat')
-    def onchange_vat(self):
-        if self.vat:
-            partner_id = self.env['res.partner'].search([('vat', '=', self.vat)])
-            if partner_id:
-                partner_id.geo_localize()
-                self.partner_id = partner_id
-                self.partner_name = partner_id.name
-                self.partner_longitude = partner_id.partner_longitude
-                self.partner_latitude = partner_id.partner_latitude
-                self.country_id = partner_id.country_id
-                self.country_code = partner_id.country_code
-                self.state_id = partner_id.state_id
-                self.city = partner_id.city
-                self.email = partner_id.email
-                self.phone = partner_id.phone
-                self.mobile = partner_id.mobile
-                self.street = partner_id.street
-                self.street2 = partner_id.street2
-                self.zip = partner_id.zip
+    # @api.onchange('vat')
+    # def onchange_vat(self):
+    #     if self.vat:
+    #         partner_id = self.env['res.partner'].search([('vat', '=', self.vat)])
+    #         if partner_id:
+    #             partner_id.geo_localize()
+    #             self.partner_id = partner_id
+    #             self.partner_name = partner_id.name
+    #             self.partner_longitude = partner_id.partner_longitude
+    #             self.partner_latitude = partner_id.partner_latitude
+    #             self.country_id = partner_id.country_id
+    #             self.country_code = partner_id.country_code
+    #             self.state_id = partner_id.state_id
+    #             self.city = partner_id.city
+    #             self.email = partner_id.email
+    #             self.phone = partner_id.phone
+    #             self.mobile = partner_id.mobile
+    #             self.street = partner_id.street
+    #             self.street2 = partner_id.street2
+    #             self.zip = partner_id.zip
+
+    def action_search_partner(self):
+        """Buscar cliente por VAT"""
+        if not self.vat:
+            raise UserError("Debe ingresar un Tax ID para buscar el cliente.")
+
+        partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
+
+        if partner:
+            # Cliente encontrado
+            partner.geo_localize()
+            self.write({
+                'partner_id': partner.id,
+                'partner_name': partner.name,
+                'partner_longitude': partner.partner_longitude,
+                'partner_latitude': partner.partner_latitude,
+                'country_id': partner.country_id.id,
+                'country_code': partner.country_code,
+                'state_id': partner.state_id.id,
+                'city': partner.city,
+                'email': partner.email,
+                'phone': partner.phone,
+                'mobile': partner.mobile,
+                'street': partner.street,
+                'street2': partner.street2,
+                'zip': partner.zip,
+                'partner_found': True,
+                'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>'
+            })
+        else:
+            # Cliente no encontrado
+            self.write({
+                'partner_found': False,
+                'partner_not_found_message': '<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> <strong>Cliente no encontrado</strong><br/>Complete los datos del cliente y presione "Guardar Cliente".</div>',
+                'partner_id': False,
+                'partner_name': False,
+                'partner_longitude': False,
+                'partner_latitude': False,
+                'country_id': False,
+                'state_id': False,
+                'city': False,
+                'email': False,
+                'phone': False,
+                'mobile': False,
+                'street': False,
+                'street2': False,
+                'zip': False,
+            })
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'new',
+            'context': self.env.context,
+        }
+
+    def action_save_new_partner(self):
+        """Guardar nuevo cliente"""
+        if not self.partner_name:
+            raise UserError("El nombre del cliente es obligatorio.")
+
+        if not self.vat:
+            raise UserError("El Tax ID es obligatorio.")
+
+        # Verificar que no exista
+        existing_partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
+        if existing_partner:
+            raise UserError("Ya existe un cliente con este Tax ID.")
+
+        # Crear cliente
+        partner_vals = {
+            'name': self.partner_name,
+            'vat': self.vat,
+            'email': self.email,
+            'phone': self.phone,
+            'mobile': self.mobile,
+            'street': self.street,
+            'street2': self.street2,
+            'city': self.city,
+            'zip': self.zip,
+            'country_id': self.country_id.id if self.country_id else False,
+            'state_id': self.state_id.id if self.state_id else False,
+            'customer_rank': 1,
+            'partner_latitude': self.partner_latitude,
+            'partner_longitude': self.partner_longitude,
+        }
+
+        partner = self.env['res.partner'].create(partner_vals)
+
+        self.write({
+            'partner_id': partner.id,
+            'partner_found': True,
+            'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-user-plus"></i> <strong>Cliente creado exitosamente:</strong> ' + partner.name + '</div>'
+        })
+
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'new',
+            'context': self.env.context,
+        }
