@@ -59,10 +59,27 @@ class SubscriptionInstallment(models.Model):
     service_task_created = fields.Boolean(string="Servicio Creado", default=False,
                                           help="Indica si ya se creó la tarea de servicio para esta instalación")
 
+    fee_details = fields.Text(string="Detalle Cuota")
+
     # _sql_constraints = [
     #     ('unique_subscription_due', 'unique(subscription_id, due)',
     #      'Ya existe una cuota para ese contrato y fecha.')
     # ]
+    installment_observation = fields.Char(string="Observación", compute="_compute_installment_observation",
+                                          store=True, help="Descripción automática del tipo de cuota")
+
+    @api.depends('name', 'is_installation_fee', 'is_overdue_fee')
+    def _compute_installment_observation(self):
+        """Calcular observación automática según el tipo de cuota"""
+        for record in self:
+            if record.is_installation_fee:
+                record.installment_observation = "CUOTA DE INSTALACIÓN"
+            elif record.is_overdue_fee:
+                record.installment_observation = "CUOTA DE MORA"
+            elif record.name and record.name.startswith('2'):  # Cuotas de servicio (200001, 200002, etc.)
+                record.installment_observation = "CUOTA MENSUAL"
+            else:
+                record.installment_observation = "CUOTA GENERAL"
 
     @api.depends('name')
     def _compute_is_installation_fee(self):

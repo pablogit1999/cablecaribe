@@ -56,6 +56,7 @@
                     <field name="installment_ids">
                         <tree readonly="1" decoration-success="state == 'paid'" decoration-warning="state == 'pending'" decoration-danger="state == 'cancelled'">
                             <field name="name"/>
+                            <field name="installment_observation"/>
                             <field name="subscription_id"/>
                             <field name="contract_number"/>
                             <field name="partner_id"/>

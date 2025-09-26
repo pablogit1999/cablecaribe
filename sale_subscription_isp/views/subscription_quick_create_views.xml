@@ -51,7 +51,8 @@
                     <group>
                         <field name="promotion_activate" invisible="1"/>
                         <field name="plan_isp_id"/>
-                        <field name="plan_type" readonly="not plan_isp_id"/>
+                        <field name="plan_id_name" invisible="1"/>
+                        <field name="plan_type" readonly="not plan_isp_id" invisible="plan_id_name == 'Plan SOLOTV'"/>
                         <field name="plan_id"/>
                         <field name="payment_term_id"/>
                         <field name="type_contract"/>

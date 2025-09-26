@@ -32,6 +32,7 @@ class SubscriptionQuickCreate(models.TransientModel):
     plan_id = fields.Many2one(
         comodel_name='sale.subscription.plan', string="Plan recurrente",
         default=lambda self: self.env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1).id or False)
+    plan_id_name = fields.Char(string='Nombre del Plan', related='plan_isp_id.name', store=False)
     plan_type = fields.Selection(
         string='Tipo plan',
         selection=[('simple', 'Internet'),
