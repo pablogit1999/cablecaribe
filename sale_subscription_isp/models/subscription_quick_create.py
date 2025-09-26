@@ -97,6 +97,61 @@ class SubscriptionQuickCreate(models.TransientModel):
         default='pre'
     )
 
+    # NUEVOS CAMPOS PARA CONTROL DE QUINTIL
+    partner_has_quintil = fields.Boolean(
+        string="Cliente ya tiene quintil",
+        default=False,
+        help="Indica si el cliente ya tiene un quintil asignado y ha usado el beneficio"
+    )
+    quintil_usage_message = fields.Html(
+        string="Mensaje de quintil",
+        readonly=True,
+        help="Mensaje informativo sobre el estado del quintil del cliente"
+    )
+    can_use_quintil = fields.Boolean(
+        string="Puede usar quintil",
+        compute="_compute_can_use_quintil",
+        help="Indica si se puede usar el campo quintil para este cliente"
+    )
+
+    @api.depends('partner_id', 'partner_has_quintil')
+    def _compute_can_use_quintil(self):
+        """Determina si se puede usar el campo quintil"""
+        for record in self:
+            record.can_use_quintil = not record.partner_has_quintil
+
+    def _check_partner_quintil_status(self, partner):
+        """
+        Verifica si el cliente ya tiene quintil asignado y genera mensajes informativos
+        """
+        if not partner:
+            return False, ""
+
+        # Verificar si el partner ya tiene un quintil asignado
+        if partner.quintil_id:
+            message = f'''
+            <div class="alert alert-info">
+                <i class="fa fa-info-circle"></i> 
+                <strong>Cliente con quintil existente:</strong><br/>
+                El cliente <strong>{partner.name}</strong> ya tiene asignado el quintil: 
+                <strong>{partner.quintil_id.name}</strong><br/>
+                <em>El beneficio de quintil ya fue utilizado para este cliente.</em>
+            </div>
+            '''
+            return True, message
+        else:
+            message = f'''
+            <div class="alert alert-success">
+                <i class="fa fa-check-circle"></i> 
+                <strong>Cliente sin quintil:</strong><br/>
+                El cliente <strong>{partner.name}</strong> no tiene quintil asignado.<br/>
+                <em>Puede seleccionar un quintil para aplicar el beneficio.</em>
+            </div>
+            '''
+            return False, message
+
+
+
     @api.onchange('plan_id')
     def _compute_promotion_activate(self):
         """Verificador de Promociones Activadas"""
@@ -171,6 +226,10 @@ class SubscriptionQuickCreate(models.TransientModel):
         if self.quintil_flag and not self.quintil_id:
             raise ValidationError("El campo 'Quintil' es obligatorio cuando la opción 'Quintil' está activada.")
 
+        # Validar que el cliente no tenga ya un quintil si se está intentando asignar uno nuevo
+        if self.quintil_flag and self.quintil_id and self.partner_has_quintil:
+            raise ValidationError("Este cliente ya tiene un quintil asignado. No se puede asignar otro quintil.")
+
         # Validación de promoción simplificada
         if self.promotion_id:
             # Validar que la promoción esté activa y vigente
@@ -194,6 +253,11 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'partner_longitude': self.partner_longitude,
             }
             partner = self.env['res.partner'].create(partner_vals)
+        # asignar quintil al cliente si se seleccionó uno nuevo
+        if self.quintil_flag and self.quintil_id and not self.partner_has_quintil:
+            partner.write({
+                'quintil_id': self.quintil_id.id
+            })
 
         # 3. Preparar líneas de pedido
         order_lines_vals = []
@@ -328,6 +392,8 @@ class SubscriptionQuickCreate(models.TransientModel):
         success_message = '🟢 Suscripción creada correctamente.'
         if self.promotion_id:
             success_message += f' Con promoción: {self.promotion_id.name}'
+        if self.quintil_flag and self.quintil_id:
+            success_message += f' Con quintil: {self.quintil_id.name} (asignado al cliente)'
 
         self.env['bus.bus']._sendone(
             self.env.user.partner_id,
@@ -354,6 +420,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         if partner:
             # Cliente encontrado
             partner.geo_localize()
+            has_quintil, quintil_message = self._check_partner_quintil_status(partner)
             self.write({
                 'partner_id': partner.id,
                 'partner_name': partner.name,
@@ -372,7 +439,9 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'identification_id':partner.identification_id,
                 'quintil_user_id':partner.quintil_id,
                 'partner_found': True,
-                'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>'
+                'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>',
+                'partner_has_quintil': has_quintil,
+                'quintil_usage_message': quintil_message,
             })
         else:
             # Cliente no encontrado
@@ -394,6 +463,8 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'zip': False,
                 'identification_id': False,
                 'quintil_user_id': False,
+                'partner_has_quintil': False,
+                'quintil_usage_message': '',
             })
         return {
             'type': 'ir.actions.act_window',
@@ -439,10 +510,14 @@ class SubscriptionQuickCreate(models.TransientModel):
 
         partner = self.env['res.partner'].create(partner_vals)
 
+        has_quintil, quintil_message = self._check_partner_quintil_status(partner)
+
         self.write({
             'partner_id': partner.id,
             'partner_found': True,
-            'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-user-plus"></i> <strong>Cliente creado exitosamente:</strong> ' + partner.name + '</div>'
+            'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-user-plus"></i> <strong>Cliente creado exitosamente:</strong> ' + partner.name + '</div>',
+            'partner_has_quintil': has_quintil,
+            'quintil_usage_message': quintil_message,
         })
 
         return {

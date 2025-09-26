@@ -21,7 +21,6 @@ class SaleOrder(models.Model):
     quintil_id = fields.Many2one(
         comodel_name='cc.isp.quintil',
         string='Quintil',
-        # related='partner_id.quintil_id',
         store=True)
     subsidy_months = fields.Integer(string="Meses de subsidio")
 

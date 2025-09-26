@@ -18,6 +18,21 @@
                     <field name="partner_not_found_message" widget="html" colspan="2" nolabel="1"/>
                 </group>
 
+                <!-- Mensajes informativos -->
+                <div invisible="not partner_not_found_message">
+                    <field name="partner_not_found_message" nolabel="1" readonly="1"/>
+                </div>
+
+                <!-- Mensaje de estado del quintil -->
+                <div invisible="not quintil_usage_message">
+                    <field name="quintil_usage_message" nolabel="1" readonly="1"/>
+                </div>
+
+                <!-- Campos ocultos para control -->
+                <field name="partner_found" invisible="1"/>
+                <field name="partner_has_quintil" invisible="1"/>
+                <field name="can_use_quintil" invisible="1"/>
+
                 <!-- Datos del Cliente -->
                 <group string="Datos del Cliente" invisible="vat == False">
                     <group>
@@ -61,9 +76,13 @@
                     <group>
                         <field name="start_date"/>
                         <field name="next_invoice_date"/>
-                        <field name="quintil_flag"/>
-                        <field name="quintil_id" invisible="not quintil_flag"/>
+<!--                        <field name="quintil_flag"/>-->
+<!--                        <field name="quintil_id" invisible="not quintil_flag"/>-->
                         <field name="courtesy"/>
+                        <field name="quintil_flag" invisible="not can_use_quintil"/>
+
+                        <field name="quintil_id" invisible="not quintil_flag or not can_use_quintil"
+                               required="quintil_flag"/>
                     </group>
                 </group>
 
