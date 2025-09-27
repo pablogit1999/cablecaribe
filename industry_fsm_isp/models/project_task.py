@@ -10,18 +10,20 @@ class ProjectTask(models.Model):
 
     subscription_service_address = fields.Char(string='Dirección de instalación')
     task_checklist_ok = fields.Boolean(string="Checklist completado")
+    onu_serial_domain = fields.Binary(string='onu serial domain', compute='_compute_onus_domain')
     onu_serial_ids = fields.Many2many(
         comodel_name='stock.lot',
+        domain='onu_serial_domain',
         string="ONUs Instaladas",
     )
     it_is_an_installation = fields.Boolean(_('Es una instalación'))
     smartolt_message = fields.Text('Mensaje')
 
-    @api.onchange('user_ids')
-    def _onchange_user_ids(self):
+    @api.depends('user_ids')
+    def _compute_onus_domain(self):
         """Restringir ONUs a bodega asignada al usuario"""
         for task in self:
-            location = task.user_ids[0].stock_location_id
+            location = task.user_ids[0].stock_location_id if task.user_ids else False
             if location:
                 quants = self.env['stock.quant'].search([
                     ('location_id', '=', location.id),
@@ -30,8 +32,7 @@ class ProjectTask(models.Model):
                 lot_ids = quants.mapped('lot_id').ids
                 # Quitar ONU's que ya no estén en la bodega
                 task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
-                return {'domain': {'onu_serial_ids': [('id', 'in', lot_ids)]}}
-        return {'domain': {'onu_serial_ids': []}}
+                task.onu_serial_domain =[('id', 'in', lot_ids)]
 
     def action_create_device_delivery(self):
         picking = self.env['stock.picking'].create({
