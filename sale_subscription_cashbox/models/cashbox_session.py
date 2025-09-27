@@ -7,7 +7,7 @@ class CashboxSession(models.Model):
     _name = 'cashbox.session'
     _description = 'Caja Chica de Servicios'
 
-    name = fields.Char(default="Nueva Sesión", required=True)
+    name = fields.Char(string="Sesión", required=True, copy=False, readonly=True, index=True, default='/')
     user_id = fields.Many2one('res.users', string="Responsable", default=lambda self: self.env.user)
     state = fields.Selection([
         ('draft', 'Borrador'),
@@ -58,7 +58,13 @@ class CashboxSession(models.Model):
                 else:
                     raise UserError(
                         "No se encontró ningún diario de caja para asignar. Por favor configura al menos un diario de tipo 'Caja'.")
+        if vals.get('name', '/') == '/':
+            user = self.env['res.users'].browse(vals.get('user_id')) if vals.get('user_id') else self.env.user
+            prefix = (user.login or '').split('@')[0]
+            seq = self.env['ir.sequence'].next_by_code('cashbox.session') or ''
+            vals['name'] = f"Caja-{prefix}-{seq}"
         return super().create(vals)
+
 
     @api.depends('start_balance', 'end_balance', 'payment_ids')
     def _compute_difference(self):

@@ -9,6 +9,7 @@
     'license': 'GPL-3',
     'depends': ['base', 'payment', 'account', 'sale_subscription_isp'],
     'data': [
+        'data/ir_sequence.xml',
         'security/security.xml',
         'security/ir.model.access.csv',
         'security/ir_rule.xml',

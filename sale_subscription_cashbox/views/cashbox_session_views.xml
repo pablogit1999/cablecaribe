@@ -24,11 +24,15 @@
         <field name="arch" type="xml">
             <form string="Sesión de Caja">
                 <header>
-                    <button name="action_open" type="object" string="Abrir Sesión" invisible="state not in ['draft']" class="btn-primary"/>
-                    <button name="action_open_subscription_wizard" type="object" string="Registrar cobros" invisible="state not in ['open']" class="btn-warning"/>
-                    <button name="action_open_close_wizard" type="object" string="Cerrar Sesión" invisible="state not in ['open']"
+                    <button name="action_open" type="object" string="Abrir Sesión" invisible="state not in ['draft']"
+                            class="btn-primary"/>
+                    <button name="action_open_subscription_wizard" type="object" string="Registrar cobros"
+                            invisible="state not in ['open']" class="btn-warning"/>
+                    <button name="action_open_close_wizard" type="object" string="Cerrar Sesión"
+                            invisible="state not in ['open']"
                             class="btn-secondary"/>
-                    <button name="action_post" type="object" string="Contabilizar" invisible="state not in ['closed']" class="btn-success"/>
+                    <button name="action_post" type="object" string="Contabilizar" invisible="state not in ['closed']"
+                            class="btn-success"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,open,closed,posted"/>
                 </header>
                 <sheet>
@@ -44,14 +48,12 @@
                             <field name="end_balance" readonly="state != 'closed'"/>
                             <field name="difference" readonly="1"/>
                         </group>
-                        <group>
-                            <field name="cash_journal_id" readonly="state != 'draft'"/>
-                            <field name="deposit_journal_id" readonly="state != 'draft'"/>
-                        </group>
+                        <!--                        <group>-->
+                        <!--                            <field name="cash_journal_id" readonly="state != 'draft'"/>-->
+                        <!--                            <field name="deposit_journal_id" readonly="state != 'draft'"/>-->
+                        <!--                        </group>-->
                     </group>
-                    <group>
-                        <field name="payments_by_method" widget="cashbox_session_graph" readonly="1"/>
-                    </group>
+
                     <notebook>
                         <page string="Pagos">
                             <field name="payment_ids">
@@ -63,6 +65,11 @@
                                     <field name="ref" readonly="1"/>
                                 </tree>
                             </field>
+                        </page>
+                        <page string="Pagos por Método" name="payment_by_method" invisible="1">
+                            <group>
+                                <field name="payments_by_method" widget="cashbox_session_graph" readonly="1"/>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
