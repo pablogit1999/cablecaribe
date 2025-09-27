@@ -12,22 +12,23 @@ class SubscriptionQuickCreate(models.TransientModel):
     # Datos del cliente
     partner_name = fields.Char(string="Nombre del Cliente", required=False)
     partner_id = fields.Many2one(comodel_name='res.partner', string="Cliente")
-    vat = fields.Char(string='Tax ID', index=True,
-                      help="The Tax Identification Number. Values here will be validated based on the country format. You can use '/' to indicate that the partner is not subject to tax.")
-    street = fields.Char()
-    street2 = fields.Char()
-    zip = fields.Char(change_default=True)
-    city = fields.Char()
-    state_id = fields.Many2one("res.country.state", string='State', ondelete='restrict',
+    vat = fields.Char(string='Identificación', index=True,
+                      help="El número de identificación. Los valores aquí se validarán según el formato del país. Puedes usar ‘/’ para indicar que el socio no está sujeto a impuestos.")
+    street = fields.Char(string='Calle')
+    street2 = fields.Char(string='Calle 2')
+    zip = fields.Char(string='Código postal', change_default=True)
+    city = fields.Char(string='Ciudad')
+    state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
                                domain="[('country_id', '=?', country_id)]")
-    country_id = fields.Many2one('res.country', string='Country', ondelete='restrict')
-    country_code = fields.Char(related='country_id.code', string="Country Code")
-    partner_latitude = fields.Float(string='Geo Latitude', digits=(10, 7))
-    partner_longitude = fields.Float(string='Geo Longitude', digits=(10, 7))
-    email = fields.Char()
-    phone = fields.Char(unaccent=False)
-    mobile = fields.Char(unaccent=False)
-    identification_id = fields.Many2one('identification.type', string='Identificacion')
+
+    country_id = fields.Many2one('res.country', string='País', ondelete='restrict')
+    country_code = fields.Char(related='country_id.code', string="Código País")
+    partner_latitude = fields.Float(string='Latitud', digits=(10, 7))
+    partner_longitude = fields.Float(string='Longitud', digits=(10, 7))
+    email = fields.Char(string='Email')
+    phone = fields.Char(string='Teléfono', unaccent=False)
+    mobile = fields.Char(string='Celular', unaccent=False)
+    identification_id = fields.Many2one('identification.type', string='Tipo Identificación')
     quintil_user_id = fields.Many2one('cc.isp.quintil', string='Quintil')
     plan_id = fields.Many2one(
         comodel_name='sale.subscription.plan', string="Plan recurrente",
@@ -37,7 +38,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         string='Tipo plan',
         selection=[('simple', 'Internet'),
                    ('duo', 'Internet + CATV'),
-                  ],
+                   ],
         required=False, )
     payment_term_id = fields.Many2one(
         comodel_name='account.payment.term', string="Términos de pago",
@@ -89,7 +90,7 @@ class SubscriptionQuickCreate(models.TransientModel):
     # Control simple
     partner_found = fields.Boolean(string="Cliente encontrado", default=False)
     partner_not_found_message = fields.Html(string="Mensaje", readonly=True)
-    #Tipo de contrato
+    # Tipo de contrato
     type_contract = fields.Selection(
         string='Tipo de contrato',
         selection=[('post', 'Postpago'),
@@ -120,7 +121,8 @@ class SubscriptionQuickCreate(models.TransientModel):
         for record in self:
             record.can_use_quintil = not record.partner_has_quintil
 
-    def _check_partner_quintil_status(self, partner):
+    @staticmethod
+    def _check_partner_quintil_status(partner):
         """
         Verifica si el cliente ya tiene quintil asignado y genera mensajes informativos
         """
@@ -149,8 +151,6 @@ class SubscriptionQuickCreate(models.TransientModel):
             </div>
             '''
             return False, message
-
-
 
     @api.onchange('plan_id')
     def _compute_promotion_activate(self):
@@ -208,7 +208,6 @@ class SubscriptionQuickCreate(models.TransientModel):
                 preview_lines.append(f"📊 Usos disponibles: {remaining} de {promotion.max_usage}")
 
             record.promotion_preview_text = '\n'.join(preview_lines)
-
 
     def action_create_subscription(self):
         self.ensure_one()
@@ -294,7 +293,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
         amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
-        plan_type_search = self.env['cc.isp.plan'].search([('name', '=',self.plan_isp_id.name)])
+        plan_type_search = self.env['cc.isp.plan'].search([('name', '=', self.plan_isp_id.name)])
         if plan_type_search.name == 'Plan SOLOTV':
             plan_type_selected = 'tv'
         else:
@@ -413,7 +412,7 @@ class SubscriptionQuickCreate(models.TransientModel):
     def action_search_partner(self):
         """Buscar cliente por VAT"""
         if not self.vat:
-            raise UserError("Debe ingresar un Tax ID para buscar el cliente.")
+            raise UserError("Debe ingresar un Identificación para buscar el cliente.")
 
         partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
 
@@ -436,8 +435,8 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'street': partner.street,
                 'street2': partner.street2,
                 'zip': partner.zip,
-                'identification_id':partner.identification_id,
-                'quintil_user_id':partner.quintil_id,
+                'identification_id': partner.identification_id,
+                'quintil_user_id': partner.quintil_id,
                 'partner_found': True,
                 'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>',
                 'partner_has_quintil': has_quintil,
@@ -481,12 +480,12 @@ class SubscriptionQuickCreate(models.TransientModel):
             raise UserError("El nombre del cliente es obligatorio.")
 
         if not self.vat:
-            raise UserError("El Tax ID es obligatorio.")
+            raise UserError("El Identificación es obligatorio.")
 
         # Verificar que no exista
         existing_partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
         if existing_partner:
-            raise UserError("Ya existe un cliente con este Tax ID.")
+            raise UserError("Ya existe un cliente con este Identificación.")
 
         # Crear cliente
         partner_vals = {
@@ -504,8 +503,8 @@ class SubscriptionQuickCreate(models.TransientModel):
             'customer_rank': 1,
             'partner_latitude': self.partner_latitude,
             'partner_longitude': self.partner_longitude,
-            'identification_id': self.identification_id,
-            'quintil_id': self.quintil_user_id,
+            'identification_id': self.identification_id.id,
+            'quintil_id': self.quintil_user_id.id
         }
 
         partner = self.env['res.partner'].create(partner_vals)

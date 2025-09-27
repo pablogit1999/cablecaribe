@@ -31,6 +31,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     payment_method_id = fields.Many2one(
         'account.journal',
         string='Diario de Pago',
+        domain=[('type', 'in', ['cash','bank'])],
         required=True,
     )
 

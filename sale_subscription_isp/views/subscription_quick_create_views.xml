@@ -9,13 +9,12 @@
                 <!-- Búsqueda de Cliente -->
                 <group string="Búsqueda de Cliente">
                     <group class="oe_left">
-                        <field name="vat" placeholder="Ingrese Tax ID del cliente"/>
+                        <field name="vat" placeholder="Ingrese Identificación del cliente"/>
                     </group>
                     <group class="oe_right">
                         <button name="action_search_partner" type="object"
                             class="btn-primary" icon="fa-search" invisible="not vat"/>
                     </group>
-                    <field name="partner_not_found_message" widget="html" colspan="2" nolabel="1"/>
                 </group>
 
                 <!-- Mensajes informativos -->
@@ -34,7 +33,7 @@
                 <field name="can_use_quintil" invisible="1"/>
 
                 <!-- Datos del Cliente -->
-                <group string="Datos del Cliente" invisible="vat == False">
+                <group string="Datos del Cliente">
                     <group>
                         <field name="partner_name" readonly="partner_found"/>
                         <field name="email" readonly="partner_found"/>
