@@ -40,7 +40,7 @@
                             <button name="action_get_onu_status" type="object" string="ONU Status"/>
                             <button name="action_get_onu_details" type="object" string="ONU Detalle"/>
                             <button name="action_get_onu_details_sn" type="object" string="ONU Detalle SN"/>
-                             <button name="action_authorize_onu" type="object" string="ONU Authorize"/>
+<!--                             <button name="action_authorize_onu" type="object" string="ONU Authorize"/>-->
                             <button name="action_enable_onu" type="object" string="ONU Enable"/>
                             <button name="action_disable_onu" type="object" string="ONU Disable"/>
                             <button name="action_enable_catv" type="object" string="CATV Enable"/>
