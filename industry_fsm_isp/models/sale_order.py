@@ -1,5 +1,7 @@
-from odoo import models, fields
 from datetime import timedelta
+
+from odoo import models, fields
+
 
 class Subscription(models.Model):
     _inherit = 'sale.order'
@@ -24,8 +26,124 @@ class Subscription(models.Model):
             'partner_id': self.partner_id.id,
             'project_id': project_id.id,
             'sale_order_id': self.id,
-            'planned_date_begin':fields.Date.today(),
+            'planned_date_begin': fields.Date.today(),
             'date_deadline': fields.Date.today() + timedelta(days=2),
             'subscription_service_address': self.partner_id.contact_address,
         }
         self.env['project.task'].create(task_vals)
+
+    def action_activate_service(self, external_id, zone, odb, onu_mode):
+        self.ensure_one()
+        message = ''
+        # Validar estado y cuota
+        installment = self.installment_ids.search([
+            ('subscription_id', '=', self.id),
+            ('name', '=', '100000')
+        ], limit=1)
+
+        if self.subscription_state == '3_progress' and installment and installment.state == 'paid':
+            company = self.company_id or self.env.company
+            conn = ConnectionSmartoltApi(
+                company.smartolt_url,
+                company.smartolt_api_key
+            )
+            try:
+                authorize = self.action_authorize_onu(conn, external_id, zone, odb, onu_mode)
+                if authorize['state']:
+                    json_data = conn.enable_onu(external_id)
+                    if json_data.get('status'):
+                        message += _('🟢 ONU habilitada correctamente.\n\n')
+                        message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                        self.activated = True
+                    else:
+                        message += _('⚠️ Error al habilitar ONU:\n\n')
+                        message += json.dumps(json_data, indent=2, ensure_ascii=False)
+                else:
+                    message += _('⚠️ Error al Autorizar ONU:\n\n')
+                    message += authorize['message']
+            except Exception as e:
+                _logger.exception("Error autorizar/habilitando ONU para %s", self.display_name)
+                message = _("Ocurrió un error al autorizar/habilitar la ONU:\n%s") % str(e)
+        else:
+            message = _("La suscripción no está en progreso o la cuota inicial aún no está pagada.")
+
+        self.display_message('Habilitar ONU', message)
+        return message
+
+    def action_suspend_service(self, external_id):
+        self.ensure_one()
+        message = ''
+
+        if not self.activated:
+            message = _("La suscripción ya está deshabilitada o no fue activada.")
+        else:
+            company = self.company_id or self.env.company
+            conn = ConnectionSmartoltApi(
+                company.smartolt_url,
+                company.get_smartolt_token()
+            )
+            try:
+                json_data = conn.disable_onu(external_id)
+                if json_data.get('status') and json_data.get('response_code') == 'success':
+                    message += _('🟢 ONU deshabilitada correctamente.\n\n')
+                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                    self.activated = False
+                else:
+                    message += _('⚠️ Error al deshabilitar ONU:\n\n')
+                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
+            except Exception as e:
+                _logger.exception("Error deshabilitando ONU para %s", self.display_name)
+                message = _("Ocurrió un error al deshabilitar la ONU:\n%s") % str(e)
+
+        self.display_message(_('Deshabilitar ONU'), message)
+
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'project.task',
+            'view_mode': 'form',
+            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
+            'res_id': self.id,
+            'target': 'main',  # abre en el marco principal y limpia las migas
+        }
+
+    def action_authorize_onu(self, conn, target_sn, zone, odb, onu_mode='Routing'):
+        self.ensure_one()
+        authorize = {
+            'state': False,
+            'message': ''
+        }
+        try:
+            json_data = conn.unconfigured_onus()
+            if json_data.get('status'):
+                onus = json_data['data']['response']
+                onu_id = next((item for item in onus if item["sn"] == target_sn), None)
+                olt_id = onu_id['olt_id']
+                json_data_vlan = conn.get_vlans(olt_id)
+                if json_data_vlan.get('status'):
+                    vlans = json_data['data']['response']
+                    vlan = next((item for item in vlans if item["scope"] == 'internet'), None)
+                    payload_authorize = {
+                        'olt_id': olt_id,
+                        'pon_type': onu_id['pon_type'],
+                        'board': onu_id['board'],
+                        'port': onu_id['port'],
+                        'sn': onu_id['sn'],
+                        'vlan': vlan['vlan'],
+                        'onu_type': onu_id['onu_type_id'],
+                        'zone': zone,
+                        'odb': odb,
+                        'name': self.partner_id.name,
+                        'address_or_comment': self.partner_id.street,
+                        'onu_mode': onu_mode,
+                        'onu_external_id': target_sn
+                    }
+                    json_data_authorize = conn.authorize_onu(payload_authorize)
+                    if json_data_authorize.get('status'):
+                        authorize.update({'state': True})
+                    else:
+                        authorize.update({'state': False})
+            else:
+                authorize.update({'state': False})
+        except Exception as e:
+            authorize.update({'state': False, 'message': str(e)})
+        return authorize
