@@ -40,6 +40,7 @@ class ConnectionSmartoltApi:
                 req.prepare_url(url, params)
                 url = req.url
             json_payload = json.dumps(payload or {})
+            _logger.info("Payload %s", json_payload)
             data_received = rq(
                 method=method,
                 url=url,
@@ -297,7 +298,6 @@ class ConnectionSmartoltApi:
 
     def authorize_onu(self, payload_authorize=None):
         payload = payload_authorize
-        _logger.info("Payload %s", payload)
         return self._make_smartolt_request(
             endpoint=f'/api/onu/authorize_onu',
             method='POST',
