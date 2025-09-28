@@ -17,20 +17,21 @@
                                 string="Autorizar"
                                 title="Autorizar dispositivos"
                                 class="oe_stat_button btn-primary"
+                                invisible='A'
                                 icon="fa-bolt"/>
                         <button name="action_activate_device"
                                 type="object"
                                 string="Habilitar"
                                 title="Activar dispositivos"
                                 class="oe_stat_button btn-primary"
-                                invisible="['|',(authorize_state == False),(onu_activated == False)]"
+                                invisible="not authorize_state or onu_activated"
                                 icon="fa-bolt"/>
                         <button name="action_inactivate_device"
                                 type="object"
                                 string="Deshabilitar"
                                 title="Desactivar dispositivos"
                                 class="oe_stat_button btn-primary"
-                                invisible="['|',(authorize_state == False),(onu_activated == True)]"
+                                invisible="not (authorize_state and onu_activated)"
                                 icon="fa-bolt"/>
                     </div>
                     <group>

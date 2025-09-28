@@ -1,5 +1,6 @@
 # Copyright 2025 Manexware S.A.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+import json
 import logging
 from datetime import timedelta
 
@@ -14,7 +15,6 @@ class Subscription(models.Model):
 
     subscription_device_ids = fields.One2many('project.task', 'sale_order_id', string="Dispositivos")
     fsm_task_id = fields.Many2one('project.task', string="Tarea de instalación")
-
 
     def _create_installation_task(self):
         """Crear una orden FSM (tarea) al confirmar la suscripción"""
@@ -181,11 +181,11 @@ class Subscription(models.Model):
                         json_data_authorize = conn.authorize_onu(payload_authorize)
                         _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
                         if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
-                            authorize.update({'state': True,'status_code': json_data_authorize.get('status_code')})
+                            authorize.update({'state': True, 'status_code': json_data_authorize.get('status_code')})
                         else:
-                            authorize.update({'state': False,'status_code': json_data_authorize.get('status_code')})
+                            authorize.update({'state': False, 'status_code': json_data_authorize.get('status_code')})
             else:
-                authorize.update({'state': False,'status_code': json_data.get('status_code')})
+                authorize.update({'state': False, 'status_code': json_data.get('status_code')})
         except Exception as e:
             _logger.exception("Exception authorize_onu: %s", str(e))
             authorize.update({'state': False, 'message': str(e)})
