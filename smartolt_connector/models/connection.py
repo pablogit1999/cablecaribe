@@ -19,7 +19,7 @@ class ConnectionSmartoltApi:
         self.url = url
 
     def get_headers(self):
-        headers = {'X-Token': self.smartolt_api_key, 'Content-Type': 'application/json'}
+        headers = {'X-Token': self.smartolt_api_key}
         return headers
 
     def get_smartolt_url(self):
@@ -39,13 +39,13 @@ class ConnectionSmartoltApi:
                 req = PreparedRequest()
                 req.prepare_url(url, params)
                 url = req.url
-            json_payload = json.dumps(payload or {})
-            _logger.info("Payload %s", json_payload)
+            payload = payload
+            _logger.info("Payload %s", payload)
             data_received = rq(
                 method=method,
                 url=url,
                 headers=headers,
-                data=json_payload,
+                data=payload,
                 files=files or []
             )
             if data_received.status_code == 200:
