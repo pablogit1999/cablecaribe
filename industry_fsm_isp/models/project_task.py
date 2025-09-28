@@ -92,7 +92,7 @@ class ProjectTask(models.Model):
         self.ensure_one()
         messages = []
         for onu in self.onu_serial_ids:
-            result_msg = self.sale_order_id.action_activate_service(onu.name, self.zone, self.odb, self.onu_mode)
+            result_msg = self.sale_order_id.action_activate_service(onu.name)
             messages.append(result_msg)
         if messages:
             self.smartolt_message = "\n".join(messages)
@@ -109,7 +109,7 @@ class ProjectTask(models.Model):
         self.ensure_one()
         messages = []
         for onu in self.onu_serial_ids:
-            result_msg = self.sale_order_id.action_inactivate_service(onu.name, self.zone, self.odb, self.onu_mode)
+            result_msg = self.sale_order_id.action_inactivate_service(onu.name)
             messages.append(result_msg)
         if messages:
             self.smartolt_message = "\n".join(messages)

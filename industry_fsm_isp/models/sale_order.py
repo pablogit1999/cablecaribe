@@ -52,7 +52,6 @@ class Subscription(models.Model):
                 authorize = self.action_authorize_onu(conn, external_id, zone, odb, onu_mode)
                 if not authorize['state']:
                     message += _('⚠️ Error al Autorizar ONU:\n\n')
-                    message += f"{authorize['status_code']}\n\n"
                     message += authorize['message']
                 self.fsm_task_id.authorize_state = authorize['state']
             except Exception as e:
@@ -64,7 +63,7 @@ class Subscription(models.Model):
         self.display_message('Autorizar ONU', message)
         return message
 
-    def action_activate_service(self, external_id, zone, odb, onu_mode):
+    def action_activate_service(self, external_id):
         self.ensure_one()
         message = ''
         # Validar estado y cuota
@@ -181,11 +180,11 @@ class Subscription(models.Model):
                         json_data_authorize = conn.authorize_onu(payload_authorize)
                         _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
                         if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
-                            authorize.update({'state': True, 'status_code': json_data_authorize.get('status_code')})
+                            authorize.update({'state': True})
                         else:
-                            authorize.update({'state': False, 'status_code': json_data_authorize.get('status_code')})
+                            authorize.update({'state': False})
             else:
-                authorize.update({'state': False, 'status_code': json_data.get('status_code')})
+                authorize.update({'state': False})
         except Exception as e:
             _logger.exception("Exception authorize_onu: %s", str(e))
             authorize.update({'state': False, 'message': str(e)})
