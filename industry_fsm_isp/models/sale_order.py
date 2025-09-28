@@ -3,7 +3,7 @@
 import logging
 from datetime import timedelta
 
-from odoo import models, fields
+from odoo import models, fields, _
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
 _logger = logging.getLogger(__name__)
