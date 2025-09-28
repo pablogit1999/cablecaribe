@@ -17,7 +17,7 @@
                                 string="Autorizar"
                                 title="Autorizar dispositivos"
                                 class="oe_stat_button btn-primary"
-                                invisible='A'
+                                invisible='authorize_state'
                                 icon="fa-bolt"/>
                         <button name="action_activate_device"
                                 type="object"
