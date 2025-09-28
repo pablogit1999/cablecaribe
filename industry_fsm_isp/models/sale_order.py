@@ -123,7 +123,7 @@ class Subscription(models.Model):
                 json_data_vlan = conn.get_vlans(olt_id)
                 _logger.info("Respuesta get_vlans: %s", json_data_vlan)
                 if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
-                    vlans = json_data['data']['response']
+                    vlans = json_data_vlan['data']['response']
                     _logger.info("vlan_dict: %s", vlans)
                     vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
                     _logger.info("vlan_dict: %s", vlan_dict)
