@@ -471,7 +471,7 @@ class SaleOrder(models.Model):
             }
         )
 
-    def action_activate_service(self, external_id):
+    def action_activate_service(self, external_id, zone, odb, onu_mode):
         self.ensure_one()
         message = ''
         # Validar estado y cuota
@@ -484,20 +484,23 @@ class SaleOrder(models.Model):
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(
                 company.smartolt_url,
-                company.get_smartolt_token()
+                company.smartolt_api_key
             )
             try:
-                json_data = conn.enable_onu(external_id)
-                if json_data.get('status') and json_data.get('response_code') == 'success':
-                    message += _('🟢 ONU habilitada correctamente.\n\n')
-                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
-                    self.activated = True
+                if self.action_authorize_onu(conn, external_id, zone, odb, onu_mode):
+                    json_data = conn.enable_onu(external_id)
+                    if json_data.get('status') and json_data.get('response_code') == 'success':
+                        message += _('🟢 ONU habilitada correctamente.\n\n')
+                        message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                        self.activated = True
+                    else:
+                        message += _('⚠️ Error al habilitar ONU:\n\n')
+                        message += json.dumps(json_data, indent=2, ensure_ascii=False)
                 else:
-                    message += _('⚠️ Error al habilitar ONU:\n\n')
-                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
+                    message += _('⚠️ Error al Autorizar ONU:\n\n')
             except Exception as e:
-                _logger.exception("Error habilitando ONU para %s", self.display_name)
-                message = _("Ocurrió un error al habilitar la ONU:\n%s") % str(e)
+                _logger.exception("Error autorizar/habilitando ONU para %s", self.display_name)
+                message = _("Ocurrió un error al autorizar/habilitar la ONU:\n%s") % str(e)
         else:
             message = _("La suscripción no está en progreso o la cuota inicial aún no está pagada.")
 
@@ -539,3 +542,42 @@ class SaleOrder(models.Model):
             'res_id': self.id,
             'target': 'main',  # abre en el marco principal y limpia las migas
         }
+
+    def action_authorize_onu(self, conn, target_sn, zone, odb, onu_mode='Routing'):
+        self.ensure_one()
+        message = False
+        try:
+            json_data = conn.unconfigured_onus()
+            if json_data.get('status') and json_data.get('response_code') == 'success':
+                onus = json_data['data']['response']
+                onu_id = next((item for item in onus if item["sn"] == target_sn), None)
+                olt_id = onu_id['olt_id']
+                json_data_vlan = conn.get_vlans(olt_id)
+                if json_data_vlan.get('status') and json_data.get('response_code') == 'success':
+                    vlans = json_data['data']['response']
+                    vlan = next((item for item in vlans if item["scope"] == 'internet'), None)
+                    payload_authorize = {
+                        'olt_id': olt_id,
+                        'pon_type': onu_id['pon_type'],
+                        'board': onu_id['board'],
+                        'port': onu_id['port'],
+                        'sn': onu_id['sn'],
+                        'vlan': vlan['vlan'],
+                        'onu_type': onu_id['onu_type_id'],
+                        'zone': zone,
+                        'odb': odb,
+                        'name': self.partner_id.name,
+                        'address_or_comment': self.partner_id.street,
+                        'onu_mode': onu_mode,
+                        'onu_external_id': target_sn
+                    }
+                    json_data = conn.authorize_onu(payload_authorize)
+                    if json_data.get('status') and json_data.get('response_code') == 'success':
+                        message = True
+                    else:
+                        message=False
+            else:
+                message = False
+        except Exception as e:
+            message=False
+        return message

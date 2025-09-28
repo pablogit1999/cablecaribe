@@ -23,14 +23,18 @@
                         <group string="Equipos instalados">
                             <field name="onu_serial_domain" invisible="1"/>
                             <field name="onu_serial_ids" widget="many2many_tags"/>
-                            <field name="smartolt_message"/>
+                            <field name="zone" string="Precinto"/>
+                            <field name="odb"/>
+                            <field name="onu_mode"/>
                         </group>
                         <group string="Dirección de la instalación">
                             <field name="subscription_service_address"/>
                             <field name="task_checklist_ok"/>
                         </group>
                     </group>
-
+                    <group>
+                        <field name="smartolt_message"/>
+                    </group>
                 </page>
             </xpath>
         </field>

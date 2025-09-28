@@ -18,21 +18,32 @@ class ProjectTask(models.Model):
     )
     it_is_an_installation = fields.Boolean(_('Es una instalación'))
     smartolt_message = fields.Text('Mensaje')
+    onu_mode = fields.Selection(
+        string='Modelo de onu',
+        selection=[('Routing', 'Routing'), ('Bridging', 'Bridging')],
+        default='Routing'
+    )
+    zone = fields.Char(string='Zona')
+    odb = fields.Char(string='ODB', default='Splitter325') \
 
-    @api.depends('user_ids')
+    @ api.depends('user_ids')
     def _compute_onus_domain(self):
         """Restringir ONUs a bodega asignada al usuario"""
         for task in self:
-            location = task.user_ids[0].stock_location_id if task.user_ids else False
-            if location:
-                quants = self.env['stock.quant'].search([
-                    ('location_id', '=', location.id),
-                    ('quantity', '>', 0)
-                ])
-                lot_ids = quants.mapped('lot_id').ids
-                # Quitar ONU's que ya no estén en la bodega
-                task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
-                task.onu_serial_domain =[('id', 'in', lot_ids)]
+            if task.user_ids:
+                location = task.user_ids[0].stock_location_id if task.user_ids else False
+                if location:
+                    quants = self.env['stock.quant'].search([
+                        ('location_id', '=', location.id),
+                        ('quantity', '>', 0)
+                    ])
+                    lot_ids = quants.mapped('lot_id').ids
+                    # Quitar ONU's que ya no estén en la bodega
+                    task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
+                    task.onu_serial_domain = [('id', 'in', lot_ids)]
+                    continue
+            # fallback obligatorio
+            task.onu_serial_domain = [('id', '=', False)]
 
     def action_create_device_delivery(self):
         picking = self.env['stock.picking'].create({
@@ -56,10 +67,10 @@ class ProjectTask(models.Model):
         self.ensure_one()
         messages = []
         for onu in self.onu_serial_ids:
-            result_msg = self.sale_order_id.action_activate_service(onu.name)
+            result_msg = self.sale_order_id.action_activate_service(onu.name, self.zone, self.odb, self.onu_mode)
             messages.append(result_msg)
         if messages:
-            self.smartolt_message =  "\n".join(messages)
+            self.smartolt_message = "\n".join(messages)
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'project.task',

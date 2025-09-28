@@ -293,28 +293,6 @@ class ConnectionSmartoltApi:
         )
 
     def authorize_onu(self, payload_authorize=None):
-        # payload = json.dumps({
-        #     'olt_id': olt_id,
-        #     'pon_type': pon_type,
-        #     'board': board,
-        #     'port': port,
-        #     'sn': sn,
-        #     'vlan': vlan,
-        #     'onu_type': onu_type,
-        #     'zone': zone,
-        #     'odb': odb,
-        #     'name': name,
-        #     'address_or_comment': address_or_comment,
-        #     'onu_mode': onu_mode,
-        #     'onu_external_id': onu_external_id,
-        #     'cvlan': cvlan,
-        #     'svlan': svlan,
-        #     'custom_profile': custom_profile,
-        #     'tag_transform_mode': tag_transform_mode,
-        #     'use_other_all_tls_vlan': use_other_all_tls_vlan,
-        #     'upload_speed_profile_name': upload_speed_profile_name,
-        #     'download_speed_profile_name': download_speed_profile_name
-        # })
         payload = json.dumps(payload_authorize) or {}
         return self._make_smartolt_request(
             endpoint=f'/api/onu/authorize_onu',

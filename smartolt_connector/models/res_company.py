@@ -1,10 +1,8 @@
-import json
 import logging
 
-import requests
-from requests import exceptions, request as rq, PreparedRequest
+from .connection import ConnectionSmartoltApi
 
-from odoo import models, fields, api
+from odoo import models, fields
 
 _logger = logging.getLogger(__name__)
 
@@ -27,3 +25,7 @@ class ResCompany(models.Model):
         }
         return data
 
+    def get_smartolt_api_client(self):
+        """Devuelve una instancia del cliente API con los datos del wizard."""
+        self.ensure_one()
+        return ConnectionSmartoltApi(self.smartolt_url, self.smartolt_api_key)

@@ -139,13 +139,13 @@ class SmartoltTestWizard(models.TransientModel):
             self.message = f"Ocurrió un error: {str(e)}"
         return self._return_wizard()
 
-    def action_get_vlans(self):
+    def action_get_vlans(self, olt_id):
         """Consulta VLANs registradas en SmartOLT."""
         self.ensure_one()
         conn = self._get_api_client()
         self.message = ''
         try:
-            json_data = conn.get_vlans(self.olt_id)
+            json_data = conn.get_vlans(olt_id)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message = json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
             else:
@@ -177,12 +177,15 @@ class SmartoltTestWizard(models.TransientModel):
         try:
             json_data = conn.unconfigured_onus()
             if json_data.get('status') and json_data.get('response_code') == 'success':
-                self.message = json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                onus = json_data['data']['response']
+                self.message = json.dumps(onus, indent=2, ensure_ascii=False)
             else:
                 self.message = json.dumps(json_data, indent=2, ensure_ascii=False)
         except Exception as e:
             self.message = f"Ocurrió un error: {str(e)}"
         return self._return_wizard()
+
+
 
     def action_get_unconfigured_onus_olt(self):
         """Consulta Unconfigured ONUs por OLT ID registradas en SmartOLT."""
@@ -192,7 +195,8 @@ class SmartoltTestWizard(models.TransientModel):
         try:
             json_data = conn.unconfigured_onus_for_olt(self.olt_id, )
             if json_data.get('status') and json_data.get('response_code') == 'success':
-                self.message = json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                onus = json_data['data']['response']
+                self.message = json.dumps(onus, indent=2, ensure_ascii=False)
             else:
                 self.message = json.dumps(json_data, indent=2, ensure_ascii=False)
         except Exception as e:
@@ -318,19 +322,6 @@ class SmartoltTestWizard(models.TransientModel):
             self.message = f"Ocurrió un error: {str(e)}"
         return self._return_wizard()
 
-    def action_authorize_onu(self):
-        self.ensure_one()
-        conn = self._get_api_client()
-        self.message = ''
-        try:
-            json_data = conn.authorize_onu(self.payload_authorize)
-            if json_data.get('status') and json_data.get('response_code') == 'success':
-                self.message = json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
-            else:
-                self.message = json.dumps(json_data, indent=2, ensure_ascii=False)
-        except Exception as e:
-            self.message = f"Ocurrió un error: {str(e)}"
-        return self._return_wizard()
 
     def action_all_onus_gps(self):
         self.ensure_one()
