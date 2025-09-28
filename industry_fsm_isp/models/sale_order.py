@@ -52,7 +52,7 @@ class Subscription(models.Model):
                 authorize = self.action_authorize_onu(conn, external_id, zone, odb, onu_mode)
                 if authorize['state']:
                     json_data = conn.enable_onu(external_id)
-                    if json_data.get('status'):
+                    if json_data.get('status') and json_data.get('response_code') == 'success':
                         message += _('🟢 ONU habilitada correctamente.\n\n')
                         message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
                         self.activated = True
@@ -115,23 +115,27 @@ class Subscription(models.Model):
         }
         try:
             json_data = conn.unconfigured_onus()
-            _logger.exception("Respuesta unconfigured_onus: %s", json_data)
-            if json_data.get('status'):
+            # _logger.info("Respuesta unconfigured_onus: %s", json_data)
+            if json_data.get('status') and json_data.get('response_code') == 'success':
                 onus = json_data['data']['response']
                 onu_id = next((item for item in onus if item["sn"] == target_sn), None)
                 olt_id = onu_id['olt_id']
                 json_data_vlan = conn.get_vlans(olt_id)
-                _logger.exception("Respuesta get_vlans: %s", json_data_vlan)
-                if json_data_vlan.get('status'):
+                _logger.info("Respuesta get_vlans: %s", json_data_vlan)
+                if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
                     vlans = json_data['data']['response']
-                    vlan = next((item for item in vlans if item["scope"] == 'internet'), None)
+                    _logger.info("vlan_dict: %s", vlans)
+                    vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
+                    _logger.info("vlan_dict: %s", vlan_dict)
+                    vlan = vlan_dict['vlan']
+                    _logger.info("vlan: %s", vlan)
                     payload_authorize = {
                         'olt_id': olt_id,
                         'pon_type': onu_id['pon_type'],
                         'board': onu_id['board'],
                         'port': onu_id['port'],
                         'sn': onu_id['sn'],
-                        'vlan': vlan['vlan'],
+                        'vlan': vlan,
                         'onu_type': onu_id['onu_type_id'],
                         'zone': zone,
                         'odb': odb,
@@ -140,15 +144,16 @@ class Subscription(models.Model):
                         'onu_mode': onu_mode,
                         'onu_external_id': target_sn
                     }
-                    _logger.exception("Payload authorize_onu: %s", payload_authorize)
+                    _logger.info("Payload authorize_onu: %s", payload_authorize)
                     json_data_authorize = conn.authorize_onu(payload_authorize)
-                    _logger.exception("Respuesta authorize_onu: %s", json_data_authorize)
-                    if json_data_authorize.get('status'):
+                    _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
+                    if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
                         authorize.update({'state': True})
                     else:
                         authorize.update({'state': False})
             else:
                 authorize.update({'state': False})
         except Exception as e:
+            _logger.exception("Exception authorize_onu: %s", str(e))
             authorize.update({'state': False, 'message': str(e)})
         return authorize
