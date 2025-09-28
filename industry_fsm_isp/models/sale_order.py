@@ -1,7 +1,12 @@
+# Copyright 2025 Manexware S.A.
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+import logging
 from datetime import timedelta
 
 from odoo import models, fields
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
+
+_logger = logging.getLogger(__name__)
 
 
 class Subscription(models.Model):
