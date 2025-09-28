@@ -133,7 +133,7 @@ class Subscription(models.Model):
                     upload_speed_profile_name = self.sale_plan_id.upload_speed_profile_name
                     download_speed_profile_name = self.sale_plan_id.download_speed_profile_name
                     payload_authorize = {
-                        'olt_id': int(olt_id),
+                        'olt_id': olt_id,
                         'pon_type': onu_id['pon_type'],
                         'board': onu_id['board'],
                         'port': onu_id['port'],
