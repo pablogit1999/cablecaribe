@@ -149,7 +149,7 @@ class Subscription(models.Model):
                         'upload_speed_profile_name': upload_speed_profile_name,
                         'download_speed_profile_name': download_speed_profile_name
                     }
-                    _logger.info("Payload authorize_onu: %s", payload_authorize)
+                    # _logger.info("Payload authorize_onu: %s", payload_authorize)
                     json_data_authorize = conn.authorize_onu(payload_authorize)
                     _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
                     if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
