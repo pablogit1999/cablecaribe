@@ -61,7 +61,7 @@ class Subscription(models.Model):
                         message += json.dumps(json_data, indent=2, ensure_ascii=False)
                 else:
                     message += _('⚠️ Error al Autorizar ONU:\n\n')
-                    message += authorize['status_code\n\n']
+                    message += f"{authorize['status_code']}\n\n"
                     message += authorize['message']
             except Exception as e:
                 _logger.exception("Error autorizar/habilitando ONU para %s", self.display_name)
