@@ -147,42 +147,43 @@ class Subscription(models.Model):
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 onus = json_data['data']['response']
                 onu_id = next((item for item in onus if item["sn"] == target_sn), None)
-                olt_id = onu_id['olt_id']
-                json_data_vlan = conn.get_vlans(olt_id)
-                # _logger.info("Respuesta get_vlans: %s", json_data_vlan)
-                if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
-                    vlans = json_data_vlan['data']['response']
-                    # _logger.info("vlans: %s", vlans)
-                    vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
-                    # _logger.info("vlan_dict: %s", vlan_dict)
-                    vlan = vlan_dict['vlan']
-                    # _logger.info("vlan: %s", vlan)
-                    upload_speed_profile_name = self.sale_plan_id.upload_speed_profile_name
-                    download_speed_profile_name = self.sale_plan_id.download_speed_profile_name
-                    payload_authorize = {
-                        'olt_id': olt_id,
-                        'pon_type': onu_id['pon_type'],
-                        'board': str(onu_id['board']),
-                        'port': str(onu_id['port']),
-                        'sn': onu_id['sn'],
-                        'onu_type': onu_id['onu_type_name'],
-                        'onu_mode': onu_mode,
-                        'vlan': vlan,
-                        'zone': zone,
-                        'odb': odb,
-                        'name': self.partner_id.name,
-                        'address_or_comment': self.partner_id.street,
-                        'onu_external_id': target_sn,
-                        'upload_speed_profile_name': upload_speed_profile_name,
-                        'download_speed_profile_name': download_speed_profile_name
-                    }
-                    # _logger.info("Payload authorize_onu: %s", payload_authorize)
-                    json_data_authorize = conn.authorize_onu(payload_authorize)
-                    _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
-                    if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
-                        authorize.update({'state': True,'status_code': json_data_authorize.get('status_code')})
-                    else:
-                        authorize.update({'state': False,'status_code': json_data_authorize.get('status_code')})
+                if onu_id:
+                    olt_id = onu_id['olt_id']
+                    json_data_vlan = conn.get_vlans(olt_id)
+                    # _logger.info("Respuesta get_vlans: %s", json_data_vlan)
+                    if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
+                        vlans = json_data_vlan['data']['response']
+                        # _logger.info("vlans: %s", vlans)
+                        vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
+                        # _logger.info("vlan_dict: %s", vlan_dict)
+                        vlan = vlan_dict['vlan']
+                        # _logger.info("vlan: %s", vlan)
+                        upload_speed_profile_name = self.sale_plan_id.upload_speed_profile_name
+                        download_speed_profile_name = self.sale_plan_id.download_speed_profile_name
+                        payload_authorize = {
+                            'olt_id': olt_id,
+                            'pon_type': onu_id['pon_type'],
+                            'board': str(onu_id['board']),
+                            'port': str(onu_id['port']),
+                            'sn': onu_id['sn'],
+                            'onu_type': onu_id['onu_type_name'],
+                            'onu_mode': onu_mode,
+                            'vlan': vlan,
+                            'zone': zone,
+                            'odb': odb,
+                            'name': self.partner_id.name,
+                            'address_or_comment': self.partner_id.street,
+                            'onu_external_id': target_sn,
+                            'upload_speed_profile_name': upload_speed_profile_name,
+                            'download_speed_profile_name': download_speed_profile_name
+                        }
+                        # _logger.info("Payload authorize_onu: %s", payload_authorize)
+                        json_data_authorize = conn.authorize_onu(payload_authorize)
+                        _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
+                        if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
+                            authorize.update({'state': True,'status_code': json_data_authorize.get('status_code')})
+                        else:
+                            authorize.update({'state': False,'status_code': json_data_authorize.get('status_code')})
             else:
                 authorize.update({'state': False,'status_code': json_data.get('status_code')})
         except Exception as e:
