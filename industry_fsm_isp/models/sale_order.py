@@ -130,7 +130,8 @@ class Subscription(models.Model):
                     vlan = vlan_dict['vlan']
                     _logger.info("vlan: %s", vlan)
                     payload_authorize = {
-                        'olt_id': int(olt_id),
+                        'olt_id': olt_id,
+                        'specify_olt_id': olt_id,
                         'pon_type': onu_id['pon_type'],
                         'board': onu_id['board'],
                         'port': onu_id['port'],
