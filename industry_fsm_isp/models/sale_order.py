@@ -33,7 +33,7 @@ class Subscription(models.Model):
         }
         self.env['project.task'].create(task_vals)
 
-    def action_activate_service(self, external_id, zone, odb, onu_mode):
+    def action_authorize_service(self, external_id, zone, odb, onu_mode):
         self.ensure_one()
         message = ''
         # Validar estado y cuota
@@ -50,29 +50,55 @@ class Subscription(models.Model):
             )
             try:
                 authorize = self.action_authorize_onu(conn, external_id, zone, odb, onu_mode)
-                if authorize['state']:
-                    json_data = conn.enable_onu(external_id)
-                    if json_data.get('status') and json_data.get('response_code') == 'success':
-                        message += _('🟢 ONU habilitada correctamente.\n\n')
-                        message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
-                        self.activated = True
-                    else:
-                        message += _('⚠️ Error al habilitar ONU:\n\n')
-                        message += json.dumps(json_data, indent=2, ensure_ascii=False)
-                else:
+                if not authorize['state']:
                     message += _('⚠️ Error al Autorizar ONU:\n\n')
                     message += f"{authorize['status_code']}\n\n"
                     message += authorize['message']
+                self.fsm_task_id.authorize_state = authorize['state']
             except Exception as e:
                 _logger.exception("Error autorizar/habilitando ONU para %s", self.display_name)
                 message = _("Ocurrió un error al autorizar/habilitar la ONU:\n%s") % str(e)
         else:
             message = _("La suscripción no está en progreso o la cuota inicial aún no está pagada.")
 
+        self.display_message('Autorizar ONU', message)
+        return message
+
+    def action_activate_service(self, external_id, zone, odb, onu_mode):
+        self.ensure_one()
+        message = ''
+        # Validar estado y cuota
+        installment = self.installment_ids.search([
+            ('subscription_id', '=', self.id),
+            ('name', '=', '100000')
+        ], limit=1)
+
+        if self.subscription_state == '3_progress' and installment and installment.state == 'paid':
+            company = self.company_id or self.env.company
+            conn = ConnectionSmartoltApi(
+                company.smartolt_url,
+                company.smartolt_api_key
+            )
+            try:
+                json_data = conn.enable_onu(external_id)
+                if json_data.get('status') and json_data.get('response_code') == 'success':
+                    message += _('🟢 ONU habilitada correctamente.\n\n')
+                    message += json.dumps(json.loads(json_data['data']['response']), indent=2, ensure_ascii=False)
+                    self.activated = True
+                    self.task_id.onu_activated = True
+                else:
+                    message += _('⚠️ Error al habilitar ONU:\n\n')
+                    message += json.dumps(json.loads(json_data), indent=2, ensure_ascii=False)
+            except Exception as e:
+                _logger.exception("Error habilitando ONU para %s", self.display_name)
+                message = _("Ocurrió un error al habilitar la ONU:\n%s") % str(e)
+        else:
+            message = _("La suscripción no está en progreso o la cuota inicial aún no está pagada.")
+
         self.display_message('Habilitar ONU', message)
         return message
 
-    def action_suspend_service(self, external_id):
+    def action_inactivate_service(self, external_id):
         self.ensure_one()
         message = ''
 
@@ -88,11 +114,12 @@ class Subscription(models.Model):
                 json_data = conn.disable_onu(external_id)
                 if json_data.get('status') and json_data.get('response_code') == 'success':
                     message += _('🟢 ONU deshabilitada correctamente.\n\n')
-                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                    message += json.dumps(json.loads(json_data['data']['response']), indent=2, ensure_ascii=False)
                     self.activated = False
+                    self.task_id.onu_activated = False
                 else:
                     message += _('⚠️ Error al deshabilitar ONU:\n\n')
-                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
+                    message += json.dumps(json.loads(json_data), indent=2, ensure_ascii=False)
             except Exception as e:
                 _logger.exception("Error deshabilitando ONU para %s", self.display_name)
                 message = _("Ocurrió un error al deshabilitar la ONU:\n%s") % str(e)

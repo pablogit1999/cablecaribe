@@ -24,7 +24,15 @@ class ProjectTask(models.Model):
         default='Routing'
     )
     zone = fields.Char(string='Zona')
-    odb = fields.Char(string='ODB', default='Splitter325') \
+    odb = fields.Char(string='ODB', default='Splitter325')
+    authorize_state = fields.Boolean(
+        string='Autorizada',
+        readonly=True,
+        required=False)
+    onu_activated = fields.Boolean(
+        string='ONU Activa',
+        readonly=True,
+        required=False)
 
     @ api.depends('user_ids')
     def _compute_onus_domain(self):
@@ -63,11 +71,45 @@ class ProjectTask(models.Model):
         self.device_delivery_picking_id = picking.id
         return True
 
+    def action_authorize_device(self):
+        self.ensure_one()
+        messages = []
+        for onu in self.onu_serial_ids:
+            result_msg = self.sale_order_id.action_authorize_service(onu.name, self.zone, self.odb, self.onu_mode)
+            messages.append(result_msg)
+        if messages:
+            self.smartolt_message = "\n".join(messages)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'project.task',
+            'view_mode': 'form',
+            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
+            'res_id': self.id,
+            'target': 'main',  # abre en el marco principal y limpia las migas
+        }
+
     def action_activate_device(self):
         self.ensure_one()
         messages = []
         for onu in self.onu_serial_ids:
             result_msg = self.sale_order_id.action_activate_service(onu.name, self.zone, self.odb, self.onu_mode)
+            messages.append(result_msg)
+        if messages:
+            self.smartolt_message = "\n".join(messages)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'project.task',
+            'view_mode': 'form',
+            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
+            'res_id': self.id,
+            'target': 'main',  # abre en el marco principal y limpia las migas
+        }
+
+    def action_inactivate_device(self):
+        self.ensure_one()
+        messages = []
+        for onu in self.onu_serial_ids:
+            result_msg = self.sale_order_id.action_inactivate_service(onu.name, self.zone, self.odb, self.onu_mode)
             messages.append(result_msg)
         if messages:
             self.smartolt_message = "\n".join(messages)
