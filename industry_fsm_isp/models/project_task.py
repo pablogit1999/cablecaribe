@@ -27,11 +27,11 @@ class ProjectTask(models.Model):
     odb = fields.Char(string='ODB', default='Splitter325')
     authorize_state = fields.Boolean(
         string='Autorizada',
-        readonly=True,
+        readonly=False,
         required=False)
     onu_activated = fields.Boolean(
         string='ONU Activa',
-        readonly=True,
+        readonly=False,
         required=False)
 
     @ api.depends('user_ids')
