@@ -296,7 +296,8 @@ class ConnectionSmartoltApi:
         )
 
     def authorize_onu(self, payload_authorize=None):
-        payload = json.dumps(payload_authorize) or {}
+        payload = payload_authorize
+        _logger.info("Payload %s", payload)
         return self._make_smartolt_request(
             endpoint=f'/api/onu/authorize_onu',
             method='POST',
