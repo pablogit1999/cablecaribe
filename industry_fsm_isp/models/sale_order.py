@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from odoo import models, fields
+from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
 
 class Subscription(models.Model):

@@ -1,12 +1,10 @@
 # Copyright 2025 Manexware S.A.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
-import json
 import logging
 
 from dateutil.relativedelta import relativedelta
 
-from odoo import fields, models, api, _
-from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
+from odoo import fields, models, api
 
 _logger = logging.getLogger(__name__)
 
@@ -307,7 +305,6 @@ class SaleOrder(models.Model):
                     # Cuotas de servicio mensual
                     service_base = plan_base_amount + sop_final
 
-
                     # Aplicar promoción automáticamente
                     promotion_result = self._apply_promotion_discount_auto(service_base, month_index)
 
@@ -315,7 +312,6 @@ class SaleOrder(models.Model):
                     has_promotion = promotion_result['has_promotion']
                     service_iva = service_total * (tax_rate / 100.0)
                     final_total = service_total + service_iva + tax_911_amount + tax_red_cross_amount
-
 
                     vals = {
                         'name': installment_code,
