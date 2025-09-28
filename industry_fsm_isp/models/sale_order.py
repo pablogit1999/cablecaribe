@@ -83,12 +83,12 @@ class Subscription(models.Model):
                 json_data = conn.enable_onu(external_id)
                 if json_data.get('status') and json_data.get('response_code') == 'success':
                     message += _('🟢 ONU habilitada correctamente.\n\n')
-                    message += json.dumps(json.loads(json_data['data']['response']), indent=2, ensure_ascii=False)
+                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
                     self.activated = True
                     self.task_id.onu_activated = True
                 else:
                     message += _('⚠️ Error al habilitar ONU:\n\n')
-                    message += json.dumps(json.loads(json_data), indent=2, ensure_ascii=False)
+                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
             except Exception as e:
                 _logger.exception("Error habilitando ONU para %s", self.display_name)
                 message = _("Ocurrió un error al habilitar la ONU:\n%s") % str(e)
@@ -114,12 +114,12 @@ class Subscription(models.Model):
                 json_data = conn.disable_onu(external_id)
                 if json_data.get('status') and json_data.get('response_code') == 'success':
                     message += _('🟢 ONU deshabilitada correctamente.\n\n')
-                    message += json.dumps(json.loads(json_data['data']['response']), indent=2, ensure_ascii=False)
+                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
                     self.activated = False
                     self.task_id.onu_activated = False
                 else:
                     message += _('⚠️ Error al deshabilitar ONU:\n\n')
-                    message += json.dumps(json.loads(json_data), indent=2, ensure_ascii=False)
+                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
             except Exception as e:
                 _logger.exception("Error deshabilitando ONU para %s", self.display_name)
                 message = _("Ocurrió un error al deshabilitar la ONU:\n%s") % str(e)
