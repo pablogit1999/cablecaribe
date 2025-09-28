@@ -134,8 +134,8 @@ class Subscription(models.Model):
                     payload_authorize = {
                         'olt_id': olt_id,
                         'pon_type': onu_id['pon_type'],
-                        'board': onu_id['board'],
-                        'port': onu_id['port'],
+                        'board': str(onu_id['board']),
+                        'port': str(onu_id['port']),
                         'sn': onu_id['sn'],
                         'onu_type': onu_id['onu_type_name'],
                         'onu_mode': onu_mode,
