@@ -121,14 +121,14 @@ class Subscription(models.Model):
                 onu_id = next((item for item in onus if item["sn"] == target_sn), None)
                 olt_id = onu_id['olt_id']
                 json_data_vlan = conn.get_vlans(olt_id)
-                _logger.info("Respuesta get_vlans: %s", json_data_vlan)
+                # _logger.info("Respuesta get_vlans: %s", json_data_vlan)
                 if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
                     vlans = json_data_vlan['data']['response']
-                    _logger.info("vlan_dict: %s", vlans)
+                    # _logger.info("vlans: %s", vlans)
                     vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
-                    _logger.info("vlan_dict: %s", vlan_dict)
+                    # _logger.info("vlan_dict: %s", vlan_dict)
                     vlan = vlan_dict['vlan']
-                    _logger.info("vlan: %s", vlan)
+                    # _logger.info("vlan: %s", vlan)
                     upload_speed_profile_name = self.sale_plan_id.upload_speed_profile_name
                     download_speed_profile_name = self.sale_plan_id.download_speed_profile_name
                     payload_authorize = {
@@ -152,11 +152,11 @@ class Subscription(models.Model):
                     json_data_authorize = conn.authorize_onu(payload_authorize)
                     _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
                     if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
-                        authorize.update({'state': True})
+                        authorize.update({'state': True,'status_code': json_data_authorize.get('status_code')})
                     else:
-                        authorize.update({'state': False})
+                        authorize.update({'state': False,'status_code': json_data_authorize.get('status_code')})
             else:
-                authorize.update({'state': False})
+                authorize.update({'state': False,'status_code': json_data.get('status_code')})
         except Exception as e:
             _logger.exception("Exception authorize_onu: %s", str(e))
             authorize.update({'state': False, 'message': str(e)})

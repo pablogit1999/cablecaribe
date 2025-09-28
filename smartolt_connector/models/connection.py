@@ -29,6 +29,7 @@ class ConnectionSmartoltApi:
         result = {
             'status': False,
             'response_code': 'unsuccessful',
+            'status_code': 999,
         }
         headers = self.get_headers()
         url = ''
@@ -51,6 +52,7 @@ class ConnectionSmartoltApi:
                     json_data = json.loads(data_received.content.decode('utf-8'))
                     result.update({
                         'status': json_data['status'],
+                        'status_code': data_received.status_code,
                         'response_code': json_data['response_code'],
                         'data': json_data
                     })
@@ -62,6 +64,7 @@ class ConnectionSmartoltApi:
                 json_data = json.loads(data_received.content.decode('utf-8'))
                 result.update({
                     'status': json_data['status'],
+                    'status_code': data_received.status_code,
                     'error': json_data['error'],
                     'message': json_data['error_code'],
                 })
