@@ -15,11 +15,6 @@ class Subscription(models.Model):
     subscription_device_ids = fields.One2many('project.task', 'sale_order_id', string="Dispositivos")
     fsm_task_id = fields.Many2one('project.task', string="Tarea de instalación")
 
-    # def action_confirm(self):
-    #     res = super().action_confirm()
-    #     for sub in self:
-    #         sub._create_installation_task()
-    #     return res
 
     def _create_installation_task(self):
         """Crear una orden FSM (tarea) al confirmar la suscripción"""
@@ -120,11 +115,13 @@ class Subscription(models.Model):
         }
         try:
             json_data = conn.unconfigured_onus()
+            _logger.exception("Respuesta unconfigured_onus: %s", json_data)
             if json_data.get('status'):
                 onus = json_data['data']['response']
                 onu_id = next((item for item in onus if item["sn"] == target_sn), None)
                 olt_id = onu_id['olt_id']
                 json_data_vlan = conn.get_vlans(olt_id)
+                _logger.exception("Respuesta get_vlans: %s", json_data_vlan)
                 if json_data_vlan.get('status'):
                     vlans = json_data['data']['response']
                     vlan = next((item for item in vlans if item["scope"] == 'internet'), None)
@@ -143,7 +140,9 @@ class Subscription(models.Model):
                         'onu_mode': onu_mode,
                         'onu_external_id': target_sn
                     }
+                    _logger.exception("Payload authorize_onu: %s", payload_authorize)
                     json_data_authorize = conn.authorize_onu(payload_authorize)
+                    _logger.exception("Respuesta authorize_onu: %s", json_data_authorize)
                     if json_data_authorize.get('status'):
                         authorize.update({'state': True})
                     else:
