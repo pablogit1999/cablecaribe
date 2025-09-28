@@ -129,21 +129,24 @@ class Subscription(models.Model):
                     _logger.info("vlan_dict: %s", vlan_dict)
                     vlan = vlan_dict['vlan']
                     _logger.info("vlan: %s", vlan)
+                    upload_speed_profile_name = self.sale_plan_id.upload_speed_profile_name
+                    download_speed_profile_name = self.sale_plan_id.download_speed_profile_name
                     payload_authorize = {
                         'olt_id': olt_id,
-                        'specify_olt_id': olt_id,
                         'pon_type': onu_id['pon_type'],
                         'board': onu_id['board'],
                         'port': onu_id['port'],
                         'sn': onu_id['sn'],
-                        'vlan': vlan,
                         'onu_type': onu_id['onu_type_name'],
+                        'onu_mode': onu_mode,
+                        'vlan': vlan,
                         'zone': zone,
                         'odb': odb,
                         'name': self.partner_id.name,
                         'address_or_comment': self.partner_id.street,
-                        'onu_mode': onu_mode,
-                        'onu_external_id': target_sn
+                        'onu_external_id': target_sn,
+                        'upload_speed_profile_name': upload_speed_profile_name,
+                        'download_speed_profile_name': download_speed_profile_name
                     }
                     _logger.info("Payload authorize_onu: %s", payload_authorize)
                     json_data_authorize = conn.authorize_onu(payload_authorize)

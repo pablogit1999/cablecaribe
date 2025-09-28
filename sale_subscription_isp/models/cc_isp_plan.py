@@ -143,7 +143,12 @@ class CableCaribePlan(models.Model):
         comodel_name='cc.isp.quintil',
         string='Quintil',
         required=False)
-
+    download_speed_profile_name = fields.Char(
+        string='Download_speed_profile_name',
+        required=False)
+    upload_speed_profile_name = fields.Char(
+        string='Upload_speed_profile_name',
+        required=False)
 
     def action_get_profiles(self):
         conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
@@ -156,6 +161,8 @@ class CableCaribePlan(models.Model):
 
             vals = {
                 'name': f"Plan {plan['name']}",
+                'download_speed_profile_name': plan['name'],
+                'upload_speed_profile_name': plan['name'],
                 'plan_type': plan['type'],
             }
             if plan['direction'] == 'download':
