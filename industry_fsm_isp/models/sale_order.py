@@ -124,15 +124,7 @@ class Subscription(models.Model):
                 message = _("Ocurrió un error al deshabilitar la ONU:\n%s") % str(e)
 
         self.display_message(_('Deshabilitar ONU'), message)
-
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'project.task',
-            'view_mode': 'form',
-            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
-            'res_id': self.id,
-            'target': 'main',  # abre en el marco principal y limpia las migas
-        }
+        return message
 
     def action_authorize_onu(self, conn, target_sn, zone, odb, onu_mode='Routing'):
         self.ensure_one()
@@ -220,12 +212,4 @@ class Subscription(models.Model):
                 message = _("Ocurrió un error al eliminar la ONU:\n%s") % str(e)
 
         self.display_message(_('Eliminar ONU'), message)
-
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'project.task',
-            'view_mode': 'form',
-            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
-            'res_id': self.id,
-            'target': 'main',  # abre en el marco principal y limpia las migas
-        }
+        return message
