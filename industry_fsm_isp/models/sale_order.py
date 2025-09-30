@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from odoo import models, fields, _
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
-from odoo.exceptions import UserError, UserWarning
+from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
