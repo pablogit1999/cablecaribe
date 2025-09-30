@@ -188,8 +188,8 @@ class Subscription(models.Model):
         self.ensure_one()
         message = ''
 
-        if not self.activated:
-            message = _("La suscripción ya está deshabilitada o no fue activada.")
+        if not self.task_id.authorize_state:
+            message = _("La suscripción ya está eliminada o no fue autorizada.")
         else:
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(
