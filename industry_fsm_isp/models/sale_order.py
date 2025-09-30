@@ -53,8 +53,7 @@ class Subscription(models.Model):
                 if not authorize['state']:
                     message += _('⚠️ Error al Autorizar ONU:\n\n')
                     message += authorize['message']
-                _logger.exception("Authorize %s", authorize)
-                self.fsm_task_id.authorize_state = authorize['state']
+                _logger.exception("Authorize state %s", authorize['state'])
             except Exception as e:
                 _logger.exception("Error autorizar/habilitando ONU para %s", self.display_name)
                 message = _("Ocurrió un error al autorizar/habilitar la ONU:\n%s") % str(e)
@@ -181,8 +180,10 @@ class Subscription(models.Model):
                         json_data_authorize = conn.authorize_onu(payload_authorize)
                         _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
                         if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
+                            self.task_id.authorize_state = True
                             authorize.update({'state': True})
                         else:
+                            self.task_id.authorize_state = False
                             authorize.update({'state': False})
             else:
                 authorize.update({'state': False})
@@ -190,3 +191,41 @@ class Subscription(models.Model):
             _logger.exception("Exception authorize_onu: %s", str(e))
             authorize.update({'state': False, 'message': str(e)})
         return authorize
+
+    def action_delete_service(self, external_id):
+        self.ensure_one()
+        message = ''
+
+        if not self.activated:
+            message = _("La suscripción ya está deshabilitada o no fue activada.")
+        else:
+            company = self.company_id or self.env.company
+            conn = ConnectionSmartoltApi(
+                company.smartolt_url,
+                company.get_smartolt_token()
+            )
+            try:
+                json_data = conn.delete_onu(external_id)
+                if json_data.get('status') and json_data.get('response_code') == 'success':
+                    message += _('🟢 ONU eliminada correctamente.\n\n')
+                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                    self.activated = False
+                    self.task_id.onu_activated = False
+                    self.task_id.authorize_state = False
+                else:
+                    message += _('⚠️ Error al eliminar ONU:\n\n')
+                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
+            except Exception as e:
+                _logger.exception("Error eliminando ONU para %s", self.display_name)
+                message = _("Ocurrió un error al eliminar la ONU:\n%s") % str(e)
+
+        self.display_message(_('Eliminar ONU'), message)
+
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'project.task',
+            'view_mode': 'form',
+            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
+            'res_id': self.id,
+            'target': 'main',  # abre en el marco principal y limpia las migas
+        }

@@ -1007,7 +1007,7 @@ class ConnectionSmartoltApi:
             payload=payload
         )
 
-    def delete(self, onu_external_id):
+    def delete_onu(self, onu_external_id):
         return self._make_smartolt_request(
             endpoint=f'/api/onu/delete/{onu_external_id}',
             method='DELETE'

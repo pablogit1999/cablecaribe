@@ -21,17 +21,24 @@
                                 icon="fa-bolt"/>
                         <button name="action_activate_device"
                                 type="object"
-                                string="Habilitar"
+                                string="Activar TR069"
                                 title="Activar dispositivos"
                                 class="oe_stat_button btn-primary"
                                 invisible="not authorize_state or onu_activated"
                                 icon="fa-bolt"/>
                         <button name="action_inactivate_device"
                                 type="object"
-                                string="Deshabilitar"
+                                string="Desactivar"
                                 title="Desactivar dispositivos"
                                 class="oe_stat_button btn-primary"
                                 invisible="not (authorize_state and onu_activated)"
+                                icon="fa-bolt"/>
+                        <button name="action_delete_device"
+                                type="object"
+                                string="Eliminar"
+                                title="Eliminar dispositivos"
+                                class="oe_stat_button btn-primary"
+                                invisible="not authorize_state"
                                 icon="fa-bolt"/>
                     </div>
                     <group>
