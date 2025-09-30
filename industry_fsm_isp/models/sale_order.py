@@ -173,7 +173,7 @@ class Subscription(models.Model):
                             'odb': odb,
                             'name': self.partner_id.name,
                             'address_or_comment': self.partner_id.street,
-                            'onu_external_id': target_sn,
+                            'onu_external_id': onu_id['sn'],
                             'upload_speed_profile_name': upload_speed_profile_name,
                             'download_speed_profile_name': download_speed_profile_name
                         }
