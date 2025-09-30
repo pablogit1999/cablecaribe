@@ -189,27 +189,27 @@ class Subscription(models.Model):
         message = ''
 
         if not self.task_id.authorize_state:
-            message = _("La suscripción ya está eliminada o no fue autorizada.")
-        else:
-            company = self.company_id or self.env.company
-            conn = ConnectionSmartoltApi(
-                company.smartolt_url,
-                company.get_smartolt_token()
-            )
-            try:
-                json_data = conn.delete_onu(external_id)
-                if json_data.get('status') and json_data.get('response_code') == 'success':
-                    message += _('🟢 ONU eliminada correctamente.\n\n')
-                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
-                    self.activated = False
-                    self.task_id.onu_activated = False
-                    self.task_id.authorize_state = False
-                else:
-                    message += _('⚠️ Error al eliminar ONU:\n\n')
-                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
-            except Exception as e:
-                _logger.exception("Error eliminando ONU para %s", self.display_name)
-                message = _("Ocurrió un error al eliminar la ONU:\n%s") % str(e)
+            raise UserError(_("La suscripción ya está eliminada o no fue autorizada."))
+
+        company = self.company_id or self.env.company
+        conn = ConnectionSmartoltApi(
+            company.smartolt_url,
+            company.get_smartolt_token()
+        )
+        try:
+            json_data = conn.delete_onu(external_id)
+            if json_data.get('status') and json_data.get('response_code') == 'success':
+                message += _('🟢 ONU eliminada correctamente.\n\n')
+                message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                self.activated = False
+                self.task_id.onu_activated = False
+                self.task_id.authorize_state = False
+            else:
+                message += _('⚠️ Error al eliminar ONU:\n\n')
+                message += json.dumps(json_data, indent=2, ensure_ascii=False)
+        except Exception as e:
+            _logger.exception("Error eliminando ONU para %s", self.display_name)
+            message = _("Ocurrió un error al eliminar la ONU:\n%s") % str(e)
 
         self.display_message(_('Eliminar ONU'), message)
         return message
