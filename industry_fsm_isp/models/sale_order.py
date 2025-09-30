@@ -53,6 +53,7 @@ class Subscription(models.Model):
                 if not authorize['state']:
                     message += _('⚠️ Error al Autorizar ONU:\n\n')
                     message += authorize['message']
+                _logger.exception("Authorize %s", authorize)
                 self.fsm_task_id.authorize_state = authorize['state']
             except Exception as e:
                 _logger.exception("Error autorizar/habilitando ONU para %s", self.display_name)
