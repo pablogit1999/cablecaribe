@@ -1,0 +1,17 @@
+<odoo>
+  <record id="stage_pending" model="fsm.stage">
+    <field name="name">Pendiente</field>
+    <field name="sequence">1</field>
+    <field name="stage_type">todo</field>
+  </record>
+  <record id="stage_in_progress" model="fsm.stage">
+    <field name="name">En Progreso</field>
+    <field name="sequence">2</field>
+    <field name="stage_type">in_progress</field>
+  </record>
+  <record id="stage_done" model="fsm.stage">
+    <field name="name">Hecho</field>
+    <field name="sequence">3</field>
+    <field name="stage_type">done</field>
+  </record>
+</odoo>

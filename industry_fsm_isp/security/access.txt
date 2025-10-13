@@ -1,0 +1,6 @@
+fsm_order_access,fsm_order_access,fieldservice.model_fsm_order,,1,1,1,1
+onu_create_fsm_wizard_access,onu_create_fsm_wizard_access,model_onu_create_fsm_wizard,,1,1,1,1
+
+fsm_checklist_template_access,fsm_checklist_template_access,model_fsm_checklist_template,,1,1,1,1
+fsm_checklist_item_access,fsm_checklist_item_access,model_fsm_checklist_item,,1,1,1,1
+fsm_sla_rule_access,fsm_sla_rule_access,model_fsm_sla_rule,,1,1,1,1

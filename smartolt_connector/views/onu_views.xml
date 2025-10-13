@@ -1,0 +1,220 @@
+<odoo>
+    <record id="view_smartolt_onu_tree" model="ir.ui.view">
+        <field name="name">smartolt.onu.tree</field>
+        <field name="model">smartolt.onu</field>
+        <field name="arch" type="xml">
+            <tree string="ONUs" create="true" edit="true" delete="false">
+                <field name="status"/>
+                <field name="sn"/>
+                <field name="name"/>
+                <field name="zone_id"/>
+                <field name="odb_name"/>
+                <field name="signal"/>
+                <field name="board"/>
+                <field name="port"/>
+                <field name="catv"/>
+                <field name="pon_type"/>
+                <field name="authorization_date"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_onu_form" model="ir.ui.view">
+        <field name="name">smartolt.onu.form</field>
+        <field name="model">smartolt.onu</field>
+        <field name="arch" type="xml">
+            <form string="ONUs" create="true" edit="true" delete="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="olt_id"/>
+                            <field name="board"/>
+                            <field name="port"/>
+                            <field name="pon_type"/>
+                            <field name="sn"/>
+                            <field name="onu_type_id"/>
+                            <field name="zone_id"/>
+                            <field name="odb_name"/>
+                            <field name="name"/>
+                            <field name="address"/>
+                            <field name="contact"/>
+                            <field name="authorization_date"/>
+                            <field name="unique_external_id"/>
+                        </group>
+                        <group>
+                            <field name="image" widget="image" readonly="1" nolabel="1" colspan="2"
+                                   class="o_full_width"/>
+                            <field name="status"/>
+                            <field name="signal"/>
+                            <field name="vlan"/>
+                            <field name="mode"/>
+                            <field name="tr069"/>
+                            <field name="mgmt_ip_mode"/>
+                            <field name="wan_mode"/>
+                        </group>
+                    </group>
+                    <br/>
+                    <div class="o_row o_justify_content_end" style="margin-top:15px; gap:10px;">
+                    <button name="action_reboot"
+                            type="object"
+                            string="Reboot"
+                            class="btn-primary"
+                            icon="fa-refresh"/>
+                    <button name="action_resync_config"
+                            type="object"
+                            string="Resync Config"
+                            class="btn-warning"
+                            icon="fa-refresh"/>
+                    <button name="action_restore_defaults"
+                            type="object"
+                            string="Restore defaults"
+                            class="btn-refresh"
+                            icon="fa-times"/>
+                    <button name="action_disable_onu"
+                            type="object"
+                            string="Disable ONU"
+                            class="btn-warning"/>
+                    <button name="action_delete_onu"
+                            type="object"
+                            string="Delete"
+                            class="btn-danger"
+                            icon="fa-trash"/>
+                </div>
+                    <br/>
+                    <notebook>
+                        <page string="Traffic/signal">
+                            <div>
+                                <field name="traffic_image_daily" widget="image" class="o_full_width" nolabel="1"/>
+                                <field name="signal_image_weekly" widget="image" class="o_full_width" nolabel="1"/>
+                            </div>
+                        </page>
+                        <page string="Speed profiles">
+                            <div>
+                                <table border="1" cellpadding="6" cellspacing="0"
+                                       style="width:100%; border-collapse:collapse; text-align:center;">
+                                    <tr>
+                                        <th>Download</th>
+                                        <th>Upload</th>
+                                        <th>Action</th>
+                                    </tr>
+                                    <tr>
+                                        <td><field name="download_speed_profile_name" readonly="1" nolabel="1"/></td>
+                                        <td><field name="upload_speed_profile_name" readonly="1" nolabel="1"/></td>
+                                        <td>Configure</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </page>
+                        <page string="Status">
+                            <div class="o_row">
+                                <button type="object"
+                                        name="action_get_status"
+                                        class="btn-primary ms-1"
+                                        string="Get Status"/>
+                                <button type="object"
+                                        name="action_show_running_config"
+                                        class="btn-primary ms-1"
+                                        string="Show running-config"/>
+                            </div>
+                            <field name="status_no" invisible="1"/>
+                            <group invisible="status_no in [0,2]">
+                                <field name="status_message"
+                                       widget="json_editor"
+                                       options="{'mode': 'view'}"
+                                       class="oe_edit_only o_full_width"/>
+                            </group>
+                            <group invisible="status_no in [0,1]">
+                                <field name="running_config" widget="text"
+                                       class="oe_edit_only o_full_width bg-secondary"/>
+                            </group>
+                        </page>
+                        <page string="Otra información">
+                            <group>
+                                <group name="iptv" string="IPTV">
+                                    <field name="iptv"/>
+                                    <field name="iptv_allowed_macs"/>
+                                    <field name="iptv_cvlan"/>
+                                    <field name="iptv_download_speed"/>
+                                    <field name="iptv_filtered_macs"/>
+                                    <field name="iptv_service_port"/>
+                                    <field name="iptv_svlan"/>
+                                    <field name="iptv_tag_transform_mode"/>
+                                    <field name="iptv_upload_speed"/>
+                                    <field name="iptv_vlan"/>
+                                    <field name="catv"/>
+                                </group>
+                                <group name="management" string="Management">
+                                    <field name="administrative_status"/>
+                                    <field name="mgmt_ip_address"/>
+                                    <field name="mgmt_ip_cvlan"/>
+                                    <field name="mgmt_ip_default_gateway"/>
+                                    <field name="mgmt_ip_dns1"/>
+                                    <field name="mgmt_ip_dns2"/>
+                                    <field name="mgmt_ip_mode"/>
+                                    <field name="mgmt_ip_service_port"/>
+                                    <field name="mgmt_ip_subnet_mask"/>
+                                    <field name="mgmt_ip_svlan"/>
+                                    <field name="mgmt_ip_tag_transform_mode"/>
+                                    <field name="mgmt_ip_vlan"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group name="voip" string="VOIP">
+                                    <field name="voip_ip_address"/>
+                                    <field name="voip_ip_cvlan"/>
+                                    <field name="voip_ip_default_gateway"/>
+                                    <field name="voip_ip_dns1"/>
+                                    <field name="voip_ip_dns2"/>
+                                    <field name="voip_ip_mode"/>
+                                    <field name="voip_ip_service_port"/>
+                                    <field name="voip_ip_subnet_mask"/>
+                                    <field name="voip_ip_svlan"/>
+                                    <field name="voip_ip_tag_transform_mode"/>
+                                    <field name="voip_ip_vlan"/>
+                                </group>
+                                <group string="Template">
+                                    <field name="custom_template_name"/>
+                                    <field name="olt_name"/>
+                                    <field name="onu_type_name"/>
+                                    <field name="tr069_profile"/>
+                                    <field name="zone_name"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Signal">
+                                    <field name="signal_1310"/>
+                                    <field name="signal_1490"/>
+                                </group>
+                                <group string="DNS">
+                                    <field name="dns1"/>
+                                    <field name="dns2"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="IP Address">
+                                    <field name="ip_address"/>
+                                    <field name="default_gateway"/>
+                                    <field name="subnet_mask"/>
+                                    <field name="odb_port"/>
+                                </group>
+                                <group string="Ubicación/Usuario">
+                                    <field name="latitude"/>
+                                    <field name="longitude"/>
+                                    <field name="username"/>
+                                    <field name="password"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_onu" model="ir.actions.act_window">
+        <field name="name">ONUs</field>
+        <field name="res_model">smartolt.onu</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

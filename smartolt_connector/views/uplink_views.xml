@@ -1,0 +1,64 @@
+<odoo>
+    <record id="view_smartolt_uplink_tree" model="ir.ui.view">
+        <field name="name">smartolt.uplink.tree</field>
+        <field name="model">smartolt.uplink</field>
+        <field name="arch" type="xml">
+            <tree string="Uplinks" create="false" edit="false" delete="false">
+                <header>
+                    <button type="object"
+                            name="action_fetch_uplink"
+                            string=""
+                            help="Obtener"
+                            icon="fa-refresh"
+                            class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="name"/>
+                <field name="description"/>
+                <field name="admin_status"/>
+                <field name="status"/>
+                <field name="mode"/>
+                <field name="mtu"/>
+                <field name="negotiation_auto"/>
+                <field name="pvid"/>
+                <field name="vlan_tag"/>
+                <field name="type"/>
+                <field name="wavelength"/>
+                <field name="temperature"/>
+
+
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_uplink_form" model="ir.ui.view">
+        <field name="name">smartolt.uplink.form</field>
+        <field name="model">smartolt.uplink</field>
+        <field name="arch" type="xml">
+            <form string="Uplinks" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="description"/>
+                        <field name="admin_status"/>
+                        <field name="status"/>
+                        <field name="mode"/>
+                        <field name="mtu"/>
+                        <field name="negotiation_auto"/>
+                        <field name="pvid"/>
+                        <field name="vlan_tag"/>
+                        <field name="type"/>
+                        <field name="wavelength"/>
+                        <field name="temperature"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_uplink" model="ir.actions.act_window">
+        <field name="name">Uplinks</field>
+        <field name="res_model">smartolt.uplink</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vista Wizard -->
+    <record id="view_wizard_configured_onu" model="ir.ui.view">
+        <field name="name">wizard.configured.onu.form</field>
+        <field name="model">wizard.configured.onu</field>
+        <field name="arch" type="xml">
+            <form string="Buscar ONUs Configuradas" create="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Buscar ONUs Configuradas</h1>
+                    </div>
+                    <div class="o_row">
+                        <label for="sn" class="o_form_label" style="font-weight:bold;"/>
+                        <field name="sn"/>
+                        <label for="olt_id" class="o_form_label" style="font-weight:bold;"/>
+                        <field name="olt_id"/>
+                        <label for="board" class="o_form_label" style="font-weight:bold;"/>
+                        <field name="board"/>
+                        <label for="port" class="o_form_label" style="font-weight:bold;"/>
+                        <field name="port"/>
+                        <label for="zone" class="o_form_label" style="font-weight:bold;"/>
+                        <field name="zone"/>
+                        <button name="action_fetch_onus"
+                                type="object"
+                                icon="fa-search"
+                                title="Buscar ONUs"
+                                class="btn btn-success o_form_button"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Acción para abrir wizard como pantalla completa -->
+    <record id="action_wizard_configured_onu" model="ir.actions.act_window">
+        <field name="name">ONUs Configuradas</field>
+        <field name="res_model">wizard.configured.onu</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+
+</odoo>

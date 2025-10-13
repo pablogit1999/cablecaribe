@@ -6,6 +6,7 @@ import logging
 
 from requests import request as rq
 from requests.exceptions import HTTPError, RequestException
+from requests.models import PreparedRequest
 
 _logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ class ConnectionSmartoltApi:
     def _make_smartolt_request(self, endpoint, method='GET', payload=None, files=None, params=None):
         result = {
             'status': False,
+            'status_code': 400,
             'response_code': 'unsuccessful',
         }
         headers = self.get_headers()
@@ -52,6 +54,7 @@ class ConnectionSmartoltApi:
                     json_data = json.loads(data_received.content.decode('utf-8'))
                     result.update({
                         'status': json_data['status'],
+                        'status_code': data_received.status_code,
                         'response_code': json_data['response_code'],
                         'data': json_data
                     })
@@ -63,6 +66,7 @@ class ConnectionSmartoltApi:
                 json_data = json.loads(data_received.content.decode('utf-8'))
                 result.update({
                     'status': json_data['status'],
+                    'status_code': data_received.status_code,
                     'error': json_data['error'],
                     'message': json_data['error_code'],
                 })
@@ -275,12 +279,100 @@ class ConnectionSmartoltApi:
         return self._make_smartolt_request(f'/api/onu/get_running_config/{onu_external_id}')
 
     def get_onu_signal_graph(self, onu_external_id, graph_type):
-        # url = "https://{{subdomain}}.smartolt.com/api/onu/get_onu_signal_graph/{{onu_external_id}}/{{graph_type}}"
-        return self._make_smartolt_request(f'/api/onu/get_onu_signal_graph/{onu_external_id}/{graph_type}')
+        result = {
+            'status': False,
+            'status_code': 400,
+            'response_code': 'unsuccessful',
+        }
+        headers = self.get_headers()
+        endpoint = f'/api/onu/get_onu_signal_graph/{onu_external_id}/{graph_type}'
+        try:
+            url = self.get_smartolt_url() + endpoint
+            data_received = rq(
+                method='GET',
+                url=url,
+                headers=headers,
+                data={},
+                files=[]
+            )
+            if data_received.status_code == 200:
+                try:
+                    data = data_received.content
+                    result.update({
+                        'status': data_received.reason,
+                        'status_code': data_received.status_code,
+                        'response_code': data_received.status_code,
+                        'data': data
+                    })
+                except KeyError as e:
+                    result.update({
+                        'message': "Error:  %s" % e
+                    })
+            else:
+                json_data = json.loads(data_received.content.decode('utf-8'))
+                result.update({
+                    'status': json_data['status'],
+                    'status_code': data_received.status_code,
+                    'error': json_data['error'],
+                    'message': json_data['error_code'],
+                })
+        except HTTPError as e:
+            result.update({
+                'message': f"Failed to establish a new connection: {e}"
+            })
+        except RequestException:
+            result.update({
+                'message': f"Connection to {url} timed out.",
+            })
+        return result
 
     def get_onu_traffic_graph(self, onu_external_id, graph_type):
-        # url = "https://{{subdomain}}.smartolt.com/api/onu/get_onu_traffic_graph/{{onu_external_id}}/{{graph_type}}"
-        return self._make_smartolt_request(f'/api/onu/get_onu_traffic_graph/{onu_external_id}/{graph_type}')
+        result = {
+            'status': False,
+            'status_code': 400,
+            'response_code': 'unsuccessful',
+        }
+        headers = self.get_headers()
+        endpoint = f'/api/onu/get_onu_traffic_graph/{onu_external_id}/{graph_type}'
+        try:
+            url = self.get_smartolt_url() + endpoint
+            data_received = rq(
+                method='GET',
+                url=url,
+                headers=headers,
+                data={},
+                files=[]
+            )
+            if data_received.status_code == 200:
+                try:
+                    data = data_received.content
+                    result.update({
+                        'status': data_received.reason,
+                        'status_code': data_received.status_code,
+                        'response_code': data_received.status_code,
+                        'data': data
+                    })
+                except KeyError as e:
+                    result.update({
+                        'message': "Error:  %s" % e
+                    })
+            else:
+                json_data = json.loads(data_received.content.decode('utf-8'))
+                result.update({
+                    'status': json_data['status'],
+                    'status_code': data_received.status_code,
+                    'error': json_data['error'],
+                    'message': json_data['error_code'],
+                })
+        except HTTPError as e:
+            result.update({
+                'message': f"Failed to establish a new connection: {e}"
+            })
+        except RequestException:
+            result.update({
+                'message': f"Connection to {url} timed out.",
+            })
+        return result
 
     def get_onu_speed_profiles(self, onu_external_id):
         # url = "https://{{subdomain}}.smartolt.com/api/onu/get_onu_speed_profiles/{{onu_external_id}}"
@@ -1012,3 +1104,48 @@ class ConnectionSmartoltApi:
             endpoint=f'/api/onu/delete/{onu_external_id}',
             method='DELETE'
         )
+
+
+    def action_authorize_onu(self, onu_id, zone, onu_mode='Routing', upload_speed='300M',
+                             download_speed='300M', contract_number='12345'):
+        authorize = {
+            'state': False,
+            'message': ''
+        }
+        try:
+            if onu_id:
+                olt_id = onu_id['olt_id']
+                json_data_vlan = self.get_vlans(olt_id)
+                if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
+                    vlans = json_data_vlan['data']['response']
+                    # _logger.info("vlans: %s", vlans)
+                    vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
+                    # _logger.info("vlan_dict: %s", vlan_dict)
+                    vlan = vlan_dict['vlan']
+                    payload_authorize = {
+                        'olt_id': olt_id,
+                        'pon_type': onu_id['pon_type'],
+                        'board': str(onu_id['board']),
+                        'port': str(onu_id['port']),
+                        'sn': onu_id['sn'],
+                        'onu_type': onu_id['onu_type_name'],
+                        'onu_mode': onu_mode,
+                        'vlan': vlan,
+                        'zone': zone,
+                        #'odb': 'none',
+                        'name': contract_number,
+                        #'address_or_comment': partner_street,
+                        #'onu_external_id': onu_id['sn'],
+                        #'upload_speed_profile_name': upload_speed_profile_name,
+                        #'download_speed_profile_name': download_speed_profile_name
+                    }
+                    json_data_authorize = self.authorize_onu(payload_authorize)
+                    _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
+                    if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
+                        authorize.update({'state': True})
+                    else:
+                        authorize.update({'state': False})
+        except Exception as e:
+            _logger.exception("Exception authorize_onu: %s", str(e))
+            authorize.update({'state': False, 'message': str(e)})
+        return authorize

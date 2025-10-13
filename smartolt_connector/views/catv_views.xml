@@ -1,0 +1,45 @@
+<odoo>
+    <record id="view_smartolt_catv_tree" model="ir.ui.view">
+        <field name="name">smartolt.catv.tree</field>
+        <field name="model">smartolt.catv</field>
+        <field name="arch" type="xml">
+            <tree string="CATV" create="false" edit="false" delete="false">
+                 <header>
+                    <button type="object" name="action_fetch_catv" string="Obtener CATV" class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="name"/>
+                <field name="olt_id"/>
+                <field name="onu_id"/>
+                <field name="state"/>
+                <field name="rf_power"/>
+                <field name="last_sync"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_catv_form" model="ir.ui.view">
+        <field name="name">smartolt.catv.form</field>
+        <field name="model">smartolt.catv</field>
+        <field name="arch" type="xml">
+            <form string="CATV" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="olt_id"/>
+                        <field name="onu_id"/>
+                        <field name="state"/>
+                        <field name="rf_power"/>
+                        <field name="last_sync"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_catv" model="ir.actions.act_window">
+        <field name="name">CATV</field>
+        <field name="res_model">smartolt.catv</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

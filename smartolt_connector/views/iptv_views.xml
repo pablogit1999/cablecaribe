@@ -1,0 +1,39 @@
+<odoo>
+    <record id="view_smartolt_iptv_tree" model="ir.ui.view">
+        <field name="name">smartolt.iptv.tree</field>
+        <field name="model">smartolt.iptv</field>
+        <field name="arch" type="xml">
+            <tree string="IPTV Profiles" create="false" edit="false" delete="false">
+                 <header>
+                    <button type="object" name="action_fetch_iptv" string="Obtener IPTV" class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="name"/>
+                <field name="profile_id"/>
+                <field name="description"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_iptv_form" model="ir.ui.view">
+        <field name="name">smartolt.iptv.form</field>
+        <field name="model">smartolt.iptv</field>
+        <field name="arch" type="xml">
+            <form string="IPTV Profiles" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="profile_id"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_iptv" model="ir.actions.act_window">
+        <field name="name">IPTV Profiles</field>
+        <field name="res_model">smartolt.iptv</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

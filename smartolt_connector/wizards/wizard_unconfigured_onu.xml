@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vista Wizard -->
+    <record id="view_wizard_unconfigured_onu" model="ir.ui.view">
+        <field name="name">wizard.unconfigured.onu.form</field>
+        <field name="model">wizard.unconfigured.onu</field>
+        <field name="arch" type="xml">
+            <form string="Buscar ONUs No Configuradas" create="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Buscar ONUs No Configuradas</h1>
+                    </div>
+                    <div class="o_row">
+                        <label for="olt_id" class="o_form_label" style="font-weight:bold;"/>
+                        <field name="olt_id" class="o_col"/>
+                        <label for="pon_id" class="o_form_label" style="font-weight:bold;"/>
+                        <field name="pon_id" class="o_col"/>
+                        <button name="action_fetch_onus"
+                                type="object"
+                                icon="fa-search"
+                                title="Buscar ONUs"
+                                class="btn btn-success o_form_button o_col-auto"/>
+                    </div>
+                    <separator string="Resultados"/>
+                    <field name="onu_result_ids" nolabel="1" widget="search_section_and_note_one2many" readonly="1">
+                        <tree create="false" edit="false" delete="false">
+                            <field name="pon_type"/>
+                            <field name="board"/>
+                            <field name="port"/>
+                            <field name="onu"/>
+                            <field name="sn"/>
+                            <field name="onu_type_name"/>
+                            <field name="onu_type_id"/>
+                            <field name="olt_id"/>
+                            <button name="action_authorize" string="Authorize"
+                                    type="object" class="btn-link text-success" icon="fa-check"/>
+                            <button name="action_view" string="View" type="object"
+                                    class="btn-link" icon="fa-eye"/>
+                            <button name="action_resync_config" string="Resync Config" type="object"
+                                    class="btn-link text-warning" icon="fa-refresh"/>
+                        </tree>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Acción para abrir wizard como ventana completa -->
+    <record id="action_wizard_unconfigured_onu" model="ir.actions.act_window">
+        <field name="name">Buscar ONUs</field>
+        <field name="res_model">wizard.unconfigured.onu</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+
+</odoo>

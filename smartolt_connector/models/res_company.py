@@ -1,8 +1,7 @@
 import logging
 
-from .connection import ConnectionSmartoltApi
-
 from odoo import models, fields
+from .connection import ConnectionSmartoltApi
 
 _logger = logging.getLogger(__name__)
 

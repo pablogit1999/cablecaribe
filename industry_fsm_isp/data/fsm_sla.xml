@@ -1,0 +1,8 @@
+<odoo>
+  <record id="sla_install_zone1" model="fsm.sla.rule">
+    <field name="name">SLA Instalación Zona 1</field>
+    <field name="order_type_id" ref="smartolt_connector.fsm_type_install"/>
+    <field name="zone_id" ref="smartolt_connector.smartolt_zone"/>
+    <field name="sla_hours">48</field>
+  </record>
+</odoo>

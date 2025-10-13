@@ -1,0 +1,45 @@
+<odoo>
+    <record id="view_smartolt_service_port_tree" model="ir.ui.view">
+        <field name="name">smartolt.service.port.tree</field>
+        <field name="model">smartolt.service</field>
+        <field name="arch" type="xml">
+            <tree string="service Ports" create="false" edit="false" delete="false">
+                <field name="name"/>
+                <field name="onu_id"/>
+                <field name="cvlan"/>
+                <field name="svlan"/>
+                <field name="vlan"/>
+                <field name="tag_transform_mode"/>
+                <field name="download_speed"/>
+                <field name="upload_speed"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_service_port_form" model="ir.ui.view">
+        <field name="name">smartolt.service.port.form</field>
+        <field name="model">smartolt.service</field>
+        <field name="arch" type="xml">
+            <form string="service Ports" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="onu_id"/>
+                        <field name="cvlan"/>
+                        <field name="svlan"/>
+                        <field name="vlan"/>
+                        <field name="tag_transform_mode"/>
+                        <field name="download_speed"/>
+                        <field name="upload_speed"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_service_port" model="ir.actions.act_window">
+        <field name="name">service Ports</field>
+        <field name="res_model">smartolt.service</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

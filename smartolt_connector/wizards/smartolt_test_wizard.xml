@@ -35,12 +35,13 @@
                             <button name="action_get_vlans" type="object" string="VLANs"/>
                             <button name="action_get_billing" type="object" string="Billing Details"/>
                             <button name="action_get_unconfigured_onus" type="object" string="Unconfigured ONUs"/>
-                            <button name="action_get_unconfigured_onus_olt" type="object" string="Unconfigured ONUs by OLT"/>
+                            <button name="action_get_unconfigured_onus_olt" type="object"
+                                    string="Unconfigured ONUs by OLT"/>
                             <button name="action_get_all_onu_status" type="object" string="All ONU Status"/>
                             <button name="action_get_onu_status" type="object" string="ONU Status"/>
                             <button name="action_get_onu_details" type="object" string="ONU Detalle"/>
                             <button name="action_get_onu_details_sn" type="object" string="ONU Detalle SN"/>
-<!--                             <button name="action_authorize_onu" type="object" string="ONU Authorize"/>-->
+                            <!--                             <button name="action_authorize_onu" type="object" string="ONU Authorize"/>-->
                             <button name="action_enable_onu" type="object" string="ONU Enable"/>
                             <button name="action_disable_onu" type="object" string="ONU Disable"/>
                             <button name="action_enable_catv" type="object" string="CATV Enable"/>

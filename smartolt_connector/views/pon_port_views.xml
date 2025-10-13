@@ -1,0 +1,46 @@
+<odoo>
+    <record id="view_smartolt_pon_port_tree" model="ir.ui.view">
+        <field name="name">smartolt.pon.port.tree</field>
+        <field name="model">smartolt.pon.port</field>
+        <field name="arch" type="xml">
+            <tree string="PON Ports" create="false" edit="false" delete="false">
+                <header>
+                    <button type="object"
+                            name="action_fetch_pon_port"
+                            string=""
+                            help="Obtener"
+                            icon="fa-refresh"
+                            class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="pon_port"/>
+                <field name="olt_id"/>
+                <field name="board"/>
+                <field name="pon_type"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_pon_port_form" model="ir.ui.view">
+        <field name="name">smartolt.pon.port.form</field>
+        <field name="model">smartolt.pon.port</field>
+        <field name="arch" type="xml">
+            <form string="PON Ports" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="pon_port"/>
+                        <field name="olt_id"/>
+                        <field name="board"/>
+                        <field name="pon_type"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_pon_port" model="ir.actions.act_window">
+        <field name="name">PON Ports</field>
+        <field name="res_model">smartolt.pon.port</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

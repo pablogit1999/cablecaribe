@@ -1,0 +1,60 @@
+<!-- views/onu_type_views.xml -->
+<odoo>
+    <record id="view_smartolt_onu_type_tree" model="ir.ui.view">
+        <field name="name">smartolt.onu.type.tree</field>
+        <field name="model">smartolt.onu.type</field>
+        <field name="arch" type="xml">
+            <tree string="ONUs type" create="false" edit="false" delete="false">
+                <header>
+                    <button type="object" name="action_fetch_onu_types"
+                            string=""
+                            help="Obtener"
+                            icon="fa-refresh"
+                            class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="external_id"/>
+                <field name="name"/>
+                <field name="pon_type"/>
+                <field name="capability"/>
+                <field name="ethernet_ports"/>
+                <field name="wifi_ports"/>
+                <field name="voip_ports"/>
+                <field name="catv"/>
+                <field name="allow_custom_profiles"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_onu_type_form" model="ir.ui.view">
+        <field name="name">smartolt.onu.type.form</field>
+        <field name="model">smartolt.onu.type</field>
+        <field name="arch" type="xml">
+            <form string="ONUs Type" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="external_id" readonly="1"/>
+                        <field name="name"/>
+                        <field name="pon_type"/>
+                        <field name="capability"/>
+                    </group>
+                    <group>
+                        <field name="ethernet_ports"/>
+                        <field name="wifi_ports"/>
+                        <field name="voip_ports"/>
+                        <field name="catv"/>
+                        <field name="allow_custom_profiles"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_onu_type" model="ir.actions.act_window">
+        <field name="name">ONU Types</field>
+        <field name="res_model">smartolt.onu.type</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+
+</odoo>

@@ -1,0 +1,49 @@
+<odoo>
+    <record id="view_smartolt_wifi_port_tree" model="ir.ui.view">
+        <field name="name">smartolt.wifi.port.tree</field>
+        <field name="model">smartolt.wifi</field>
+        <field name="arch" type="xml">
+            <tree string="wifi Ports" create="false" edit="false" delete="false">
+                <field name="name"/>
+                <field name="onu_id"/>
+                <field name="ssid"/>
+                <field name="auth_mode"/>
+                <field name="password"/>
+                <field name="admin_state"/>
+                <field name="mode"/>
+                <field name="dhcp"/>
+                <field name="vlan"/>
+                <field name="allowed_vlans"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_wifi_port_form" model="ir.ui.view">
+        <field name="name">smartolt.wifi.port.form</field>
+        <field name="model">smartolt.wifi</field>
+        <field name="arch" type="xml">
+            <form string="wifi Ports" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="onu_id"/>
+                        <field name="ssid"/>
+                        <field name="auth_mode"/>
+                        <field name="password"/>
+                        <field name="admin_state"/>
+                        <field name="mode"/>
+                        <field name="dhcp"/>
+                        <field name="vlan"/>
+                        <field name="allowed_vlans"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_wifi_port" model="ir.actions.act_window">
+        <field name="name">wifi Ports</field>
+        <field name="res_model">smartolt.wifi</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

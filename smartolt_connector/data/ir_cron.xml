@@ -1,0 +1,14 @@
+<odoo>
+
+    <record id="ir_cron_smartolt_sync_dummy" model="ir.cron">
+        <field name="name">[SmartOLT] Placeholder Cron</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="state">code</field>
+        <field name="code"># Añadir aquí llamadas a sincronización en un módulo posterior</field>
+        <field name="interval_type">hours</field>
+        <field name="interval_number">24</field>
+        <field name="numbercall">-1</field>
+        <field name="active">False</field>
+    </record>
+
+</odoo>

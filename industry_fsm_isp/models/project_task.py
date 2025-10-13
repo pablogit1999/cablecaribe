@@ -34,6 +34,7 @@ class ProjectTask(models.Model):
         readonly=False,
         required=False)
 
+
     @ api.depends('user_ids')
     def _compute_onus_domain(self):
         """Restringir ONUs a bodega asignada al usuario"""

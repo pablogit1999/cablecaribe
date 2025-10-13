@@ -1,0 +1,43 @@
+<odoo>
+    <record id="view_smartolt_ethernet_port_tree" model="ir.ui.view">
+        <field name="name">smartolt.ethernet.port.tree</field>
+        <field name="model">smartolt.ethernet.port</field>
+        <field name="arch" type="xml">
+            <tree string="Ethernet Ports" create="false" edit="false" delete="false">
+                <field name="name"/>
+                <field name="onu_id"/>
+                <field name="admin_state"/>
+                <field name="mode"/>
+                <field name="dhcp"/>
+                <field name="vlan"/>
+                <field name="allowed_vlans"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_ethernet_port_form" model="ir.ui.view">
+        <field name="name">smartolt.ethernet.port.form</field>
+        <field name="model">smartolt.ethernet.port</field>
+        <field name="arch" type="xml">
+            <form string="Ethernet Ports" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="onu_id"/>
+                        <field name="admin_state"/>
+                        <field name="mode"/>
+                        <field name="dhcp"/>
+                        <field name="vlan"/>
+                        <field name="allowed_vlans"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_ethernet_port" model="ir.actions.act_window">
+        <field name="name">Ethernet Ports</field>
+        <field name="res_model">smartolt.ethernet.port</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

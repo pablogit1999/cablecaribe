@@ -1,0 +1,43 @@
+<odoo>
+    <record id="view_smartolt_billing_tree" model="ir.ui.view">
+        <field name="name">smartolt.billing.tree</field>
+        <field name="model">smartolt.billing</field>
+        <field name="arch" type="xml">
+            <tree string="Billing" create="false" edit="false" delete="false">
+                <header>
+                    <button type="object" name="action_fetch_billing" string="Obtener BILLING" class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="onu_id"/>
+                <field name="plan_name"/>
+                <field name="status"/>
+                <field name="last_payment_date"/>
+                <field name="amount_due"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_billing_form" model="ir.ui.view">
+        <field name="name">smartolt.billing.form</field>
+        <field name="model">smartolt.billing</field>
+        <field name="arch" type="xml">
+            <form string="Billing" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="onu_id"/>
+                        <field name="plan_name"/>
+                        <field name="status"/>
+                        <field name="last_payment_date"/>
+                        <field name="amount_due"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_billing" model="ir.actions.act_window">
+        <field name="name">Billing</field>
+        <field name="res_model">smartolt.billing</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

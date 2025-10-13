@@ -1,0 +1,22 @@
+<odoo>
+  <record id="fsm_type_install" model="fsm.order.type">
+    <field name="name">Instalación</field>
+    <field name="sequence">10</field>
+  </record>
+  <record id="fsm_type_migration" model="fsm.order.type">
+    <field name="name">Migración</field>
+    <field name="sequence">20</field>
+  </record>
+  <record id="fsm_type_cut" model="fsm.order.type">
+    <field name="name">Corte</field>
+    <field name="sequence">30</field>
+  </record>
+  <record id="fsm_type_reconnect" model="fsm.order.type">
+    <field name="name">Reconexión</field>
+    <field name="sequence">40</field>
+  </record>
+  <record id="fsm_type_support" model="fsm.order.type">
+    <field name="name">Soporte / Avería</field>
+    <field name="sequence">50</field>
+  </record>
+</odoo>

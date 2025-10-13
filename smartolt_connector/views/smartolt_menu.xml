@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <menuitem name="CABLE CARIBE"
+                  id="menu_smartolt_root"
+                  web_icon="smartolt_connector,static/description/icon.png"
+                  sequence="55">
+            <menuitem id="menu_smartolt_dash"
+                      name="Dashboard"
+                      groups="base.group_user"
+                      sequence="10"/>
+            <menuitem id="menu_smartolt_unconfigured"
+                      name="Unconfigured"
+                      action="action_wizard_unconfigured_onu"
+                      groups="base.group_user"
+                      sequence="20"/>
+            <menuitem id="menu_smartolt_configured"
+                      name="Configured"
+                      action="action_smartolt_onu"
+                      groups="base.group_user"
+                      sequence="30"/>
+            <menuitem id="menu_smartolt_diagnostics"
+                      name="Diagnostic"
+
+                      groups="base.group_user"
+                      sequence="40"/>
+            <menuitem id="menu_smartolt_reports"
+                      name="Reports"
+
+                      groups="base.group_user"
+                      sequence="50"/>
+            <menuitem id="menu_smartolt_config"
+                      name="Configuration"
+                      groups="base.group_user"
+                      sequence="60">
+                <menuitem id="menu_smartolt_network" name="Red" sequence="20">
+                    <menuitem id="menu_config_olt"
+                              name="OLT"
+                              action="action_smartolt_olt"
+                              groups="base.group_user"
+                              sequence="10"/>
+                    <menuitem id="menu_smartolt_pons" name="PON Ports" action="action_smartolt_pon_port"/>
+                    <menuitem id="menu_smartolt_cards" name="Cards" action="action_smartolt_card"/>
+                    <menuitem id="menu_smartolt_uplinks" name="Uplinks" action="action_smartolt_uplink"/>
+                    <menuitem id="menu_smartolt_onus" name="ONUs" action="action_smartolt_onu"/>
+                    <menuitem id="menu_smartolt_onu_type"
+                              name="ONU Types"
+                              action="action_smartolt_onu_type"/>
+                </menuitem>
+                <menuitem id="menu_smartolt_assets" name="Recursos" sequence="20">
+                    <menuitem id="menu_smartolt_zones" name="Zonas" action="action_smartolt_zone"/>
+                    <menuitem id="menu_smartolt_vlans" name="VLANs" action="action_smartolt_vlan"/>
+                    <menuitem id="menu_smartolt_odbs" name="ODBs" action="action_smartolt_odb"/>
+                    <menuitem id="menu_smartolt_iptv" name="IPTV" action="action_smartolt_iptv"/>
+                    <menuitem id="menu_smartolt_speed" name="Speed Profiles" action="action_smartolt_speed_profile"/>
+                    <menuitem id="menu_smartolt_catv" name="CATV" action="action_smartolt_catv"/>
+                    <menuitem id="menu_smartolt_billing" name="Billing" action="action_smartolt_billing"/>
+                </menuitem>
+            </menuitem>
+        </menuitem>
+    </data>
+</odoo>

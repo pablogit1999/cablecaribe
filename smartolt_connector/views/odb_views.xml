@@ -1,0 +1,45 @@
+<odoo>
+    <record id="view_smartolt_odb_tree" model="ir.ui.view">
+        <field name="name">smartolt.odb.tree</field>
+        <field name="model">smartolt.odb</field>
+        <field name="arch" type="xml">
+            <tree string="ODBs" create="false" edit="false" delete="false">
+                <header>
+                    <button type="object" name="action_fetch_odb" string="Obtener ODB" class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="name"/>
+                <field name="external_id"/>
+                <field name="longitude"/>
+                <field name="latitude"/>
+                <field name="zone_id"/>
+                <field name="pon_id"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_odb_form" model="ir.ui.view">
+        <field name="name">smartolt.odb.form</field>
+        <field name="model">smartolt.odb</field>
+        <field name="arch" type="xml">
+            <form string="ODBs" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="external_id"/>
+                        <field name="longitude"/>
+                        <field name="latitude"/>
+                        <field name="zone_id"/>
+                        <field name="pon_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_odb" model="ir.actions.act_window">
+        <field name="name">ODBs</field>
+        <field name="res_model">smartolt.odb</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

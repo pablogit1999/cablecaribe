@@ -185,8 +185,6 @@ class SmartoltTestWizard(models.TransientModel):
             self.message = f"Ocurrió un error: {str(e)}"
         return self._return_wizard()
 
-
-
     def action_get_unconfigured_onus_olt(self):
         """Consulta Unconfigured ONUs por OLT ID registradas en SmartOLT."""
         self.ensure_one()
@@ -321,7 +319,6 @@ class SmartoltTestWizard(models.TransientModel):
         except Exception as e:
             self.message = f"Ocurrió un error: {str(e)}"
         return self._return_wizard()
-
 
     def action_all_onus_gps(self):
         self.ensure_one()

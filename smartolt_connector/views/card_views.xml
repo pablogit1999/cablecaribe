@@ -1,0 +1,58 @@
+<odoo>
+    <record id="view_smartolt_card_tree" model="ir.ui.view">
+        <field name="name">smartolt.card.tree</field>
+        <field name="model">smartolt.card</field>
+        <field name="arch" type="xml">
+            <tree string="OLT Cards" create="false" edit="false" delete="true">
+                <header>
+                    <button type="object"
+                            name="action_fetch_card"
+                            string=""
+                            help="Obtener"
+                            icon="fa-refresh"
+                            class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="name"/>
+                <field name="olt_id"/>
+                <field name="slot"/>
+                <field name="type"/>
+                <field name="real_type"/>
+                <field name="ports"/>
+                <field name="software_version"/>
+                <field name="status"/>
+                <field name="role"/>
+                <field name="info_updated"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_card_form" model="ir.ui.view">
+        <field name="name">smartolt.card.form</field>
+        <field name="model">smartolt.card</field>
+        <field name="arch" type="xml">
+            <form string="OLT Cards" create="false" edit="false" delete="true">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="olt_id"/>
+                        <field name="slot"/>
+                        <field name="type"/>
+                        <field name="real_type"/>
+                        <field name="ports"/>
+                        <field name="software_version"/>
+                        <field name="status"/>
+                        <field name="role"/>
+                        <field name="info_updated"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_card" model="ir.actions.act_window">
+        <field name="name">OLT Cards</field>
+        <field name="res_model">smartolt.card</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

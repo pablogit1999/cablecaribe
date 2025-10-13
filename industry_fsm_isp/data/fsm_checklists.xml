@@ -1,0 +1,14 @@
+<odoo>
+  <record id="checklist_install_wifi" model="fsm.checklist.template">
+    <field name="name">Verificar señal WiFi</field>
+    <field name="order_type_id" ref="smartolt_connector.fsm_type_install"/>
+  </record>
+  <record id="checklist_install_speedtest" model="fsm.checklist.template">
+    <field name="name">Ejecutar speedtest</field>
+    <field name="order_type_id" ref="smartolt_connector.fsm_type_install"/>
+  </record>
+  <record id="checklist_support_signal" model="fsm.checklist.template">
+    <field name="name">Revisar potencia óptica</field>
+    <field name="order_type_id" ref="smartolt_connector.fsm_type_support"/>
+  </record>
+</odoo>

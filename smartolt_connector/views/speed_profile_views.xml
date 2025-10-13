@@ -1,0 +1,44 @@
+<odoo>
+    <record id="view_smartolt_speed_profile_tree" model="ir.ui.view">
+        <field name="name">smartolt.speed_profile.tree</field>
+        <field name="model">smartolt.speed_profile</field>
+        <field name="arch" type="xml">
+            <tree string="Speed Profiles" create="false" edit="false" delete="false">
+                <header>
+                    <button type="object" name="action_fetch_speed_profile" string="Obtener"
+                            class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="name"/>
+                <field name="external_id"/>
+                <field name="speed"/>
+                <field name="direction"/>
+                <field name="type"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_smartolt_speed_profile_form" model="ir.ui.view">
+        <field name="name">smartolt.speed_profile.form</field>
+        <field name="model">smartolt.speed_profile</field>
+        <field name="arch" type="xml">
+            <form string="Speed Profiles" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="external_id"/>
+                        <field name="speed"/>
+                        <field name="direction"/>
+                        <field name="type"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smartolt_speed_profile" model="ir.actions.act_window">
+        <field name="name">Speed Profiles</field>
+        <field name="res_model">smartolt.speed_profile</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

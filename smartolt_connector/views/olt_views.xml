@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Vista Tree -->
+    <record id="view_smartolt_olt_tree" model="ir.ui.view">
+        <field name="name">smartolt.olt.tree</field>
+        <field name="model">smartolt.olt</field>
+        <field name="arch" type="xml">
+            <tree string="Dispositivos OLT" create="false" edit="false" delete="false">
+                <header>
+                    <button type="object"
+                            name="action_sync_olts"
+                            string=""
+                            help="Obtener"
+                            icon="fa-refresh"
+                            class="btn-primary ms-1"
+                            display="always"/>
+                </header>
+                <field name="external_id"/>
+                <field name="name"/>
+                <field name="olt_hardware_version"/>
+                <field name="ip"/>
+                <field name="telnet_port"/>
+                <field name="snmp_port"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Vista Form -->
+    <record id="view_smartolt_olt_form" model="ir.ui.view">
+        <field name="name">smartolt.olt.form</field>
+        <field name="model">smartolt.olt</field>
+        <field name="arch" type="xml">
+            <form string="Dispositivo OLT" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1><field name="name" readonly="0"/></h1>
+                    </div>
+                    <notebook>
+                        <page string="OLT Details">
+                            <group>
+                                <field name="external_id" readonly="1"/>
+                                <field name="name" invisible="1"/>
+                                <field name="olt_hardware_version"/>
+                                <field name="external_id"/>
+                                <field name="telnet_port"/>
+                                <field name="snmp_port"/>
+                            </group>
+                        </page>
+                        <page string="PON ports">
+                            <field name="pon_port_ids" widget="search_section_and_note_one2many"
+                                   options="{'no_create': True}">
+                                <tree>
+                                    <field name="olt_id"/>
+                                    <field name="board"/>
+                                    <field name="pon_port"/>
+                                    <field name="pon_type"/>
+                                    <field name="admin_status"/>
+                                    <field name="operational_status"/>
+                                    <field name="description"/>
+                                    <field name="min_range"/>
+                                    <field name="max_range"/>
+                                    <field name="tx_power"/>
+                                    <field name="onus_count"/>
+                                    <field name="online_onus_count"/>
+                                    <field name="average_signal"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Cards">
+                            <field name="card_ids" widget="search_section_and_note_one2many"
+                                   options="{'no_create': True}">
+                                <tree>
+                                    <field name="name"/>
+                                    <field name="olt_id"/>
+                                    <field name="slot"/>
+                                    <field name="type"/>
+                                    <field name="real_type"/>
+                                    <field name="ports"/>
+                                    <field name="software_version"/>
+                                    <field name="status"/>
+                                    <field name="role"/>
+                                    <field name="info_updated"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Uplink">
+                            <field name="uplink_ids" widget="search_section_and_note_one2many"
+                                   options="{'no_create': True}">
+                                <tree>
+                                    <field name="name"/>
+                                    <field name="description"/>
+                                    <field name="admin_status"/>
+                                    <field name="status"/>
+                                    <field name="mode"/>
+                                    <field name="mtu"/>
+                                    <field name="negotiation_auto"/>
+                                    <field name="pvid"/>
+                                    <field name="vlan_tag"/>
+                                    <field name="type"/>
+                                    <field name="wavelength"/>
+                                    <field name="temperature"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                    <group>
+
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Acción -->
+    <record id="action_smartolt_olt" model="ir.actions.act_window">
+        <field name="name">Dispositivos OLT</field>
+        <field name="res_model">smartolt.olt</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>
