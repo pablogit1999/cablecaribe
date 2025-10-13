@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <tree string="VLANs" create="false" edit="false" delete="true">
                  <header>
-                    <button type="object" name="action_fetch_vlan" string="Obtener VLANs" class="btn-primary ms-1"
+                    <button type="object" name="action_fetch_vlan" icon="fa-refresh" help="Obtener VLANs" class="btn-primary ms-1"
                             display="always"/>
                 </header>
                 <field name="external_id"/>

@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <tree string="IPTV Profiles" create="false" edit="false" delete="false">
                  <header>
-                    <button type="object" name="action_fetch_iptv" string="Obtener IPTV" class="btn-primary ms-1"
+                    <button type="object" name="action_fetch_iptv" icon="fa-refresh" help="Obtener IPTV" class="btn-primary ms-1"
                             display="always"/>
                 </header>
                 <field name="name"/>
