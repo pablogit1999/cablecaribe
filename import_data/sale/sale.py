@@ -125,7 +125,7 @@ ESTATE_MAP_SALE = {
 }
 
 PLAN_TYPE_MAP = {
-    "Internet": "internet",
+    "Internet": "simple",
     "Internet + CATV": "duo",
     "CATV": "tv",
 }
@@ -333,7 +333,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             'subscription_state': estado_sale,
             'contract_number': contract_id or False,
             # 'renewal_date': fecha_renovacion or False,
-            'plan_type': tipo_plan or 'internet',
+            'plan_type': tipo_plan or 'simple',
             'customer_type': tipo_cliente or 'standard',
             'plan_id': plan_rec.id if plan_rec else False,
             'contract_date': date_order_dt or False,
@@ -426,7 +426,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                     }
                 )
 
-            if tipo_plan == 'internet' and product_rec:
+            if tipo_plan == 'simple' and product_rec:
                 if product_rec.id not in [22, 15]:
                     soporte_sin_imp = (tarifa + descuento_quintil) * 0.22
                     precio_soporte = soporte_sin_imp / 1.13
@@ -521,7 +521,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                     }
                 )
 
-            if tipo_plan == 'internet' and product_rec:
+            if tipo_plan == 'simple' and product_rec:
                 if product_rec.id in [22, 15]:
                     soporte_sin_imp = ((tarifa + descuento_quintil) * 0.22)
                     precio_soporte = soporte_sin_imp / 1.13
