@@ -281,7 +281,6 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                     ('name', 'ilike', valor_dot),
                     ('name', 'ilike', unidad),
                 ], limit=1)
-
         # Si el texto contiene "basico" o "tv", asigna un producto específico
         if 'basico' in producto_texto.lower() or tipo_plan == 'duo':
             product_tv = PRODUCT.search([('name', 'ilike', 'Plan SOLOTV')], limit=1)
@@ -329,7 +328,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         order_vals = {
             'company_id': env.user.company_id.id,
             'partner_id': partner.id if partner else False,
-            'state': estado,
+            'state': 'draft' or estado,
             'subscription_state': estado_sale,
             'contract_number': contract_id or False,
             # 'renewal_date': fecha_renovacion or False,
@@ -394,6 +393,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         precio = 0
         total_quintil = 0
         diferencia = 0
+        print('------------>', product_rec, product_tv)
         if product_rec or product_tv:
             if tipo_plan == 'tv' and product_tv:
                 soporte_sin_imp = (tarifa * 0.25)
@@ -572,7 +572,6 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                         }
                     )
 
-            order.write({'state': 'draft'})
             order.write({'order_line': [(5, 0, 0)] + [(0, 0, l) for l in line_vals]})
             order.write({'state': estado})
             if not line_vals:
