@@ -33,7 +33,7 @@ class SmartOLTOltCard(models.Model):
         for item in data_list:
             vals = {
                 'slot': item.get('slot'),
-                'name': f'{olt_name}-{item.get('slot')}',
+                'name': f"{olt_name}-{item.get('slot')}",
                 'role': item.get('role'),
                 'type': item.get('type'),
                 'real_type': item.get('real_type'),

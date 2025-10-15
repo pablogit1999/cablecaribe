@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <tree string="Speed Profiles" create="false" edit="false" delete="false">
                 <header>
-                    <button type="object" name="action_fetch_speed_profile" string="Obtener"
+                    <button type="object" name="action_fetch_speed_profile" icon="fa-refresh" help="Obtener"
                             class="btn-primary ms-1"
                             display="always"/>
                 </header>

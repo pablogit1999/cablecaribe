@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <tree string="CATV" create="false" edit="false" delete="false">
                  <header>
-                    <button type="object" name="action_fetch_catv" string="Obtener CATV" class="btn-primary ms-1"
+                    <button type="object" name="action_fetch_catv" icon="fa-refresh" help="Obtener CATV" class="btn-primary ms-1"
                             display="always"/>
                 </header>
                 <field name="name"/>

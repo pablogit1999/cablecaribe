@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <tree string="Zonas" create="false" edit="false" delete="true">
                  <header>
-                    <button type="object" name="action_fetch_zone" string="Obtener ZONE" class="btn-primary ms-1"
+                    <button type="object" name="action_fetch_zone" icon="fa-refresh" help="Obtener ZONE" class="btn-primary ms-1"
                             display="always"/>
                 </header>
                 <field name="name"/>

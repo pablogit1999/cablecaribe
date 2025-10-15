@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <tree string="ODBs" create="false" edit="false" delete="false">
                 <header>
-                    <button type="object" name="action_fetch_odb" string="Obtener ODB" class="btn-primary ms-1"
+                    <button type="object" name="action_fetch_odb" icon="fa-refresh" help="Obtener ODB" class="btn-primary ms-1"
                             display="always"/>
                 </header>
                 <field name="name"/>
