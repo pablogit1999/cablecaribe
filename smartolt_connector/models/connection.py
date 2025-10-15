@@ -1085,7 +1085,7 @@ class ConnectionSmartoltApi:
 
     def enable_onu(self, onu_external_id):
         return self._make_smartolt_request(
-            endpoint=f'/api/onu/enable_tr069/{onu_external_id}',
+            endpoint=f'/api/onu/enable/{onu_external_id}',
             method='POST'
         )
 
@@ -1102,7 +1102,7 @@ class ConnectionSmartoltApi:
     def delete_onu(self, onu_external_id):
         return self._make_smartolt_request(
             endpoint=f'/api/onu/delete/{onu_external_id}',
-            method='DELETE'
+            method='POST'
         )
 
 

@@ -3,7 +3,7 @@
         <field name="name">smartolt.onu.tree</field>
         <field name="model">smartolt.onu</field>
         <field name="arch" type="xml">
-            <tree string="ONUs" create="true" edit="true" delete="false">
+            <tree string="ONUs" create="true" edit="true" delete="true">
                 <field name="status"/>
                 <field name="sn"/>
                 <field name="name"/>
@@ -23,7 +23,7 @@
         <field name="name">smartolt.onu.form</field>
         <field name="model">smartolt.onu</field>
         <field name="arch" type="xml">
-            <form string="ONUs" create="true" edit="true" delete="false">
+            <form string="ONUs" create="true" edit="true" delete="true">
                 <sheet>
                     <group>
                         <group>
@@ -55,31 +55,39 @@
                     </group>
                     <br/>
                     <div class="o_row o_justify_content_end" style="margin-top:15px; gap:10px;">
-                    <button name="action_reboot"
-                            type="object"
-                            string="Reboot"
-                            class="btn-primary"
-                            icon="fa-refresh"/>
-                    <button name="action_resync_config"
-                            type="object"
-                            string="Resync Config"
-                            class="btn-warning"
-                            icon="fa-refresh"/>
-                    <button name="action_restore_defaults"
-                            type="object"
-                            string="Restore defaults"
-                            class="btn-refresh"
-                            icon="fa-times"/>
-                    <button name="action_disable_onu"
-                            type="object"
-                            string="Disable ONU"
-                            class="btn-warning"/>
-                    <button name="action_delete_onu"
-                            type="object"
-                            string="Delete"
-                            class="btn-danger"
-                            icon="fa-trash"/>
-                </div>
+                        <button name="action_reboot"
+                                type="object"
+                                string="Reboot"
+                                class="btn-primary"
+                                icon="fa-refresh"/>
+                        <button name="action_resync_config"
+                                type="object"
+                                string="Resync Config"
+                                class="btn-warning"
+                                icon="fa-refresh"/>
+                        <button name="action_restore_defaults"
+                                type="object"
+                                string="Restore defaults"
+                                class="btn-refresh"
+                                icon="fa-times"/>
+                        <button name="action_disable_onu"
+                                type="object"
+                                string="Disable ONU"
+                                class="btn-warning"/>
+                        <button name="action_delete_onu"
+                                type="object"
+                                string="Delete"
+                                class="btn-danger"
+                                icon="fa-trash"/>
+                        <button name="action_enable_onu"
+                                type="object"
+                                string="Enable ONU"
+                                class="btn-warning"/>
+                        <button name="action_refresh_onu"
+                                type="object"
+                                string="Refresh ONU"
+                                class="btn-warning"/>
+                    </div>
                     <br/>
                     <notebook>
                         <page string="Traffic/signal">

@@ -1,6 +1,7 @@
 import logging
 
-from odoo import fields, models, api, _
+from odoo import fields, models, api
+from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
 _logger = logging.getLogger(__name__)
 
@@ -8,7 +9,6 @@ _logger = logging.getLogger(__name__)
 class ProjectTask(models.Model):
     _inherit = "project.task"
 
-    subscription_service_address = fields.Char(string='Dirección de instalación')
     task_checklist_ok = fields.Boolean(string="Checklist completado")
     onu_serial_domain = fields.Binary(string='onu serial domain', compute='_compute_onus_domain')
     onu_serial_ids = fields.Many2many(
@@ -16,7 +16,6 @@ class ProjectTask(models.Model):
         domain='onu_serial_domain',
         string="ONUs Instaladas",
     )
-    it_is_an_installation = fields.Boolean(_('Es una instalación'))
     smartolt_message = fields.Text('Mensaje')
     onu_mode = fields.Selection(
         string='Modelo de onu',
@@ -34,8 +33,7 @@ class ProjectTask(models.Model):
         readonly=False,
         required=False)
 
-
-    @ api.depends('user_ids')
+    @api.depends('user_ids')
     def _compute_onus_domain(self):
         """Restringir ONUs a bodega asignada al usuario"""
         for task in self:
@@ -43,7 +41,7 @@ class ProjectTask(models.Model):
                 location = task.user_ids[0].stock_location_id if task.user_ids else False
                 if location:
                     quants = self.env['stock.quant'].search([
-                        ('location_id', '=', location.id),
+                        ('location_id', '=', location.ids),
                         ('quantity', '>', 0)
                     ])
                     lot_ids = quants.mapped('lot_id').ids
@@ -75,19 +73,96 @@ class ProjectTask(models.Model):
     def action_authorize_device(self):
         self.ensure_one()
         messages = []
-        for onu in self.onu_serial_ids:
-            result_msg = self.sale_order_id.action_authorize_service(onu.name, self.zone, self.odb, self.onu_mode)
-            messages.append(result_msg)
-        if messages:
-            self.smartolt_message = "\n".join(messages)
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'project.task',
-            'view_mode': 'form',
-            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
-            'res_id': self.id,
-            'target': 'main',  # abre en el marco principal y limpia las migas
-        }
+        installment = self.sale_order_id.installment_ids.search([
+            ('subscription_id', '=', self.sale_order_id.id),
+            ('name', '=', '100000')
+        ], limit=1)
+
+        if self.sale_order_id.subscription_state == '3_progress' and installment and installment.state == 'paid':
+            company = self.company_id or self.env.company
+            conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+            state = ''
+            for onu in self.onu_serial_ids:
+                try:
+                    json_data = conn.unconfigured_onus()
+                    # _logger.info("Respuesta unconfigured_onus: %s", json_data)
+                    if json_data.get('status') and json_data.get('response_code') == 'success':
+                        onus = json_data['data']['response']
+                        onu_id = next((item for item in onus if item["sn"] == onu.name), None)
+                        if onu_id:
+                            olt_id = onu_id['olt_id']
+                            json_data_vlan = conn.get_vlans(olt_id)
+                            # _logger.info("Respuesta get_vlans: %s", json_data_vlan)
+                            if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
+                                vlans = json_data_vlan['data']['response']
+                                # _logger.info("vlans: %s", vlans)
+                                vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
+                                # _logger.info("vlan_dict: %s", vlan_dict)
+                                vlan = vlan_dict['vlan']
+                                # _logger.info("vlan: %s", vlan)
+                                upload_speed_profile_name = self.sale_order_id.sale_plan_id.upload_speed_profile_name
+                                download_speed_profile_name = self.sale_order_id.sale_plan_id.download_speed_profile_name
+                                payload_authorize = {
+                                    'olt_id': olt_id,
+                                    'pon_type': onu_id['pon_type'],
+                                    'board': str(onu_id['board']),
+                                    'port': str(onu_id['port']),
+                                    'sn': onu_id['sn'],
+                                    'onu_type': onu_id['onu_type_name'],
+                                    'onu_mode': self.onu_mode,
+                                    'vlan': vlan,
+                                    'zone': 'SAN',
+                                    # 'odb': odb,
+                                    'name': self.sale_order_id.contract_number,
+                                    'address_or_comment': self.partner_id.street,
+                                    # 'onu_external_id': onu_id['sn'],
+                                    'upload_speed_profile_name': upload_speed_profile_name,
+                                    'download_speed_profile_name': download_speed_profile_name
+                                }
+                                # _logger.info("Payload authorize_onu: %s", payload_authorize)
+                                json_data_authorize = conn.authorize_onu(payload_authorize)
+                                _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
+                                if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
+                                    self.authorize_state = True
+                                else:
+                                    self.authorize_state = False
+                except Exception as e:
+                    raise ValueError(f"Error al invocar API SmartOLT: {str(e)}")
+
+            # Retornar notificación en Odoo
+            notification = {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': "SmartOLT",
+                    'message': f"ONU autorizada correctamente: {state}",
+                    'sticky': False,
+                }
+            }
+        else:
+            notification = {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': "SmartOLT",
+                    'message': f"No se pudo autorizar",
+                    'sticky': False,
+                }
+            }
+        return notification
+        # for onu in self.onu_serial_ids:
+        #     result_msg = self.sale_order_id.action_authorize_service(onu.name, self.zone, self.odb, self.onu_mode)
+        #     messages.append(result_msg)
+        # if messages:
+        #     self.smartolt_message = "\n".join(messages)
+        # return {
+        #     'type': 'ir.actions.act_window',
+        #     'res_model': 'project.task',
+        #     'view_mode': 'form',
+        #     'views': [(self.env.ref('project.view_task_form2').id, 'form')],
+        #     'res_id': self.id,
+        #     'target': 'main',  # abre en el marco principal y limpia las migas
+        # }
 
     def action_activate_device(self):
         self.ensure_one()

@@ -41,7 +41,7 @@
     </record>
 
     <record id="action_salespeople_creator_wizard" model="ir.actions.act_window">
-        <field name="name">Crear Suscripción</field>
+        <field name="name">Crear Contrato</field>
         <field name="res_model">subscription.quick.create</field>
         <field name="view_mode">form</field>
         <field name="view_ids" eval="[(5, 0, 0),

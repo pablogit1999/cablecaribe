@@ -15,7 +15,7 @@
               sequence="20"/>
 
     <menuitem id="menu_salespeople_create_sub"
-              name="Crear Suscripción"
+              name="Crear Contrato"
               parent="menu_sales_vendors_sales"
               action="action_salespeople_creator_wizard"
               sequence="30"/>

@@ -4,10 +4,16 @@
 
 <odoo>
 
-    <record model="ir.ui.view" id="cc_isp_sale_form_view">
+    <record id="cc_isp_sale_form_view" model="ir.ui.view">
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_subscription.sale_subscription_primary_form_view"/>
         <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="default_order">name desc</attribute>
+                <attribute name="create">false</attribute>
+                <attribute name="edit">false</attribute>
+                <attribute name="delete">false</attribute>
+            </xpath>
             <xpath expr="//field[@name='partner_id']" position="before">
                 <field name="name" readonly="1"/>
             </xpath>
@@ -23,7 +29,8 @@
                 <field name="customer_type"/>
                 <field name="quintil_flag" readonly="0"/>
                 <field name="quintil_id" invisible="not quintil_flag" readonly="0"/>
-                <field name="courtesy"/>
+                <field name="courtesy" readonly="1"/>
+                <field name="courtesy_percentage" readonly="1"/>
                 <field name="price_internet"/>
                 <field name="price_tv"/>
                 <field name="penalidad"/>
@@ -46,7 +53,7 @@
             <xpath expr="//field[@name='duration']" position="after">
 
                 <field name="promotion_id" readonly="1" invisible="not promotion_id"/>
-<!--                <field name="promotion_month_to_apply" readonly="1" invisible="promotion_is_free_month or not promotion_id"/>-->
+                <!--                <field name="promotion_month_to_apply" readonly="1" invisible="promotion_is_free_month or not promotion_id"/>-->
                 <field name="promotion_is_free_month" readonly="1" invisible="not promotion_id"/>
 
             </xpath>
@@ -54,7 +61,8 @@
             <xpath expr="//page[@name='order_lines']" position="after">
                 <page name="installments" string="Historial de pagos/cuotas">
                     <field name="installment_ids">
-                        <tree readonly="1" decoration-success="state == 'paid'" decoration-warning="state == 'pending'" decoration-danger="state == 'cancelled'">
+                        <tree readonly="1" decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
+                              decoration-danger="state == 'cancelled'">
                             <field name="name"/>
                             <field name="installment_observation"/>
                             <field name="subscription_id"/>
@@ -127,6 +135,9 @@
         <field name="arch" type="xml">
             <xpath expr="//tree" position="attributes">
                 <attribute name="default_order">name desc</attribute>
+                <attribute name="create">false</attribute>
+                <attribute name="edit">false</attribute>
+                <attribute name="delete">false</attribute>
             </xpath>
             <xpath expr="//field[@name='partner_id']" position="before">
                 <field name="contract_number"/>
@@ -150,13 +161,24 @@
                 <field name="contract_number"/>
                 <field name="promotion_id"/>
             </xpath>
-<!--            <xpath expr="//filter[@name='partner_id']" position="after">-->
-<!--                <filter name="with_promotion" string="Con Promoción" domain="[('promotion_id', '!=', False)]"/>-->
-<!--                <filter name="free_month" string="Mes Gratis" domain="[('promotion_is_free_month', '=', True)]"/>-->
-<!--                <separator/>-->
-<!--                <filter name="group_by_promotion" string="Promoción" domain="[]" context="{'group_by': 'promotion_id'}"/>-->
-<!--            </xpath>-->
         </field>
     </record>
 
+    <record id="action_salespeople_orders" model="ir.actions.act_window">
+        <field name="name">Subscripciones</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="views" eval="[
+                (ref('cc_isp_sale_tree_view'), 'tree'),
+                (ref('cc_isp_sale_form_view'), 'form')
+            ]"/>
+        <field name="context">
+            {
+                'search_default_progress': 1,
+                'search_default_paused': 1,
+                'default_is_subscription': True
+            }
+        </field>
+        <field name="search_view_id" ref="sale_subscription_isp.cc_isp_sale_search_view"/>
+    </record>
 </odoo>

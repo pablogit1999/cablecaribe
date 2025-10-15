@@ -23,8 +23,8 @@ class SmartOLTOnu(models.Model):
     administrative_status = fields.Char(string="Administrative Status")
     authorization_date = fields.Datetime("Auth Date")
     signal = fields.Char("Signal Quality")
-    signal_1310 = fields.Float("Signal 1310 nm")
-    signal_1490 = fields.Float("Signal 1490 nm")
+    signal_1310 = fields.Char("Signal 1310 nm")
+    signal_1490 = fields.Char("Signal 1490 nm")
     board = fields.Char("Board")
     port = fields.Char("Port")
     pon_type = fields.Char("PON Type")
@@ -124,8 +124,8 @@ class SmartOLTOnu(models.Model):
             args, offset=offset, limit=limit, order=order,
             access_rights_uid=access_rights_uid
         )
-        search_term = ''
         if not record_ids and args:
+            search_term = ''
             for cond in args:
                 if isinstance(cond, (list, tuple)) and cond[0] == "sn":
                     search_term = cond[2]
@@ -153,33 +153,36 @@ class SmartOLTOnu(models.Model):
                 })
             except Exception as e:
                 _logger.info(f"Error Buscando ONU en SmartOLT por SN=%s {e}", search_term)
-
         return record_ids
+
+    def refresh_details(self, onu_sn: str):
+        conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
+        try:
+            resp = conn.get_onus_details_by_sn(onu_sn=onu_sn)
+            if resp['status_code'] != 200:
+                raise UserError(_("Error al invocar API: %s - %s") % (resp['status_code'], resp['error']))
+
+            data = resp['data']['onus']
+            if not isinstance(data, list):
+                raise UserError(_("La respuesta de SmartOLT no contiene una lista válida."))
+            onu = self.write(self.create_onu_vals(data[0]))
+            ethernet_ports = item.get('ethernet_ports')
+            service_ports = item.get('service_ports')
+            voip_service = item.get('voip_service')
+            voip_ports = item.get('voip_ports')
+            onu.write({
+                'ethernet_ports': ethernet_ports,
+                'service_ports': service_ports,
+                'voip_service': voip_service,
+                'voip_ports': voip_ports,
+            })
+        except Exception as e:
+            _logger.info(f"Error Buscando ONU en SmartOLT por SN=%s {e}", onu_sn)
 
     def create_onu_vals(self, item):
         zone_id = self.env['smartolt.zone'].search([('external_id', '=', item.get('zone_id'))], limit=1)
         onu_type_id = self.env['smartolt.onu.type'].search([('external_id', '=', item.get('onu_type_id'))], limit=1)
         olt_id = self.env['smartolt.olt'].search([('external_id', '=', item.get('olt_id'))], limit=1)
-        # ethernet_ids = []
-        # ethernet_port_ids = item.get('ethernet_ports')
-        # for ethernet_port in ethernet_port_ids:
-        #     ethernet_port_id = self.env['smartolt.ethernet.port'].search([('external_id', '=', ethernet_port['port'])],
-        #                                                        limit=1)
-        #     ethernet_ids.append(ethernet_port_id.id)
-        # wifi_ids = []
-        # wifi_port_ids = item.get('wifi_ports')
-        # for wifi_port in wifi_port_ids:
-        #     wifi_port_id = self.env['smartolt.ethernet.port'].search(
-        #         [('name', '=', wifi_port['port'])],
-        #         limit=1)
-        #     wifi_ids.append(wifi_port_id.id)
-        # service_ids = []
-        # service_port_ids = item.get('service_ports')
-        # for service_port in service_port_ids:
-        #     service_port_id = self.env['smartolt.service'].search(
-        #         [('name', '=', service_port['service_port'])],
-        #         limit=1)
-        #     service_ids.append(service_port_id.id)
         vals = {
             'image': self._get_default_image(),
             'address': item.get('address'),
@@ -372,42 +375,146 @@ class SmartOLTOnu(models.Model):
                 raise UserError(_("Error al invocar API: %s - %s") % (resp['status_code'], resp['error']))
             data = resp['data']
             return data
-
         except Exception as e:
             raise UserError(_("Error al conectar con SmartOLT: %s") % str(e))
 
     def action_reboot(self):
-        pass
+        conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
+        try:
+            resp = conn.reboot(self.unique_external_id)
+            if resp['status_code'] != 200:
+                raise UserError(_("Error al invocar API: %s - %s") % (resp['status_code'], resp['error']))
+            data = resp['data']['response']
+            self.refresh_details(self.unique_external_id)
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("SmartOLT"),
+                    "message": data,
+                    "type": "success",
+                    "sticky": False,
+                    "next": {"type": "ir.actions.client", "tag": "reload"}
+                }
+            }
+        except Exception as e:
+            raise UserError(_("Error al conectar con SmartOLT: %s") % str(e))
 
     def action_resync_config(self):
-        pass
+        conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
+        try:
+            resp = conn.resync_config(self.unique_external_id)
+            if resp['status_code'] != 200:
+                raise UserError(_("Error al invocar API: %s - %s") % (resp['status_code'], resp['error']))
+            data = resp['data']['response']
+            self.refresh_details(self.unique_external_id)
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("SmartOLT"),
+                    "message": data,
+                    "type": "success",
+                    "sticky": False,
+                    "next": {"type": "ir.actions.client", "tag": "reload"}
+                }
+            }
+        except Exception as e:
+            raise UserError(_("Error al conectar con SmartOLT: %s") % str(e))
+
 
     def action_restore_defaults(self):
-        pass
+        conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
+        try:
+            resp = conn.restore_factory_defaults(self.unique_external_id)
+            if resp['status_code'] != 200:
+                raise UserError(_("Error al invocar API: %s - %s") % (resp['status_code'], resp['error']))
+            data = resp['data']['response']
+            self.refresh_details(self.unique_external_id)
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("SmartOLT"),
+                    "message": data,
+                    "type": "success",
+                    "sticky": False,
+                    "next": {"type": "ir.actions.client", "tag": "reload"}
+                }
+            }
+        except Exception as e:
+            raise UserError(_("Error al conectar con SmartOLT: %s") % str(e))
+
 
     def action_disable_onu(self):
         conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
         try:
-            resp = conn.get_running_config(self.unique_external_id)
+            resp = conn.disable_onu(self.unique_external_id)
             if resp['status_code'] != 200:
                 raise UserError(_("Error al invocar API: %s - %s") % (resp['status_code'], resp['error']))
-
-            data = resp['data']['running_config']
-            self.running_config = data
-            self.status_no = 2
+            data = resp['data']['response']
+            self.refresh_details(self.unique_external_id)
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("SmartOLT"),
+                    "message": data,
+                    "type": "success",
+                    "sticky": False,
+                    "next": {"type": "ir.actions.client", "tag": "reload"}
+                }
+            }
         except Exception as e:
             raise UserError(_("Error al conectar con SmartOLT: %s") % str(e))
+
+    def action_enable_onu(self):
+        conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
+        try:
+            resp = conn.enable_onu(self.unique_external_id)
+            if resp['status_code'] != 200:
+                raise UserError(_("Error al invocar API: %s - %s") % (resp['status_code'], resp['error']))
+            data = resp['data']['response']
+            self.refresh_details(self.unique_external_id)
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("SmartOLT"),
+                    "message": data,
+                    "type": "success",
+                    "sticky": False,
+                    "next": {"type": "ir.actions.client", "tag": "reload"}
+                }
+            }
+        except Exception as e:
+            raise UserError(_("Error al conectar con SmartOLT: %s") % str(e))
+
+    def action_refresh_onu(self):
+       self.refresh_details(self.unique_external_id)
+       return {
+           "type": "ir.actions.client",
+           "tag": "display_notification",
+           "params": {
+               "title": _("SmartOLT"),
+               "message": 'Detalles actualizados',
+               "type": "success",
+               "sticky": False,
+               "next": {"type": "ir.actions.client", "tag": "reload"}
+           }
+       }
 
     def action_delete_onu(self):
         conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
         try:
-            resp = conn.get_running_config(self.unique_external_id)
+            resp = conn.delete_onu(self.unique_external_id)
             if resp['status_code'] != 200:
                 raise UserError(_("Error al invocar API: %s - %s") % (resp['status_code'], resp['error']))
-
-            data = resp['data']['running_config']
-            self.running_config = data
-            self.status_no = 2
+            data = resp['data']['response']
+            self.unlink()
+            action=  self.env.ref('smartolt_connector.action_smartolt_onu').read()[0]
+            action['menu_id'] = self.env.ref('smartolt_connector.menu_smartolt_configured').id
+            return action
         except Exception as e:
             raise UserError(_("Error al conectar con SmartOLT: %s") % str(e))
 

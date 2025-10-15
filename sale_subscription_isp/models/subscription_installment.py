@@ -104,7 +104,7 @@ class SubscriptionInstallment(models.Model):
             rec.state = 'paid'
 
             # Si es cuota de instalación y se marca como pagada, crear servicio
-            if (rec.name == '100000' and not rec.service_task_created):
+            if rec.name == '100000' and not rec.service_task_created:
                 rec._create_installation_service()
 
             # Actualizar contador de subsidio cuando se paga una cuota de servicio
@@ -130,7 +130,6 @@ class SubscriptionInstallment(models.Model):
                 continue
             if record.service_task_created:
                 continue
-
             # Buscar proyecto de servicios externos
             project = self.env['project.project'].search([('name', 'ilike', 'Servicio externo')], limit=1)
             if not project:
@@ -139,7 +138,6 @@ class SubscriptionInstallment(models.Model):
                     'name': 'Servicio externo',
                     'partner_id': False,
                 })
-
             # Crear tarea de instalación
             service_task = self.env['project.task'].create({
                 'name': f'Instalación de servicio - {record.contract_number}',
@@ -159,12 +157,12 @@ class SubscriptionInstallment(models.Model):
             record.service_task_created = True
 
             return service_task
+        return None
 
     @api.model
     def create(self, vals):
         """Sobrescribir create para crear servicios de instalación"""
         installment = super().create(vals)
-
         # Crear servicio si es instalación
         if (installment.name == '100000' and
                 not installment.service_task_created and installment.state == 'paid'):

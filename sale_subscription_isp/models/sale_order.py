@@ -31,6 +31,7 @@ class SaleOrder(models.Model):
 
     activated = fields.Boolean(string="Servicio Activado", default=False)
     courtesy = fields.Boolean(string='Como cortesía')
+    courtesy_percentage = fields.Float(string='% descuento', default=100.00)
     cutting_days = fields.Integer(string='Días para corte', default=24)
     price_internet = fields.Monetary(string='Precio Internet', currency_field='company_currency_id')
     price_tv = fields.Monetary(string='Precio TV', currency_field='company_currency_id')
@@ -273,9 +274,9 @@ class SaleOrder(models.Model):
                 if month_index == 1:
                     # Cuota de instalación (PASUB)
                     if sub.courtesy:
-                        final_total = 0.0
-                        pasub_final = 0.0
-                        tax_final = 0.0
+                        final_total = pasub_price_total * (1 - (sub.courtesy_percentage / 100))
+                        pasub_final = pasub_price * (1 - (sub.courtesy_percentage / 100))
+                        tax_final = pasub_price_tax * (1 - (sub.courtesy_percentage / 100))
                     else:
                         final_total = pasub_price_total
                         pasub_final = pasub_price
@@ -301,6 +302,11 @@ class SaleOrder(models.Model):
                         'amount_total': final_total,
                         'promotion_applied': False,  # Instalación no tiene promoción
                     }
+                    if final_total == 0:
+                        vals.update({
+                            'state': 'paid',
+                            'payment_date': fields.Date.today()
+                        })
                 else:
                     # Cuotas de servicio mensual
                     service_base = plan_base_amount + sop_final
@@ -345,9 +351,10 @@ class SaleOrder(models.Model):
                 installment = self.env['subscription.installment'].create(vals)
 
                 # Si es cortesía, marcar primera cuota como pagada
-                if sub.courtesy and month_index == 1:
-                    installment.state = 'paid'
-                    installment.payment_date = fields.Date.today()
+                # if sub.courtesy and month_index == 1:
+                #     if sub.courtesy_percentage == 100.00:
+                #         installment.state = 'paid'
+                #         installment.payment_date = fields.Date.today()
 
         return res
 

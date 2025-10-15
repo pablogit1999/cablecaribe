@@ -45,8 +45,8 @@
                         <group string="Equipos instalados">
                             <field name="onu_serial_domain" invisible="1"/>
                             <field name="onu_serial_ids" widget="many2many_tags"/>
-                            <field name="zone" string="Precinto"/>
-                            <field name="odb"/>
+                            <field name="zone" invisible="1"/>
+                            <field name="odb" invisible="1"/>
                             <field name="onu_mode"/>
                             <field name="authorize_state" readonly="False"/>
                             <field name="onu_activated" readonly="True"/>

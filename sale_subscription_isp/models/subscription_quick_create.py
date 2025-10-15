@@ -39,6 +39,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         selection=[('simple', 'Internet'),
                    ('duo', 'Internet + CATV'),
                    ],
+        default='simple',
         required=False, )
     payment_term_id = fields.Many2one(
         comodel_name='account.payment.term', string="Términos de pago",
@@ -88,7 +89,7 @@ class SubscriptionQuickCreate(models.TransientModel):
     )
 
     # Control simple
-    partner_found = fields.Boolean(string="Cliente encontrado", default=False)
+    partner_found = fields.Boolean(string="Cliente encontrado", default=True)
     partner_not_found_message = fields.Html(string="Mensaje", readonly=True)
     # Tipo de contrato
     type_contract = fields.Selection(
@@ -114,6 +115,13 @@ class SubscriptionQuickCreate(models.TransientModel):
         compute="_compute_can_use_quintil",
         help="Indica si se puede usar el campo quintil para este cliente"
     )
+    courtesy_percentage = fields.Float(string='% descuento', default=100.00)
+
+    @api.constrains('courtesy_percentage')
+    def _check_courtesy_percentage_range(self):
+        for rec in self:
+            if rec.courtesy_percentage < 0 or rec.courtesy_percentage > 100:
+                raise ValidationError("El porcentaje debe estar entre 0 y 100.")
 
     @api.depends('partner_id', 'partner_has_quintil')
     def _compute_can_use_quintil(self):
@@ -209,9 +217,133 @@ class SubscriptionQuickCreate(models.TransientModel):
 
             record.promotion_preview_text = '\n'.join(preview_lines)
 
+    def action_search_partner(self):
+        """Buscar cliente por VAT"""
+        if not self.vat:
+            raise UserError("Debe ingresar un identificación o nombre para buscar el cliente.")
+
+        partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
+        if partner:
+            self.partner_found_write(partner)
+        else:
+            # Cliente no encontrado
+            self.write({
+                'partner_found': False,
+                'partner_not_found_message': '<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> <strong>Cliente no encontrado</strong><br/>Complete los datos del cliente y presione "Guardar Cliente".</div>',
+                'partner_id': False,
+                'partner_name': False,
+                'partner_longitude': False,
+                'partner_latitude': False,
+                'country_id': False,
+                'state_id': False,
+                'city': False,
+                'email': False,
+                'phone': False,
+                'mobile': False,
+                'street': False,
+                'street2': False,
+                'zip': False,
+                'identification_id': False,
+                'quintil_user_id': False,
+                'partner_has_quintil': False,
+                'quintil_usage_message': '',
+            })
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'new',
+            'context': self.env.context,
+        }
+
+    def partner_found_write(self, partner):
+        # Cliente encontrado
+        partner.geo_localize()
+        has_quintil, quintil_message = self._check_partner_quintil_status(partner)
+        self.write({
+            'partner_id': partner.id,
+            'partner_name': partner.name,
+            'partner_longitude': partner.partner_longitude,
+            'partner_latitude': partner.partner_latitude,
+            'country_id': partner.country_id.id,
+            'country_code': partner.country_code,
+            'state_id': partner.state_id.id,
+            'city': partner.city,
+            'email': partner.email,
+            'phone': partner.phone,
+            'mobile': partner.mobile,
+            'street': partner.street,
+            'street2': partner.street2,
+            'zip': partner.zip,
+            'identification_id': partner.identification_id,
+            'vat': partner.vat,
+            'quintil_user_id': partner.quintil_id,
+            'partner_found': True,
+            'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>',
+            'partner_has_quintil': has_quintil,
+            'quintil_usage_message': quintil_message,
+        })
+
+    def action_save_new_partner(self):
+        """Guardar nuevo cliente"""
+        if not self.partner_name:
+            raise UserError("El nombre del cliente es obligatorio.")
+
+        if not self.vat:
+            raise UserError("La identificación es obligatoria.")
+
+        if not self.identification_id:
+            raise UserError("El tipo de identificación es obligatorio.")
+
+        # Verificar que no exista
+        existing_partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
+        if existing_partner:
+            raise UserError("Ya existe un cliente con esta identificación.")
+
+        # Crear cliente
+        partner_vals = {
+            'name': self.partner_name,
+            'vat': self.vat,
+            'email': self.email,
+            'phone': self.phone,
+            'mobile': self.mobile,
+            'street': self.street,
+            'street2': self.street2,
+            'city': self.city,
+            'zip': self.zip,
+            'country_id': self.country_id.id if self.country_id else False,
+            'state_id': self.state_id.id if self.state_id else False,
+            'customer_rank': 1,
+            'partner_latitude': self.partner_latitude,
+            'partner_longitude': self.partner_longitude,
+            'identification_id': self.identification_id.id,
+            'quintil_id': self.quintil_user_id.id
+        }
+
+        partner = self.env['res.partner'].create(partner_vals)
+
+        has_quintil, quintil_message = self._check_partner_quintil_status(partner)
+
+        self.write({
+            'partner_id': partner.id,
+            'partner_found': True,
+            'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-user-plus"></i> <strong>Cliente creado exitosamente:</strong> ' + partner.name + '</div>',
+            'partner_has_quintil': has_quintil,
+            'quintil_usage_message': quintil_message,
+        })
+
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'new',
+            'context': self.env.context,
+        }
+
     def action_create_subscription(self):
         self.ensure_one()
-
         # 1. Validaciones
         required_fields = {
             'plan_isp_id': 'Plan', 'plan_id': 'Plan recurrente',
@@ -247,6 +379,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'name': self.partner_name, 'vat': self.vat, 'email': self.email,
                 'phone': self.phone, 'street': self.street, 'street2': self.street2,
                 'city': self.city, 'country_id': self.country_id.id,
+                'identification_id': self.identification_id.id,
                 'state_id': self.state_id.id, 'customer_rank': 1,
                 'partner_latitude': self.partner_latitude,
                 'partner_longitude': self.partner_longitude,
@@ -370,6 +503,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'sale_plan_id': self.plan_isp_id.id,
             'order_line': order_lines_vals,
             'courtesy': self.courtesy,
+            'courtesy_percentage': self.courtesy_percentage,
             'subscription_state': '9_to_install'
         }
 
@@ -404,126 +538,6 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'type': 'success',
             }
         )
-
-        action = self.env.ref('sales_subscription_vendors.action_salespeople_orders').read()[0]
+        action = self.env.ref('sale_subscription_isp.action_salespeople_orders').read()[0]
         action['target'] = 'main'
         return action
-
-    def action_search_partner(self):
-        """Buscar cliente por VAT"""
-        if not self.vat:
-            raise UserError("Debe ingresar un Identificación para buscar el cliente.")
-
-        partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
-
-        if partner:
-            # Cliente encontrado
-            partner.geo_localize()
-            has_quintil, quintil_message = self._check_partner_quintil_status(partner)
-            self.write({
-                'partner_id': partner.id,
-                'partner_name': partner.name,
-                'partner_longitude': partner.partner_longitude,
-                'partner_latitude': partner.partner_latitude,
-                'country_id': partner.country_id.id,
-                'country_code': partner.country_code,
-                'state_id': partner.state_id.id,
-                'city': partner.city,
-                'email': partner.email,
-                'phone': partner.phone,
-                'mobile': partner.mobile,
-                'street': partner.street,
-                'street2': partner.street2,
-                'zip': partner.zip,
-                'identification_id': partner.identification_id,
-                'quintil_user_id': partner.quintil_id,
-                'partner_found': True,
-                'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>',
-                'partner_has_quintil': has_quintil,
-                'quintil_usage_message': quintil_message,
-            })
-        else:
-            # Cliente no encontrado
-            self.write({
-                'partner_found': False,
-                'partner_not_found_message': '<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> <strong>Cliente no encontrado</strong><br/>Complete los datos del cliente y presione "Guardar Cliente".</div>',
-                'partner_id': False,
-                'partner_name': False,
-                'partner_longitude': False,
-                'partner_latitude': False,
-                'country_id': False,
-                'state_id': False,
-                'city': False,
-                'email': False,
-                'phone': False,
-                'mobile': False,
-                'street': False,
-                'street2': False,
-                'zip': False,
-                'identification_id': False,
-                'quintil_user_id': False,
-                'partner_has_quintil': False,
-                'quintil_usage_message': '',
-            })
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': self._name,
-            'res_id': self.id,
-            'view_mode': 'form',
-            'target': 'new',
-            'context': self.env.context,
-        }
-
-    def action_save_new_partner(self):
-        """Guardar nuevo cliente"""
-        if not self.partner_name:
-            raise UserError("El nombre del cliente es obligatorio.")
-
-        if not self.vat:
-            raise UserError("El Identificación es obligatorio.")
-
-        # Verificar que no exista
-        existing_partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
-        if existing_partner:
-            raise UserError("Ya existe un cliente con este Identificación.")
-
-        # Crear cliente
-        partner_vals = {
-            'name': self.partner_name,
-            'vat': self.vat,
-            'email': self.email,
-            'phone': self.phone,
-            'mobile': self.mobile,
-            'street': self.street,
-            'street2': self.street2,
-            'city': self.city,
-            'zip': self.zip,
-            'country_id': self.country_id.id if self.country_id else False,
-            'state_id': self.state_id.id if self.state_id else False,
-            'customer_rank': 1,
-            'partner_latitude': self.partner_latitude,
-            'partner_longitude': self.partner_longitude,
-            'identification_id': self.identification_id.id,
-            'quintil_id': self.quintil_user_id.id
-        }
-
-        partner = self.env['res.partner'].create(partner_vals)
-
-        has_quintil, quintil_message = self._check_partner_quintil_status(partner)
-
-        self.write({
-            'partner_id': partner.id,
-            'partner_found': True,
-            'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-user-plus"></i> <strong>Cliente creado exitosamente:</strong> ' + partner.name + '</div>',
-            'partner_has_quintil': has_quintil,
-            'quintil_usage_message': quintil_message,
-        })
-
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': self._name,
-            'res_id': self.id,
-            'view_mode': 'form',
-            'target': 'new',
-            'context': self.env.context,
-        }
