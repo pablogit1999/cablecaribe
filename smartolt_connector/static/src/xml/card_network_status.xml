@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+  <t t-name="smartolt_connector.CardNetworkStatus">
+    <div class="o-card o-p-4 o-rounded-lg o-shadow-sm">
+      <div class="card-header">
+        <span>📈 Network status</span>
+        <span class="muted">More graphs ▾</span>
+      </div>
+      <div class="o-mt-2">
+        <div class="chart-placeholder">Daily network status (placeholder)</div>
+        <div class="legend">
+          <span class="legend-item">Online ONUs</span>
+          <span class="legend-item">Power fail</span>
+          <span class="legend-item">Signal loss</span>
+          <span class="legend-item">N/A</span>
+        </div>
+      </div>
+    </div>
+  </t>
+</templates>

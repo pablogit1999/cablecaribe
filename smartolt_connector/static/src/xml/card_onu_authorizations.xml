@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+  <t t-name="smartolt_connector.CardONUAuthorizations">
+    <div class="o-card o-p-4 o-rounded-lg o-shadow-sm">
+      <div class="card-header">📊 ONU authorizations per day</div>
+      <div class="bar-placeholder">Bar chart (placeholder)</div>
+    </div>
+  </t>
+</templates>

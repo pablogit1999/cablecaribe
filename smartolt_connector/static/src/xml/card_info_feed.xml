@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+  <t t-name="smartolt_connector.CardInfoFeed">
+    <div class="o-card o-p-4 o-rounded-lg o-shadow-sm">
+      <div class="card-header">🛈 Info</div>
+      <ul class="feed">
+        <li>Sample event — 2 hours ago</li>
+        <li>Sample event — 7 hours ago</li>
+        <li>Sample event — 22 hours ago</li>
+      </ul>
+    </div>
+  </t>
+</templates>

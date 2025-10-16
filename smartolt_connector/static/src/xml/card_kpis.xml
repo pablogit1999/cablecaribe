@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+  <t t-name="smartolt_connector.CardKPIs">
+    <div class="o-grid o-grid-cols-4 o-gap-3">
+      <div class="kpi-card kpi-waiting">
+        <div class="kpi-title">Waiting authorization</div>
+        <div class="kpi-value"><t t-esc="state.waiting"/></div>
+        <div class="kpi-sub">D: -, Resync: -, New: -</div>
+      </div>
+      <div class="kpi-card kpi-online">
+        <div class="kpi-title">Online</div>
+        <div class="kpi-value"><t t-esc="state.online"/></div>
+        <div class="kpi-sub">Total authorized: -</div>
+      </div>
+      <div class="kpi-card kpi-offline">
+        <div class="kpi-title">Total offline</div>
+        <div class="kpi-value"><t t-esc="state.offline"/></div>
+        <div class="kpi-sub">PwrFail: -, LoS: -, N/A: -</div>
+      </div>
+      <div class="kpi-card kpi-warning">
+        <div class="kpi-title">Low signals</div>
+        <div class="kpi-value"><t t-esc="state.low_signals"/></div>
+        <div class="kpi-sub">Warning: -, Critical: -</div>
+      </div>
+    </div>
+  </t>
+</templates>

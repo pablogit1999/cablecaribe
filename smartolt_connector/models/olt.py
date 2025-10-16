@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import models, fields, _
+from odoo import models, fields, api, _
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 from odoo.exceptions import UserError
 
@@ -20,10 +20,27 @@ class SmartOLT(models.Model):
     )
     card_ids = fields.One2many("smartolt.card", "olt_id", string="Cards")
     uplink_ids = fields.One2many("smartolt.uplink", "olt_id", string="Uplinks")
+    image = fields.Binary("Imagen")
+    image_url = fields.Char("Imagen URL", compute="_compute_image_url", store=True)
 
     _sql_constraints = [
         ('unique_external_id', 'unique(external_id)', 'El ID externo debe ser único')
     ]
+
+    @staticmethod
+    def _get_default_image():
+        path = get_module_resource('smartolt_connector', 'static/src/img', 'ZTE-C300.png')
+        with open(path, "rb") as f:
+            return base64.b64encode(f.read())
+
+    @api.depends('image')
+    def _compute_image_url(self):
+        for record in self:
+            if record.image:
+                # URL estándar de Odoo para acceder a binarios
+                record.image_url = f"/web/image/{record._name}/{record.id}/image"
+            else:
+                record.image_url = "/web/static/img/ZTE-C300.png"
 
     def import_from_array(self, data_list):
         """

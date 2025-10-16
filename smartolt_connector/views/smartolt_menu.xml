@@ -6,10 +6,11 @@
                   id="menu_smartolt_root"
                   web_icon="smartolt_connector,static/description/icon.png"
                   sequence="55">
-            <menuitem id="menu_smartolt_dash"
-                      name="Dashboard"
-                      groups="base.group_user"
-                      sequence="10"/>
+<!--            <menuitem id="menu_smartolt_dash"-->
+<!--                      name="Dashboard"-->
+<!--                      action="action_smartolt_dashboard"-->
+<!--                      groups="base.group_user"-->
+<!--                      sequence="10"/>-->
             <menuitem id="menu_smartolt_unconfigured"
                       name="Unconfigured"
                       action="action_wizard_unconfigured_onu"

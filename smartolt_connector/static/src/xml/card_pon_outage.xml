@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+  <t t-name="smartolt_connector.CardPONOutage">
+    <div class="o-card o-p-4 o-rounded-lg o-shadow-sm">
+      <div class="card-header">🤍 PON outage</div>
+      <table class="table table-sm o-mt-2">
+        <thead>
+          <tr>
+            <th>OLT Name</th><th>Board/Port</th><th>ONUs</th><th>LOS</th><th>Power</th><th>Cause</th><th>Since</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colSpan="7" class="muted">No data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </t>
+</templates>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+  <t t-name="smartolt_connector.DashboardMain">
+      <div class="o_wrap o-flex o-flex-column o-gap-4 o-p-4">
+          <KPICard/>
+          <!-- Network + OLT status row -->
+          <div class="dashboard-row">
+            <div class="dashboard-col-2">
+                <NetworkStatusCard/>
+            </div>
+              <div class="dashboard-col-1">
+                <OLTStatusCard/>
+            </div>
+          </div>
+
+          <!-- Authorizations + Info + Outage -->
+          <div class="dashboard-row">
+              <div class="dashboard-col-1"><ONUAuthorizationsCard/></div>
+              <div class="dashboard-col-1"><InfoFeedCard/></div>
+              <div class="dashboard-col-1"><PONOutageCard/></div>
+          </div>
+      </div>
+  </t>
+</templates>

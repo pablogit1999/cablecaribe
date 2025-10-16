@@ -3,15 +3,15 @@
     'name': "Smart OLT Connector",
     'summary': """Integración completa de SmartOLT con Odoo""",
     'description': """Integración completa de SmartOLT con Odoo (OLT, Cards, PON, Uplinks, ONUs, Zonas, VLANs, ODBs,
-                    CATV, IPTV, Speed Profiles, Billing, WAN/WiFi/Ethernet, TR-069/VoIP)
-                    Integración SmartOLT con OCA Field Service (FSM): órdenes de instalación, migración, corte, 
-                    reconexión y soporte""",
+                        CATV, IPTV, Speed Profiles, Billing, WAN/WiFi/Ethernet, TR-069/VoIP)
+                        Integración SmartOLT con OCA Field Service (FSM): órdenes de instalación, migración, corte, 
+                        reconexión y soporte""",
     'author': "Manexware S.A.",
     'website': "https://www.manexware.com",
     'category': 'Telecom/ISP',
     "version": "17.0.1.0.0",
     'license': 'LGPL-3',
-    'depends': ['base', 'mail', 'web_field_json'],
+    'depends': ['base', 'web', 'mail', 'web_field_json'],
     'data': [
         # "data/ir_cron.xml",
 
@@ -39,7 +39,20 @@
         'views/smartolt_menu.xml',
     ],
     'demo': [],
-    'assets': {},
+    "assets": {
+        "web.assets_backend": [
+            "smartolt_connector/static/src/js/dashboard_main.js",
+            "smartolt_connector/static/src/js/card_kpis.js",
+            "smartolt_connector/static/src/js/card_network_status.js",
+            "smartolt_connector/static/src/js/card_onu_authorizations.js",
+            "smartolt_connector/static/src/js/card_olt_status.js",
+            "smartolt_connector/static/src/js/card_info_feed.js",
+            "smartolt_connector/static/src/js/card_pon_outage.js",
+            "smartolt_connector/static/src/xml/dashboard_main.xml",
+            "smartolt_connector/static/src/xml/*.xml",
+            "smartolt_connector/static/src/css/dashboard.css"
+        ],
+    },
     'installable': True,
     'application': True,
 }
