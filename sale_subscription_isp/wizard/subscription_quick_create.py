@@ -402,7 +402,7 @@ class SubscriptionQuickCreate(models.TransientModel):
 
         # 3. Preparar líneas de pedido
         order_lines_vals = []
-        # quintil = self.quintil_id.amount if self.quintil_flag else 0.0
+        quintil =  0.0
         product_id = self.env['product.product'].search([('name', '=', self.plan_isp_id.name)], limit=1)
         tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
         tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
@@ -508,7 +508,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'customer_type': self.customer_type,
             'type_contract': self.type_contract,
             'quintil_flag': self.quintil_flag,
-            'quintil_id': self.quintil_id.id if self.quintil_flag else False,
+            # 'quintil_id': self.quintil_id.id if self.quintil_flag else False,
             'sale_plan_id': self.plan_isp_id.id,
             'order_line': order_lines_vals,
             'courtesy': self.courtesy,
@@ -534,8 +534,8 @@ class SubscriptionQuickCreate(models.TransientModel):
         success_message = '🟢 Suscripción creada correctamente.'
         if self.promotion_id:
             success_message += f' Con promoción: {self.promotion_id.name}'
-        if self.quintil_flag and self.quintil_id:
-            success_message += f' Con quintil: {self.quintil_id.name} (asignado al cliente)'
+        # if self.quintil_flag and self.quintil_id:
+        #     success_message += f' Con quintil: {self.quintil_id.name} (asignado al cliente)'
 
         self.env['bus.bus']._sendone(
             self.env.user.partner_id,
