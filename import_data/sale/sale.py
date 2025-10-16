@@ -320,7 +320,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         plan_rec = env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1)
         plan_name = product_rec.name if product_rec else (product_tv.name if product_tv else False)
         if plan_name:
-            sale_plan_id = env['cc.isp.plan'].search([('name', '=', plan_name)], limit=1)
+            sale_plan_id = env['smartolt.plan'].search([('name', '=', plan_name)], limit=1)
         else:
             sale_plan_id = False
 
@@ -340,7 +340,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             'courtesy': tipo_cliente == 'other',
             'sale_plan_id': sale_plan_id.id if sale_plan_id else False,
             'quintil_flag': tiene_quintil,
-            'quintil_id': env['cc.isp.quintil'].search([('name', '=', quintil_tag)],
+            'quintil_id': env['cable.caribe.quintil'].search([('name', '=', quintil_tag)],
                                                        limit=1).id if tiene_quintil else False,
             'description': producto_texto,
             # campos adicionales aquí
