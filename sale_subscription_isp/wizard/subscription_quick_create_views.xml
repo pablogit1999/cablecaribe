@@ -103,6 +103,13 @@
                                        readonly="1"/>
                             </group>
                         </group>
+                        <group>
+                            <group></group>
+                            <group>
+                                <button string="Crear Suscripción" type="object" name="action_create_subscription"
+                                        class="btn-primary" invisible="not partner_found"/>
+                            </group>
+                        </group>
                     </page>
                 </notebook>
 
@@ -142,13 +149,10 @@
                     <strong>Información:</strong> Al crear la suscripción, todos los descuentos de la promoción se
                     aplicarán automáticamente durante los meses correspondientes.
                 </div>
-                <button string="Crear Suscripción" type="object" name="action_create_subscription"
-                        class="btn-primary" invisible="not partner_found"/>
-                <!--                <footer>-->
-                <!--                    <button string="Crear Suscripción" type="object" name="action_create_subscription"-->
-                <!--                            class="btn-primary" invisible="not partner_found"/>-->
-                <!--                    <button string="Cancelar" special="cancel"/>-->
-                <!--                </footer>-->
+
+                <footer>
+                    <button string="Cancelar" special="cancel"/>
+                </footer>
             </form>
         </field>
     </record>

@@ -11,7 +11,7 @@
             <xpath expr="//form" position="attributes">
                 <attribute name="default_order">name desc</attribute>
                 <attribute name="create">false</attribute>
-                <attribute name="edit">false</attribute>
+                <attribute name="edit">true</attribute>
                 <attribute name="delete">false</attribute>
             </xpath>
             <xpath expr="//field[@name='partner_id']" position="before">
@@ -27,8 +27,8 @@
 
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="customer_type"/>
-                <field name="quintil_flag" readonly="0"/>
-                <field name="quintil_id" invisible="not quintil_flag" readonly="0"/>
+                <field name="quintil_flag"/>
+                <field name="quintil_id" invisible="not quintil_flag"/>
                 <field name="courtesy" readonly="1"/>
                 <field name="courtesy_percentage" readonly="1"/>
                 <field name="price_internet"/>
@@ -136,7 +136,7 @@
             <xpath expr="//tree" position="attributes">
                 <attribute name="default_order">name desc</attribute>
                 <attribute name="create">false</attribute>
-                <attribute name="edit">false</attribute>
+                <attribute name="edit">true</attribute>
                 <attribute name="delete">false</attribute>
             </xpath>
             <xpath expr="//field[@name='partner_id']" position="before">
