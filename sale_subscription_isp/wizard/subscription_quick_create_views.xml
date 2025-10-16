@@ -162,6 +162,6 @@
         <field name="name">Crear Suscripción</field>
         <field name="res_model">subscription.quick.create</field>
         <field name="view_mode">form</field>
-        <field name="target">current</field>
+        <field name="target">new</field>
     </record>
 </odoo>
