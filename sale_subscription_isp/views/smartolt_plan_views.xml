@@ -15,6 +15,7 @@
                         </group>
                         <group>
                             <field name="plan_type"/>
+                            <field name="active"/>
                         </group>
                     </group>
                     <group>
@@ -38,11 +39,13 @@
                                     <field name="smartolt_id_up"/>
                                     <field name="speed_up"/>
                                     <field name="direction_up"/>
+                                    <field name="upload_speed_profile_name"/>
                                 </group>
                                 <group>
                                     <field name="smartolt_id_down"/>
                                     <field name="speed_down"/>
                                     <field name="direction_down"/>
+                                    <field name="download_speed_profile_name"/>
                                 </group>
                             </group>
                         </page>
@@ -120,6 +123,7 @@
                 <field name="speed_down"/>
                 <field name="amount"/>
                 <field name="amount_duo"/>
+                <field name="active"/>
             </tree>
         </field>
     </record>

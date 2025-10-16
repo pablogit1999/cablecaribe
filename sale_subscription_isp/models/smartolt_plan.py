@@ -144,10 +144,10 @@ class CableCaribePlan(models.Model):
         string='Quintil',
         required=False)
     download_speed_profile_name = fields.Char(
-        string='Download_speed_profile_name',
+        string='Down speed profile',
         required=False)
     upload_speed_profile_name = fields.Char(
-        string='Upload_speed_profile_name',
+        string='Up speed profile',
         required=False)
 
     def action_get_profiles(self):
