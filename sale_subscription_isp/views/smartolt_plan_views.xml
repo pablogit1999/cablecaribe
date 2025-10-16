@@ -5,7 +5,7 @@
 <odoo>
 
     <record model="ir.ui.view" id="cc_isp_plan_form_view">
-        <field name="model">cc.isp.plan</field>
+        <field name="model">smartolt.plan</field>
         <field name="arch" type="xml">
             <form>
                 <sheet>
@@ -108,7 +108,7 @@
     </record>
 
     <record model="ir.ui.view" id="cc_isp_plan_tree_view">
-        <field name="model">cc.isp.plan</field>
+        <field name="model">smartolt.plan</field>
         <field name="arch" type="xml">
             <tree default_order="name">
                 <header>
@@ -126,7 +126,7 @@
 
     <record model="ir.actions.act_window" id="cc_isp_plan_act_window">
         <field name="name">Planes</field>
-        <field name="res_model">cc.isp.plan</field>
+        <field name="res_model">smartolt.plan</field>
         <field name="view_mode">tree,form</field>
         <field name="domain">[]</field>
         <field name="context">{}</field>
