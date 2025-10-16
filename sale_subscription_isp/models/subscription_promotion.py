@@ -24,12 +24,7 @@ class SubscriptionPromotion(models.Model):
 
     # Campos calculados
     active_days = fields.Integer(string="Días activa", compute="_compute_active_days", store=False)
-    is_currently_active = fields.Boolean(
-        string="Activa actualmente",
-        compute="_compute_currently_active",
-        store=True,
-        readonly=True
-    )
+    is_currently_active = fields.Boolean(string="Activa actualmente", compute="_compute_currently_active", store=False)
 
     month_free = fields.Boolean(string="Mes Gratis", default=False)
 
@@ -129,7 +124,7 @@ class SubscriptionPromotion(models.Model):
     def action_activate(self):
         """Activar promoción"""
         for record in self:
-            if 0 < record.max_usage <= record.current_usage:
+            if record.max_usage > 0 and record.current_usage >= record.max_usage:
                 raise UserError(
                     f"No se puede activar la promoción '{record.name}' porque ha alcanzado su límite máximo de uso.")
             record.activation = True

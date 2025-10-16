@@ -4,8 +4,8 @@
 
 <odoo>
 
-    <record model="ir.ui.view" id="cable_caribe_quintil_form_view">
-        <field name="model">cable.caribe.quintil</field>
+    <record model="ir.ui.view" id="cc_isp_quintil_form_view">
+        <field name="model">cc.isp.quintil</field>
         <field name="arch" type="xml">
             <form>
                 <sheet>
@@ -24,8 +24,8 @@
 
 
 
-    <record model="ir.ui.view" id="cable_caribe_quintil_tree_view">
-        <field name="model">cable.caribe.quintil</field>
+    <record model="ir.ui.view" id="cc_isp_quintil_tree_view">
+        <field name="model">cc.isp.quintil</field>
         <field name="arch" type="xml">
             <tree>
                 <field name="name"/>
@@ -34,9 +34,9 @@
         </field>
     </record>
 
-    <record model="ir.actions.act_window" id="cable_caribe_quintil_act_window">
+    <record model="ir.actions.act_window" id="cc_isp_quintil_act_window">
         <field name="name">Quintil</field>
-        <field name="res_model">cable.caribe.quintil</field>
+        <field name="res_model">cc.isp.quintil</field>
         <field name="view_mode">tree,form</field>
         <field name="domain">[]</field>
         <field name="context">{}</field>

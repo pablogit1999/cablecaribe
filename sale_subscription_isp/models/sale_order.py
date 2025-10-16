@@ -17,7 +17,7 @@ class SaleOrder(models.Model):
         string='Tiene quintil?',
         required=False)
     quintil_id = fields.Many2one(
-        comodel_name='cable.caribe.quintil',
+        comodel_name='cc.isp.quintil',
         string='Quintil',
         store=True)
     subsidy_months = fields.Integer(string="Meses de subsidio")
@@ -63,7 +63,7 @@ class SaleOrder(models.Model):
         default='simple',
         required=True, )
     sale_plan_id = fields.Many2one(
-        comodel_name='smartolt.plan',
+        comodel_name='cc.isp.plan',
         string="Producto",
         domain=[('plan_type', '=', plan_type)],
         required=False)
@@ -180,7 +180,7 @@ class SaleOrder(models.Model):
                 continue
 
             # Datos base para cálculos
-            quintil_amount = sub.quintil_id.amount if sub.quintil_id else 0.0
+            quintil_amount = sub.quintil_id.amount if sub.quintil_flag else 0.0
             tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
             tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
 
@@ -349,6 +349,12 @@ class SaleOrder(models.Model):
                         })
 
                 installment = self.env['subscription.installment'].create(vals)
+
+                # Si es cortesía, marcar primera cuota como pagada
+                # if sub.courtesy and month_index == 1:
+                #     if sub.courtesy_percentage == 100.00:
+                #         installment.state = 'paid'
+                #         installment.payment_date = fields.Date.today()
 
         return res
 

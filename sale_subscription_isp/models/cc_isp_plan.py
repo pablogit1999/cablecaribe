@@ -6,7 +6,7 @@ from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltA
 
 
 class CableCaribePlan(models.Model):
-    _name = "smartolt.plan"
+    _name = "cc.isp.plan"
     _inherit = ['mail.thread']
     _description = "Cable Caribe Plan"
 
@@ -140,7 +140,7 @@ class CableCaribePlan(models.Model):
         string='Tiene quintil?',
         required=False)
     quintil_id = fields.Many2one(
-        comodel_name='cable.caribe.quintil',
+        comodel_name='cc.isp.quintil',
         string='Quintil',
         required=False)
     download_speed_profile_name = fields.Char(
@@ -157,7 +157,7 @@ class CableCaribePlan(models.Model):
         for plan in data:
             if plan['type'] == 'iptv':
                 plan['type'] = 'tv'
-            plan_id = self.env['smartolt.plan'].search([('name', '=', f"Plan {plan['name']}")], limit=1)
+            plan_id = self.env['cc.isp.plan'].search([('name', '=', f"Plan {plan['name']}")], limit=1)
 
             vals = {
                 'name': f"Plan {plan['name']}",
@@ -180,13 +180,13 @@ class CableCaribePlan(models.Model):
             if plan_id:
                 plan_id.write(vals)
             else:
-                self.env['smartolt.plan'].create(vals)
+                self.env['cc.isp.plan'].create(vals)
         self._create_product()
 
     def _create_product(self):
         """Busca o crea el producto recurrente"""
         product_model = self.env['product.product']
-        for plan in self.env['smartolt.plan'].search([]):
+        for plan in self.env['cc.isp.plan'].search([]):
             product = product_model.search([('name', '=', plan.name)], limit=1)
             if not product:
                 product_model.create({

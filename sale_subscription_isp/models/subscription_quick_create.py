@@ -8,10 +8,8 @@ from odoo.exceptions import ValidationError, UserError
 class SubscriptionQuickCreate(models.TransientModel):
     _name = "subscription.quick.create"
     _description = "Creación rápida de suscripción con cliente"
-    _rec_name = 'vat'
 
     # Datos del cliente
-    # name = fields.Char(string="Venta", default='Venta plan')
     partner_name = fields.Char(string="Nombre del Cliente", required=False)
     partner_id = fields.Many2one(comodel_name='res.partner', string="Cliente")
     vat = fields.Char(string='Identificación', index=True,
@@ -31,15 +29,10 @@ class SubscriptionQuickCreate(models.TransientModel):
     phone = fields.Char(string='Teléfono', unaccent=False)
     mobile = fields.Char(string='Celular', unaccent=False)
     identification_id = fields.Many2one('identification.type', string='Tipo Identificación')
-    quintil_user_id = fields.Many2one('cable.caribe.quintil', string='Quintil')
+    quintil_user_id = fields.Many2one('cc.isp.quintil', string='Quintil')
     plan_id = fields.Many2one(
         comodel_name='sale.subscription.plan', string="Plan recurrente",
         default=lambda self: self.env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1).id or False)
-    plan_isp_id = fields.Many2one(
-        comodel_name='smartolt.plan',
-        string="Plan",
-        required=False,
-    )
     plan_id_name = fields.Char(string='Nombre del Plan', related='plan_isp_id.name', store=False)
     plan_type = fields.Selection(
         string='Tipo plan',
@@ -52,13 +45,18 @@ class SubscriptionQuickCreate(models.TransientModel):
         comodel_name='account.payment.term', string="Términos de pago",
         default=lambda self: self.env['account.payment.term'].search([('name', '=', 'Pago inmediato')],
                                                                      limit=1).id or False)
+    plan_isp_id = fields.Many2one(
+        comodel_name='cc.isp.plan',
+        string="Plan",
+        required=False,
+    )
     start_date = fields.Date(string="Fecha de inicio", default=fields.Date.today)
     next_invoice_date = fields.Date(string="Fecha de la siguiente factura", default=fields.Date.today)
     quintil_flag = fields.Boolean(
-        string='Aplica quintil?',
+        string='Tiene quintil?',
         required=False)
     quintil_id = fields.Many2one(
-        comodel_name='cable.caribe.quintil',
+        comodel_name='cc.isp.quintil',
         string='Quintil',
         required=False)
     courtesy = fields.Boolean(string='Como cortesía')
@@ -255,7 +253,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'res_model': self._name,
             'res_id': self.id,
             'view_mode': 'form',
-            'target': 'current',
+            'target': 'new',
             'context': self.env.context,
         }
 
@@ -280,7 +278,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'zip': partner.zip,
             'identification_id': partner.identification_id,
             'vat': partner.vat,
-            # 'quintil_user_id': partner.quintil_id,
+            'quintil_user_id': partner.quintil_id,
             'partner_found': True,
             'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>',
             'partner_has_quintil': has_quintil,
@@ -356,12 +354,11 @@ class SubscriptionQuickCreate(models.TransientModel):
             if not getattr(self, field):
                 raise ValidationError(f"El campo '{label}' es obligatorio.")
 
-        # if self.quintil_flag and not self.quintil_id:
-        #     raise ValidationError("El campo 'Quintil' es obligatorio cuando la opción 'Quintil' está activada.")
+        if self.quintil_flag and not self.quintil_id:
+            raise ValidationError("El campo 'Quintil' es obligatorio cuando la opción 'Quintil' está activada.")
 
         # Validar que el cliente no tenga ya un quintil si se está intentando asignar uno nuevo
-        # if self.quintil_flag and self.quintil_id and self.partner_has_quintil:
-        if self.quintil_flag and self.partner_has_quintil:
+        if self.quintil_flag and self.quintil_id and self.partner_has_quintil:
             raise ValidationError("Este cliente ya tiene un quintil asignado. No se puede asignar otro quintil.")
 
         # Validación de promoción simplificada
@@ -379,30 +376,24 @@ class SubscriptionQuickCreate(models.TransientModel):
         partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
         if not partner:
             partner_vals = {
-                'name': self.partner_name,
-                'vat': self.vat,
-                'email': self.email,
-                'phone': self.phone,
-                'street': self.street,
-                'street2': self.street2,
-                'city': self.city,
-                'country_id': self.country_id.id,
+                'name': self.partner_name, 'vat': self.vat, 'email': self.email,
+                'phone': self.phone, 'street': self.street, 'street2': self.street2,
+                'city': self.city, 'country_id': self.country_id.id,
                 'identification_id': self.identification_id.id,
-                'state_id': self.state_id.id,
-                'customer_rank': 1,
+                'state_id': self.state_id.id, 'customer_rank': 1,
                 'partner_latitude': self.partner_latitude,
                 'partner_longitude': self.partner_longitude,
             }
             partner = self.env['res.partner'].create(partner_vals)
         # asignar quintil al cliente si se seleccionó uno nuevo
-        # if self.quintil_flag and self.quintil_id and not self.partner_has_quintil:
-        #     partner.write({
-        #         'quintil_id': self.quintil_id.id
-        #     })
+        if self.quintil_flag and self.quintil_id and not self.partner_has_quintil:
+            partner.write({
+                'quintil_id': self.quintil_id.id
+            })
 
         # 3. Preparar líneas de pedido
         order_lines_vals = []
-        # quintil = self.quintil_id.amount if self.quintil_flag else 0.0
+        quintil = self.quintil_id.amount if self.quintil_flag else 0.0
         product_id = self.env['product.product'].search([('name', '=', self.plan_isp_id.name)], limit=1)
         tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
         tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
@@ -435,7 +426,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
         amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
-        plan_type_search = self.env['smartolt.plan'].search([('name', '=', self.plan_isp_id.name)])
+        plan_type_search = self.env['cc.isp.plan'].search([('name', '=', self.plan_isp_id.name)])
         if plan_type_search.name == 'Plan SOLOTV':
             plan_type_selected = 'tv'
         else:
@@ -547,9 +538,6 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'type': 'success',
             }
         )
-        # action = self.env.ref('sale_subscription_isp.action_salespeople_orders').read()[0]
-        # action['target'] = 'main'
-        # return action
-
-        action = self.env.ref('sale_subscription_isp.menu_subscription_creator_action')
-        return action.read()[0]
+        action = self.env.ref('sale_subscription_isp.action_salespeople_orders').read()[0]
+        action['target'] = 'main'
+        return action

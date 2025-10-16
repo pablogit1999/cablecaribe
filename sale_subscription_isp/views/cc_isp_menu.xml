@@ -11,7 +11,7 @@
         <menuitem id="isp_quintil_menu"
                   name="Quintil"
                   parent="sale_subscription.menu_sale_subscription_config"
-                  action="sale_subscription_isp.cable_caribe_quintil_act_window"
+                  action="sale_subscription_isp.cc_isp_quintil_act_window"
                   sequence="51">
         </menuitem>
         <menuitem id="isp_subscription_promotion_menu"

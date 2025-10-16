@@ -4,15 +4,15 @@
 
 <odoo noupdate="1">
 
-    <record model="cable.caribe.quintil" id="caribe_quintil_8k">
+    <record model="cc.isp.quintil" id="caribe_quintil_demo_1">
         <field name="name">QUINTIL 1</field>
         <field name="amount">8000</field>
     </record>
-    <record model="cable.caribe.quintil" id="caribe_quintil_6k">
+    <record model="cc.isp.quintil" id="caribe_quintil_demo_2">
         <field name="name">QUINTIL 2</field>
         <field name="amount">6000</field>
     </record>
-    <record model="cable.caribe.quintil" id="caribe_quintil_4k">
+    <record model="cc.isp.quintil" id="caribe_quintil_demo_3">
         <field name="name">QUINTIL 3</field>
         <field name="amount">4000</field>
     </record>
