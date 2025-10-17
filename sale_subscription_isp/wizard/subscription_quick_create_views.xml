@@ -82,11 +82,11 @@
                             <group>
                                 <field name="start_date"/>
                                 <field name="next_invoice_date"/>
-<!--                                <field name="courtesy"/>-->
-<!--                                <field name="courtesy_percentage" invisible="not courtesy"/>-->
+                                <!--                                <field name="courtesy"/>-->
+                                <!--                                <field name="courtesy_percentage" invisible="not courtesy"/>-->
                                 <field name="quintil_flag" invisible="not can_use_quintil"/>
-<!--                                <field name="quintil_id" invisible="not quintil_flag or not can_use_quintil"-->
-<!--                                       required="quintil_flag"/>-->
+                                <!--                                <field name="quintil_id" invisible="not quintil_flag or not can_use_quintil"-->
+                                <!--                                       required="quintil_flag"/>-->
                             </group>
                         </group>
                         <!-- Promociones - SIMPLIFICADO -->
@@ -103,6 +103,13 @@
                                        readonly="1"/>
                             </group>
                         </group>
+                        <group>
+                            <group></group>
+                            <group>
+                                <button string="Crear Suscripción" type="object" name="action_create_subscription"
+                                        class="btn-primary" invisible="not partner_found"/>
+                            </group>
+                        </group>
                     </page>
                 </notebook>
 
@@ -111,7 +118,7 @@
                      role="status"
                      invisible="not month_free_promotion or not partner_found"
                      style="border-left: 4px solid #17a2b8; background-color: #d1ecf1; padding: 12px; margin: 10px 0;">
-                    <i class="fa fa-gift" title="Mes gratis"  style="color: #17a2b8; margin-right: 8px;"></i>
+                    <i class="fa fa-gift" title="Mes gratis" style="color: #17a2b8; margin-right: 8px;"></i>
                     <strong>Mes Gratis Activado:</strong> La primera facturación será diferida automáticamente.
                 </div>
 
@@ -126,25 +133,24 @@
                     configurados en la promoción seleccionada.
                 </div>
 
-<!--                <div class="alert alert-warning" invisible="not courtesy or not partner_found"-->
-<!--                     style="border-left: 4px solid #ffc107; background-color: #fff3cd; padding: 12px; margin: 10px 0;">-->
-<!--                    <i class="fa fa-handshake-o" style="color: #856404; margin-right: 8px;"></i>-->
-<!--                    <strong>Instalación de Cortesía:</strong> La instalación será sin costo adicional.-->
-<!--                </div>-->
+                <!--                <div class="alert alert-warning" invisible="not courtesy or not partner_found"-->
+                <!--                     style="border-left: 4px solid #ffc107; background-color: #fff3cd; padding: 12px; margin: 10px 0;">-->
+                <!--                    <i class="fa fa-handshake-o" style="color: #856404; margin-right: 8px;"></i>-->
+                <!--                    <strong>Instalación de Cortesía:</strong> La instalación será sin costo adicional.-->
+                <!--                </div>-->
 
                 <!-- Información adicional si hay promoción -->
                 <div class="alert alert-light"
                      role="status"
                      invisible="not promotion_id or not partner_found"
                      style="border-left: 4px solid #6c757d; background-color: #f8f9fa; padding: 12px; margin: 10px 0;">
-                    <i class="fa fa-info-circle" title="Información sobre la subscripción" style="color: #6c757d; margin-right: 8px;"></i>
+                    <i class="fa fa-info-circle" title="Información sobre la subscripción"
+                       style="color: #6c757d; margin-right: 8px;"></i>
                     <strong>Información:</strong> Al crear la suscripción, todos los descuentos de la promoción se
                     aplicarán automáticamente durante los meses correspondientes.
                 </div>
 
                 <footer>
-                    <button string="Crear Suscripción" type="object" name="action_create_subscription"
-                            class="btn-primary" invisible="not partner_found"/>
                     <button string="Cancelar" special="cancel"/>
                 </footer>
             </form>
