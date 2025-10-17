@@ -1,44 +1,71 @@
 
-.kpi-card{
-  background:#fff;
-  border-radius:10px;
-  padding:12px;
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-  box-shadow:0 1px 3px rgba(0,0,0,0.08)
+.kpi-card {
+  width: 300px;
+  padding: 16px;
+  margin-right: 10px;
+  border-radius: 6px;
+  color: white;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  display: inline-block;
+  vertical-align: top;
+  font-family: Arial, sans-serif;
 }
 
-.kpi-card .kpi-title{
-    font-weight:600;
-    color:#555
-    }
+.kpi-card .kpi-title {
+  font-weight: bold;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
 
 .kpi-card .kpi-value{
-    font-size:28px;
+    font-size:30px;
     font-weight:700
     }
 
 .kpi-card .kpi-sub{
-    font-size:12px;
+    font-weight: bold;
+    font-size:14px;
     color:#777
     }
 
 .kpi-waiting{
-    border-top:4px solid #5b8def
+    background-color: #5b8def
     }
 
 .kpi-online{
-    border-top:4px solid #28a745
+    background-color: #28a745
     }
 
 .kpi-offline{
-    border-top:4px solid #dc3545
+    background-color: #dc3545
     }
 
 .kpi-warning{
-    border-top:4px solid #ff9800
+    background-color: #ff9800
     }
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 10px;
+  white-space: nowrap;
+  overflow-x: auto;
+  padding: 10px;
+}
+
+/* Opcional: responsivo */
+@media (max-width: 1024px) {
+  .kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .kpi-row {
+    grid-template-columns: 1fr;
+  }
+}
 
 .o-card{
     background:#fff;
@@ -77,6 +104,51 @@
     border-bottom:1px solid #eee;
     color:#555
     }
+
+.dashboard-container {
+  padding: 24px 32px;
+  max-width: 1400px;
+  height: calc(100vh - 60px); /* ocupa toda la pantalla menos 60px (por ej. header) */
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0 auto;
+  box-sizing: border-box;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.dashboard-container::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .dashboard-container {
+    padding: 16px;
+  }
+}
+
+.dashboard-grid-2x2 {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  grid-template-rows: repeat(2, auto);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.dashboard-grid-2x2 .grid-item {
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+/* Responsivo: 1 columna en pantallas pequeñas */
+@media (max-width: 1024px) {
+  .dashboard-grid-2x2 {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+}
 
 .dashboard-row {
   display: grid;

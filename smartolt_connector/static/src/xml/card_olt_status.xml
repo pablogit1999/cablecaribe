@@ -1,25 +1,23 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<templates xml:space="preserve">
-  <t t-name="smartolt_connector.CardOLTStatus">
-    <div class="o-card o-p-4 o-rounded-lg o-shadow-sm">
-      <div class="card-header">OLT</div>
-      <select t-on-change="onChangeOLT" class="form-select o-mb-2">
+<t t-name="smartolt_connector.CardOLTStatus">
+  <div class="o-card o-p-4 o-rounded-lg o-shadow-sm">
+    <div class="d-flex align-items-center justify-content-between w-100 p-2 mb-3 card-header">
+      <div style="font-weight: bold; font-size: 1.1em;">OLT</div>
+      <select t-on-change="onChangeOLT" class="form-select" style="width:auto; min-width:180px;">
         <option value="">-- Select OLT --</option>
         <t t-foreach="state.olts" t-as="olt" t-key="olt.id">
           <option t-att-value="olt.id"><t t-esc="`${olt.name} (${olt.ip})`"/></option>
         </t>
       </select>
-
-      <t t-if="state.selectedOLT">
-        <div class="o-flex o-gap-3 o-align-items-center o-mt-2">
-          <img t-att-src="state.selectedOLT.image_url" alt="OLT" style="width:120px; border-radius:8px;"/>
-          <div>
-            <div class="muted"><t t-esc="state.selectedOLT.name"/></div>
-            <div>⚙️ Uptime: <t t-esc="state.data?.uptime || 'N/A'"/></div>
-            <div>🌡 Temp: <t t-esc="state.data?.env_temp || 'N/A'"/></div>
-          </div>
-        </div>
-      </t>
     </div>
-  </t>
-</templates>
+
+    <t t-if="state.selectedOLT">
+      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding-top:25px;">
+        <img t-att-src="state.selectedOLT.image_url" alt="OLT" style="width:220px; margin-bottom:30px;"/>
+        <div class="alert alert-secondary p-4 shadow" style="width:100%; max-width:420px; text-align:center;border-radius: 8px">
+          ⚙️ Uptime: <t t-esc="state.data?.uptime || 'N/A'"/>
+          🌡 Temp: <t t-esc="state.data?.env_temp || 'N/A'"/>
+        </div>
+      </div>
+    </t>
+  </div>
+</t>
