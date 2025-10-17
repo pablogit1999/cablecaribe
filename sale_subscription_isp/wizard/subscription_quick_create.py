@@ -414,7 +414,6 @@ class SubscriptionQuickCreate(models.TransientModel):
             'sale_plan_id': self.plan_isp_id.id,
             'order_line': order_lines_vals,
             'subscription_state': '9_to_install',
-            'plan_isp_id': self.plan_isp_id.id,
         }
 
         # Agregar campos de promoción - AHORA SE APLICAN TODOS LOS MESES AUTOMÁTICAMENTE

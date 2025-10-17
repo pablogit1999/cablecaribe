@@ -26,7 +26,7 @@
                 <header>
                     <button name="action_open" type="object" string="Abrir Sesión" invisible="state not in ['draft']"
                             class="btn-primary"/>
-                    <button name="action_open_subscription_wizard" type="object" string="Registrar cobros"
+                    <button name="action_open_subscription_wizard" type="object" string="Facturación"
                             invisible="state not in ['open']" class="btn-warning"/>
                     <button name="action_open_close_wizard" type="object" string="Cerrar Sesión"
                             invisible="state not in ['open']"
