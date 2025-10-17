@@ -11,7 +11,6 @@ class SubscriptionQuickCreate(models.TransientModel):
     _rec_name = 'vat'
 
     # Datos del cliente
-    # name = fields.Char(string="Venta", default='Venta plan')
     partner_name = fields.Char(string="Nombre del Cliente", required=False)
     partner_id = fields.Many2one(comodel_name='res.partner', string="Cliente")
     vat = fields.Char(string='Identificación', index=True,
@@ -394,103 +393,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'partner_longitude': self.partner_longitude,
             }
             partner = self.env['res.partner'].create(partner_vals)
-        # asignar quintil al cliente si se seleccionó uno nuevo
-        # if self.quintil_flag and self.quintil_id and not self.partner_has_quintil:
-        #     partner.write({
-        #         'quintil_id': self.quintil_id.id
-        #     })
 
-        # 3. Preparar líneas de pedido
-        order_lines_vals = []
-        quintil =  0.0
-        product_id = self.env['product.product'].search([('name', '=', self.plan_isp_id.name)], limit=1)
-        tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
-        tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
-
-        tax_rate = product_id.taxes_id[:1].amount if product_id.taxes_id else 0
-
-        # 4. Cálculo del precio del producto principal
-        amount = self.plan_isp_id.amount
-        amount_duo = self.plan_isp_id.amount_duo
-
-        internet_percent = self.plan_isp_id.internet_percent
-        sop_percent = self.plan_isp_id.sop_percent
-        internet_percent_duo = self.plan_isp_id.internet_percent_duo
-        sop_percent_duo = self.plan_isp_id.sop_percent_duo
-
-        tax = 1 + (tax_rate / 100)
-        sop_amount = amount * (sop_percent / 100.0)
-        base_amount = amount - quintil - sop_amount
-        internet_amount = base_amount * (internet_percent / 100.0) / tax
-        tv_amount = base_amount * (self.plan_isp_id.tv_percent / 100.0) / tax
-        plan_amount = tv_amount + internet_amount
-        amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
-        amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-
-        sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
-        base_amount_duo = amount_duo - quintil - sop_amount_duo
-        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
-        tv_amount_duo = base_amount_duo * (self.plan_isp_id.tv_percent_duo / 100.0) / tax
-        plan_amount_duo = tv_amount_duo + internet_amount_duo
-        amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
-        amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-
-        plan_type_search = self.env['smartolt.plan'].search([('name', '=', self.plan_isp_id.name)])
-        if plan_type_search.name == 'Plan SOLOTV':
-            plan_type_selected = 'tv'
-        else:
-            plan_type_selected = self.plan_type
-
-        if plan_type_selected == 'duo':
-            final_price_unit = plan_amount_duo
-        else:
-            final_price_unit = plan_amount
-
-        # 5. Línea del producto principal
-        order_lines_vals.append((0, 0, {
-            'product_id': product_id.id,
-            'name': product_id.name,
-            'product_uom_qty': 1,
-            'price_unit': final_price_unit,
-        }))
-
-        # 6. Línea de instalación
-        product_install = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
-        if plan_type_selected == 'tv':
-            sop_price_unit = sop_amount / tax
-        elif plan_type_selected == 'simple':
-            sop_price_unit = sop_amount / tax
-        else:
-            sop_price_unit = sop_amount_duo / tax
-        if product_install:
-            order_lines_vals.append((0, 0, {
-                'product_id': product_install.id,
-                'name': product_install.name,
-                'product_uom_qty': 1,
-                'price_unit': sop_price_unit,
-            }))
-
-        # 7. Líneas de impuestos adicionales
-        if plan_type_selected != 'tv':
-            for code in ['02', '99']:
-                if code == '99':
-                    if plan_type_selected == 'simple':
-                        amount = amount_911
-                    else:
-                        amount = amount_911_duo
-                else:
-                    if plan_type_selected == 'simple':
-                        amount = amount_red_cross
-                    else:
-                        amount = amount_red_cross_duo
-                tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
-                if tax_product:
-                    order_lines_vals.append((0, 0, {
-                        'product_id': tax_product.id,
-                        'name': tax_product.name,
-                        'product_uom_qty': 1,
-                        'price_unit': amount,
-                    }))
 
         # 8. Crear la suscripción con promoción aplicada COMPLETAMENTE
         subscription_vals = {
@@ -508,12 +411,10 @@ class SubscriptionQuickCreate(models.TransientModel):
             'customer_type': self.customer_type,
             'type_contract': self.type_contract,
             'quintil_flag': self.quintil_flag,
-            # 'quintil_id': self.quintil_id.id if self.quintil_flag else False,
             'sale_plan_id': self.plan_isp_id.id,
             'order_line': order_lines_vals,
-            'courtesy': self.courtesy,
-            'courtesy_percentage': self.courtesy_percentage,
-            'subscription_state': '9_to_install'
+            'subscription_state': '9_to_install',
+            'plan_isp_id': self.plan_isp_id.id,
         }
 
         # Agregar campos de promoción - AHORA SE APLICAN TODOS LOS MESES AUTOMÁTICAMENTE
@@ -525,7 +426,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             })
 
         subscription = self.env['sale.order'].create(subscription_vals)
-
+        subscription.action_create_order_line()
         # 9. Confirmar el pedido
         if subscription.state != 'sale':
             subscription.action_confirm()
@@ -534,8 +435,6 @@ class SubscriptionQuickCreate(models.TransientModel):
         success_message = '🟢 Suscripción creada correctamente.'
         if self.promotion_id:
             success_message += f' Con promoción: {self.promotion_id.name}'
-        # if self.quintil_flag and self.quintil_id:
-        #     success_message += f' Con quintil: {self.quintil_id.name} (asignado al cliente)'
 
         self.env['bus.bus']._sendone(
             self.env.user.partner_id,
@@ -547,9 +446,6 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'type': 'success',
             }
         )
-        # action = self.env.ref('sale_subscription_isp.action_salespeople_orders').read()[0]
-        # action['target'] = 'main'
-        # return action
 
         action = self.env.ref('sale_subscription_isp.menu_subscription_creator_action')
         return action.read()[0]
