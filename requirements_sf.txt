@@ -1,7 +1,6 @@
 # The officially supported versions of the following packages are their
 psycopg2-binary
 
-
 cachetools
 jsonschema~=4.23.0
 pandas
