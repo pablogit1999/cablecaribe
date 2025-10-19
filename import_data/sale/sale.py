@@ -366,6 +366,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             'next_invoice_date': (datetime.now().date().replace(day=calendar.monthrange(datetime.now().year, datetime.now().month)[1]) + timedelta(days=1)),
             'quote_due': quota_texto.replace(' ', '') if quota_texto else False,
             'balance_payment': saldo_texto.replace(' ', '') if saldo_texto else False,
+            'invoice_satus': 'no',
         }
 
         # Crear o actualizar por contract_id (si viene)
