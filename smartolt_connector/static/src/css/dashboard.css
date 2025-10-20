@@ -8,18 +8,23 @@
   box-shadow: 0 2px 5px rgba(0,0,0,0.2);
   display: inline-block;
   vertical-align: top;
+  justify-content: space-between;
   font-family: Arial, sans-serif;
+  height: 220px;
 }
 
 .kpi-card .kpi-title {
+  flex: 2;
   font-weight: bold;
-  font-size: 12px;
+  font-size: 30px;
   margin-bottom: 8px;
 }
 
 .kpi-card .kpi-value{
-    font-size:30px;
-    font-weight:700
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  margin-top: 6px;
     }
 
 .kpi-card .kpi-sub{
@@ -27,6 +32,22 @@
     font-size:14px;
     color:#777
     }
+
+.kpi-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  margin-top: 15px;
+}
+
+.kpi-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+}
 
 .kpi-waiting{
     background-color: #5b8def
@@ -65,6 +86,13 @@
   .kpi-row {
     grid-template-columns: 1fr;
   }
+}
+
+.card-body {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 0;
+  margin-top: 10px;
+  padding: 6px 10px;
 }
 
 .o-card{
