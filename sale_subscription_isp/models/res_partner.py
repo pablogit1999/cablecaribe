@@ -9,7 +9,7 @@ class ResPartner(models.Model):
         required=False)
 
     quintil_id = fields.Many2one(
-        comodel_name='cc.isp.quintil',
+        comodel_name='cable.caribe.quintil',
         string='Quintil',)
 
     subsidy_months = fields.Integer(string="Meses de subsidio")

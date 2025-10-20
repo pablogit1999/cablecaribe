@@ -1,12 +1,12 @@
 <odoo>
-    <menuitem id="menu_vendor_root"
+    <menuitem id="menu_salespeople_root"
               name="Venta Planes"
               web_icon="sale_subscription_isp,static/description/icon_vendor.png"
               sequence="10"/>
 
     <menuitem id="menu_vendor_sale"
               name="Ventas"
-              parent="menu_vendor_root"
+              parent="menu_salespeople_root"
               sequence="10"/>
 
     <menuitem id="menu_subscription_creator_action"

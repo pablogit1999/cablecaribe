@@ -429,6 +429,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         # 9. Confirmar el pedido
         if subscription.state != 'sale':
             subscription.action_confirm()
+            subscription.invoice_status = 'no'
 
         # Mensaje de éxito con información de la promoción
         success_message = '🟢 Suscripción creada correctamente.'

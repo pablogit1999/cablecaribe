@@ -128,7 +128,7 @@
         </field>
     </record>
 
-    <record model="ir.actions.act_window" id="cc_isp_plan_act_window">
+    <record model="ir.actions.act_window" id="subscription_isp_plan_act_window">
         <field name="name">Planes</field>
         <field name="res_model">smartolt.plan</field>
         <field name="view_mode">tree,form</field>

@@ -4,7 +4,19 @@
 
 <odoo>
 
-    <record id="cc_isp_sale_form_view" model="ir.ui.view">
+    <record id="sale_view_order_form_inherit" model="ir.ui.view">
+        <field name="name">sale.view.order.form.inherit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='%(sale.action_view_sale_advance_payment_inv)d']" position="attributes">
+                <attribute name="invisible">is_subscription</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_subscription_primary_form_view_inherit" model="ir.ui.view">
+        <field name="name">sale.subscription.primary.form.view.inherit</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_subscription.sale_subscription_primary_form_view"/>
         <field name="arch" type="xml">
@@ -179,7 +191,8 @@
         </field>
     </record>
 
-    <record id="cc_isp_sale_tree_view" model="ir.ui.view">
+    <record id="sale_subscription_view_tree_inherit" model="ir.ui.view">
+         <field name="name">sale.subscription.view.tree.inherit</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_subscription.sale_subscription_view_tree"/>
         <field name="arch" type="xml">
@@ -203,7 +216,8 @@
         </field>
     </record>
 
-    <record id="cc_isp_sale_search_view" model="ir.ui.view">
+    <record id="sale_subscription_view_search_inherit" model="ir.ui.view">
+         <field name="name">sale.subscription.view.search.inherit</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_subscription.sale_subscription_view_search"/>
         <field name="arch" type="xml">
@@ -214,13 +228,13 @@
         </field>
     </record>
 
-    <record id="action_salespeople_orders" model="ir.actions.act_window">
+    <record id="sale_subscription_salespeople_action" model="ir.actions.act_window">
         <field name="name">Subscripciones</field>
         <field name="res_model">sale.order</field>
         <field name="view_mode">tree,form</field>
         <field name="views" eval="[
-                (ref('cc_isp_sale_tree_view'), 'tree'),
-                (ref('cc_isp_sale_form_view'), 'form')
+                (ref('sale_subscription_view_tree_inherit'), 'tree'),
+                (ref('sale_subscription_primary_form_view_inherit'), 'form')
             ]"/>
         <field name="context">
             {
@@ -229,6 +243,6 @@
                 'default_is_subscription': True
             }
         </field>
-        <field name="search_view_id" ref="sale_subscription_isp.cc_isp_sale_search_view"/>
+        <field name="search_view_id" ref="sale_subscription_isp.sale_subscription_view_search_inherit"/>
     </record>
 </odoo>

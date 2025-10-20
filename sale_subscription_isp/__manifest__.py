@@ -25,7 +25,7 @@
         'views/res_partner.xml',
         'wizard/subscription_quick_create_views.xml',
         'views/subscription_menu.xml',
-        'views/vendor_menu.xml'
+        'views/salespeople_menu.xml'
     ],
     'demo': [
     ],
