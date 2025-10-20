@@ -22,11 +22,6 @@ class SaleOrder(models.Model):
         string='Quintil',
         store=True)
     subsidy_months = fields.Integer(string="Meses de subsidio")
-    plan_isp_id = fields.Many2one(
-        comodel_name='smartolt.plan',
-        string="Plan",
-        required=False,
-    )
     alert_flag = fields.Boolean(
         string='seleccionar quintil?',
         required=False)
@@ -187,7 +182,7 @@ class SaleOrder(models.Model):
         quintil = quintil_id.amount if quintil_id else 0.00
 
         plan_type_selected = self.plan_type
-        product_id = self.env['product.product'].search([('name', '=', self.plan_isp_id.name)], limit=1)
+        product_id = self.env['product.product'].search([('name', '=', self.sale_plan_id.name)], limit=1)
         tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
         tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
         if self.state != 'draft':
@@ -197,19 +192,19 @@ class SaleOrder(models.Model):
             order_lines = []
             tax_rate = product_id.taxes_id[:1].amount if product_id.taxes_id else 0
             # 4. Cálculo del precio del producto principal
-            amount = self.plan_isp_id.amount
-            amount_duo = self.plan_isp_id.amount_duo
+            amount = self.sale_plan_id.amount
+            amount_duo = self.sale_plan_id.amount_duo
 
-            internet_percent = self.plan_isp_id.internet_percent
-            sop_percent = self.plan_isp_id.sop_percent
-            internet_percent_duo = self.plan_isp_id.internet_percent_duo
-            sop_percent_duo = self.plan_isp_id.sop_percent_duo
+            internet_percent = self.sale_plan_id.internet_percent
+            sop_percent = self.sale_plan_id.sop_percent
+            internet_percent_duo = self.sale_plan_id.internet_percent_duo
+            sop_percent_duo = self.sale_plan_id.sop_percent_duo
 
             tax = 1 + (tax_rate / 100)
             sop_amount = amount * (sop_percent / 100.0)
             base_amount = amount - quintil - sop_amount
             internet_amount = base_amount * (internet_percent / 100.0) / tax
-            tv_amount = base_amount * (self.plan_isp_id.tv_percent / 100.0) / tax
+            tv_amount = base_amount * (self.sale_plan_id.tv_percent / 100.0) / tax
             plan_amount = tv_amount + internet_amount
             amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
             amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
@@ -217,11 +212,11 @@ class SaleOrder(models.Model):
             sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
             base_amount_duo = amount_duo - quintil - sop_amount_duo
             internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
-            tv_amount_duo = base_amount_duo * (self.plan_isp_id.tv_percent_duo / 100.0) / tax
+            tv_amount_duo = base_amount_duo * (self.sale_plan_id.tv_percent_duo / 100.0) / tax
             plan_amount_duo = tv_amount_duo + internet_amount_duo
             amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
             amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-            if self.plan_isp_id.name == 'Plan SOLOTV':
+            if self.sale_plan_id.name == 'Plan SOLOTV':
                 plan_type_selected = 'tv'
             if plan_type_selected == 'tv':
                 final_price_unit = plan_amount

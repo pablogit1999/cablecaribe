@@ -3,95 +3,106 @@
         <field name="name">subscription.installment.wizard.form</field>
         <field name="model">subscription.installment.wizard</field>
         <field name="arch" type="xml">
-            <form string="Gestión de Cuotas de Suscripción">
+            <form string="Facturación">
                 <sheet>
-                    <group>
-                        <field name="search_type" widget="radio"/>
-                        <field name="session_id" invisible="1" force_save="1"/>
-                        <field name="available_contract_ids" invisible="1"/>
-                    </group>
-
-                    <group string="Búsqueda por Contrato" invisible="search_type != 'contract'">
-                        <group>
-                            <field name="contract_number" required="search_type == 'contract'"/>
+                    <group string="Búsqueda">
+                        <group class="oe_left">
+                            <field name="search_type" widget="radio"/>
+                        </group>
+                        <group class="oe_right">
+                            <field name="contract_number" required="search_type == 'contract'"
+                                   invisible="search_type != 'contract'"/>
+                            <field name="partner_search" placeholder="Escriba el nombre o la cédula..."
+                                   invisible="search_type != 'partner'"/>
                         </group>
                     </group>
-
-                    <group string="Búsqueda por Cliente" invisible="search_type != 'partner'">
-                         <group>
-                            <field name="partner_search" placeholder="Escriba el nombre o la cédula..."/>
-                         </group>
-                         <group>
+                    <group>
+                        <group>
+                            <field name="session_id" invisible="1" force_save="1"/>
+                            <field name="available_contract_ids" invisible="1"/>
                             <field name="selected_contract"
                                    domain="[('id', 'in', available_contract_ids)]"
                                    required="search_type == 'partner'"
                                    options="{'no_create': True, 'no_open': True}"
                                    invisible="not partner_search"/>
-                         </group>
-                    </group>
-
-                    <group>
-                        <group>
-                            <field name="state_filter"/>
-                            <field name="payment_method_id"
-                                   required="1"
-                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="contract_plan" readonly="1"/>
+                            <field name="precinto" readonly="1"/>
+                            <field name="serial_no" readonly="1"/>
+                            <field name="subscription_id" readonly="1"/>
+                            <field name="currency_id" readonly="1"/>
                         </group>
                         <group>
-                             <field name="partner_id" readonly="1"/>
-                             <field name="subscription_id" readonly="1"/>
-                             <field name="currency_id" invisible="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="partner_vat_type" readonly="1"/>
+                            <field name="partner_vat" readonly="1"/>
+                            <field name="partner_address" readonly="1"/>
+                            <field name="partner_mobile" readonly="1"/>
                         </group>
                     </group>
 
-                    <group name="summary_group" string="Resumen" invisible="count_selected == 0">
+                    <group name="summary_group" string="Detalle Pago">
                         <group>
                             <field name="count_selected" readonly="1"/>
                             <field name="total_selected" readonly="1" widget="monetary"/>
                         </group>
-                    </group>
+                        <group>
+                            <group class="oe_left">
+                                <field name="payment_method_id"
+                                       required="1"
+                                       options="{'no_create': True, 'no_open': True}"/>
+                                <field name="total_tx" widget="monetary"/>
+                                <field name="payment_note"/>
+                            </group>
+                            <group class="oe_right">
+                                <button name="action_process_installments"
+                                        string="Procesar"
+                                        icon="fa-save"
+                                        type="object" class="btn-primary"
+                                        invisible="count_selected == 0"/>
+                            </group>
 
-                    <notebook>
-                        <page string="Cuotas Encontradas" name="installments">
-                            <field name="installment_ids" nolabel="1">
-                                <tree string="Cuotas de Suscripción" editable="top"
-                                      decoration-info="state == 'pending'"
-                                      decoration-success="state == 'paid'"
-                                      decoration-muted="state == 'cancelled'"
-                                      create="false"
-                                      delete="false">
-                                    <field name="selected" readonly="state not in ('pending', 'mora')"/>
-                                    <field name="name"/>
-                                    <field name="start"/>
-                                    <field name="end"/>
-                                    <field name="due" decoration-danger="due &lt; context_today()"/>
-                                    <field name="amount_internet" widget="monetary" sum="Total Internet"/>
-                                    <field name="amount_tv" widget="monetary" sum="Total TV"/>
-                                    <field name="amount_sop" widget="monetary" sum="Total Instalación"/>
-                                    <field name="tax_iva" widget="monetary" sum="Total IVA"/>
-                                    <field name="tax_911" widget="monetary" sum="Total 911"/>
-                                    <field name="tax_red_cross" widget="monetary" sum="Total Cruz Roja"/>
-                                    <field name="amount_total" widget="monetary" sum="Total General"/>
-                                    <field name="state" widget="badge"
-                                           decoration-info="state == 'pending'"
-                                           decoration-success="state == 'paid'"
-                                           decoration-muted="state == 'cancelled'"/>
-                                    <field name="payment_date" invisible="state != 'paid'"/>
-                                    <field name="invoice_id" invisible="state != 'paid'"/>
-                                    <field name="installment_id" invisible="1"/>
-                                    <field name="currency_id" invisible="1"/>
-                                    <field name="sale_state" invisible="1"/>
-                                </tree>
-                            </field>
-                        </page>
-                    </notebook>
+                        </group>
+                    </group>
+                    <group string="Cuotas">
+                        <group class="oe_left"></group>
+                        <group class="oe_right">
+                            <field name="state_filter"/>
+                        </group>
+                    </group>
+                    <field name="installment_ids" nolabel="1">
+                        <tree string="Cuotas de Suscripción" editable="top"
+                              decoration-info="state == 'pending'"
+                              decoration-success="state == 'paid'"
+                              decoration-muted="state == 'cancelled'"
+                              create="false"
+                              delete="false">
+                            <field name="selected" readonly="state not in ('pending', 'mora')"/>
+                            <field name="name"/>
+                            <field name="start"/>
+                            <field name="end"/>
+                            <field name="due" decoration-danger="due &lt; context_today()"/>
+                            <field name="amount_internet" widget="monetary" sum="Total Internet"/>
+                            <field name="amount_tv" widget="monetary" sum="Total TV"/>
+                            <field name="amount_sop" widget="monetary" sum="Total Instalación"/>
+                            <field name="tax_iva" widget="monetary" sum="Total IVA"/>
+                            <field name="tax_911" widget="monetary" sum="Total 911"/>
+                            <field name="tax_red_cross" widget="monetary" sum="Total Cruz Roja"/>
+                            <field name="amount_total" widget="monetary" sum="Total General"/>
+                            <field name="state" widget="badge"
+                                   decoration-info="state == 'pending'"
+                                   decoration-success="state == 'paid'"
+                                   decoration-muted="state == 'cancelled'"/>
+                            <field name="payment_date" invisible="state != 'paid'"/>
+                            <field name="invoice_id" invisible="state != 'paid'" optional="hide"/>
+                            <field name="installment_id" invisible="1" optional="hide"/>
+                            <field name="currency_id" invisible="1" optional="hide"/>
+                            <field name="sale_state" invisible="1" optional="hide"/>
+                        </tree>
+                    </field>
                 </sheet>
 
                 <footer>
-                    <button name="action_process_installments"
-                            string="Procesar Cuotas Seleccionadas"
-                            type="object" class="btn-primary"
-                            invisible="count_selected == 0"/>
+
                     <button string="Cancelar" special="cancel" class="btn-secondary"/>
                 </footer>
             </form>

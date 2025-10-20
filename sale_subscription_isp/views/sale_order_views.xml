@@ -123,7 +123,7 @@
                 <page name="technical_info" string="Información Adicional">
                     <notebook>
                         <page string="Datos de la venta">
-                            <field name="plan_isp_id"/>
+                            <field name="sale_plan_id"/>
                         </page>
                         <page string="Datos técnicos">
                             <group col="3">
