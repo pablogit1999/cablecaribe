@@ -3,6 +3,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError, UserError
+import requests
 
 
 
@@ -55,7 +56,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         comodel_name='account.payment.term', string="Términos de pago",
         default=lambda self: self.env['account.payment.term'].search([('name', '=', 'Pago inmediato')],
                                                                      limit=1).id or False)
-    start_date = fields.Date(string="Fecha de inicio", default=fields.Date.today)
+    start_date = fields.Date(string="Fecha de venta", default=fields.Date.today)
     next_invoice_date = fields.Date(string="Fecha de la siguiente factura", default=fields.Date.today)
     quintil_flag = fields.Boolean(
         string='Aplica quintil?',
@@ -440,7 +441,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'partner_longitude': self.partner_longitude,
             }
             partner = self.env['res.partner'].create(partner_vals)
-
+        partner.geo_localize()
         # Obtener precios del plan
         prices = self.smartolt_plan_id._calculate_price(self.quintil_flag, None)
 
@@ -493,6 +494,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             subscription.invoice_status = 'no'
 
         if self.has_contract:
+            self.get_coordinates()
             self.env['res.partner'].create({
                 'parent_id': self.partner_id.id,
                 'type': 'delivery',
@@ -503,6 +505,8 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'county_id': self.county_id_b.id,
                 'neighborhood_id': self.neighborhood_id_b.id,
                 'district_id': self.district_id_b.id,
+                'partner_latitude': self.partner_latitude_b,
+                'partner_longitude':   self.partner_longitude_b,
             })
         # Mensaje de éxito con información de la promoción
         success_message = '🟢 Suscripción creada correctamente.'
@@ -594,3 +598,21 @@ class SubscriptionQuickCreate(models.TransientModel):
                         'price_unit': amount,
                     }))
         return order_lines
+
+    def geo_localize(self):
+        address = f"{self.street_b}, {self.city_b}, {self.state_id_b.name}, {self.country_id_b.name}"
+        url = 'https://nominatim.openstreetmap.org/search'
+        params = {'q': address, 'format': 'json'}
+        response = requests.get(url, params=params, headers={'User-Agent': 'Odoo-Geocoder'})
+        if response.ok and response.json():
+            data = response.json()[0]
+            self.partner_latitude_b = float(data['lat'])
+            self.partner_longitude_b = float(data['lon'])
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'new',
+            'context': self.env.context,
+        }

@@ -57,8 +57,10 @@
                             <group readonly="partner_found">
                                 <field name="street"/>
                                 <field name="street2"/>
-                                <field name="country_id"/>
-                                <field name="state_id"/>
+                                <field name="country_id" options='{"no_open": True, "no_create": True}'/>
+                                <field name="state_id"
+                                       options='{"no_open": True, "no_create": True}'
+                                       domain="[('country_id', '=', country_id)]"/>
                                 <field name="city_b" invisible="country_id == %(base.cr)d"/>
                                 <field name="county_id"
                                        class="o_address_state"
@@ -86,16 +88,16 @@
                         </group>
                     </page>
                     <page string="Datos de la Suscripción">
-                        <group string="Datos de la Suscripción" invisible="not partner_found">
-                            <group>
+                        <group invisible="not partner_found">
+                            <group string="Datos de la Suscripción">
                                 <field name="promotion_activate" invisible="1"/>
                                 <field name="smartolt_plan_id"/>
                                 <field name="plan_id_name" invisible="1"/>
                                 <field name="plan_only_tv" invisible="1"/>
                                 <field name="plan_type" readonly="not smartolt_plan_id"
                                        invisible="plan_only_tv"/>
-                                <field name="plan_id"/>
-                                <field name="payment_term_id"/>
+                                <field name="plan_id" options='{"no_open": True, "no_create": True}'/>
+                                <field name="payment_term_id" options='{"no_open": True, "no_create": True}'/>
                                 <field name="type_contract"/>
                                 <field name="customer_type"/>
                                 <field name="start_date"/>
@@ -107,12 +109,14 @@
                                 <!--                                       required="quintil_flag"/>-->
                                 <field name="has_contract" invisible="True"/>
                             </group>
-                            <group invisible="not has_contract">
+                            <group string="Datos de la Dirección" invisible="not has_contract">
                                 <field name="street_b"/>
                                 <field name="street2_b"/>
-                                <field name="country_id_b"/>
-                                <field name="state_id_b"/>
-                                <field name="city_b" invisible="country_id == %(base.cr)d"/>
+                                <field name="country_id_b" options='{"no_open": True, "no_create": True}'/>
+                                <field name="state_id_b"
+                                       options='{"no_open": True, "no_create": True}'
+                                       domain="[('country_id', '=', country_id_b)]"/>
+                                <field name="city_b" invisible="country_id_b == %(base.cr)d"/>
                                 <field name="county_id_b"
                                        class="o_address_state"
                                        placeholder="Canton"
@@ -135,8 +139,6 @@
                                        domain="[('district_id', '=', district_id_b)]"
                                        context="{'country_id': country_id_b, 'state_id': state_id_b, 'county_id': county_id_b, 'district_id': district_id_b, 'zip': zip_b}"/>
                                 <field name="zip_b" placeholder="ZIP" class="o_address_zip"/>
-                                <field name="partner_latitude_b"/>
-                                <field name="partner_longitude_b"/>
                             </group>
                         </group>
                         <!-- Promociones - SIMPLIFICADO -->
@@ -154,6 +156,27 @@
                             </group>
                         </group>
 
+                    </page>
+                    <page string="Geolocalización">
+                         <group string="Geolocation">
+                            <label for="partner_latitude_b" string="Geo Location"/>
+                            <div>
+                                <span>Lat : <field name="partner_latitude_b" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                                <span>Long: <field name="partner_longitude_b" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+
+                                <div name="geo_localize_button">
+                                    <button invisible="partner_latitude_b != 0 or partner_longitude_b != 0"
+                                            icon="fa-gear" string="Calcular en función de la dirección"
+                                            title="Compute Localization"
+                                            name="geo_localize" type="object" class="btn btn-link p-0"/>
+                                    <button invisible="partner_latitude_b == 0 and partner_longitude_b == 0"
+                                            icon="fa-refresh" string="Refrescar" title="Actualizar localización"
+                                            name="geo_localize" type="object" class="btn btn-link p-0"/>
+                                </div>
+                            </div>
+                        </group>
                     </page>
                 </notebook>
 
@@ -196,7 +219,7 @@
 
                 <footer>
                     <button name="action_create_subscription"
-                            string="Buscar"
+                            string="Crear subscripción"
                             type="object"
                             class="btn-primary"/>
                     <button string="Cerrar"
