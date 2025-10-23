@@ -192,7 +192,7 @@
     </record>
 
     <record id="sale_subscription_view_tree_inherit" model="ir.ui.view">
-         <field name="name">sale.subscription.view.tree.inherit</field>
+        <field name="name">sale.subscription.view.tree.inherit</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_subscription.sale_subscription_view_tree"/>
         <field name="arch" type="xml">
@@ -217,7 +217,7 @@
     </record>
 
     <record id="sale_subscription_view_search_inherit" model="ir.ui.view">
-         <field name="name">sale.subscription.view.search.inherit</field>
+        <field name="name">sale.subscription.view.search.inherit</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_subscription.sale_subscription_view_search"/>
         <field name="arch" type="xml">
@@ -232,10 +232,10 @@
         <field name="name">Subscripciones</field>
         <field name="res_model">sale.order</field>
         <field name="view_mode">tree,form</field>
-        <field name="views" eval="[
-                (ref('sale_subscription_view_tree_inherit'), 'tree'),
-                (ref('sale_subscription_primary_form_view_inherit'), 'form')
-            ]"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'tree', 'view_id': ref('sale_subscription_isp.sale_subscription_view_tree_inherit')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale_subscription_isp.sale_subscription_primary_form_view_inherit')})
+        ]"/>
         <field name="context">
             {
                 'search_default_progress': 1,

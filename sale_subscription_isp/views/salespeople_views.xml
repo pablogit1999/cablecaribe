@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2025 Manexware S.A.
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+
+<odoo>
+
+    <record id="view_salespeople_search" model="ir.ui.view">
+        <field name="name">salespeople.search</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Registros">
+                <filter name="today"
+                        string="Hoy"
+                        domain="[('create_date', '&gt;=', context_today()),
+                 ('create_uid', '=', uid)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="salespeople_action" model="ir.actions.act_window">
+        <field name="name">Subscripciones</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="sale_subscription_isp.sale_subscription_view_tree_inherit"/>
+        <field name="search_view_id" ref="sale_subscription_isp.view_salespeople_search"/>
+        <field name="context">
+            {
+                'search_default_today': 1,
+                'default_is_subscription': True
+            }
+        </field>
+    </record>
+</odoo>

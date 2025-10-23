@@ -8,24 +8,16 @@ from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltA
 class CableCaribePlan(models.Model):
     _name = "smartolt.plan"
     _inherit = ['mail.thread']
-    _description = "Cable Caribe Plan"
+    _description = "Cable Caribe Speed Profiles"
 
     active = fields.Boolean(string='Activo', default=True)
     name = fields.Char(string='Nombre')
-    smartolt_id_up = fields.Integer(string='ID up')
-    smartolt_id_down = fields.Integer(string='ID down')
-    direction_up = fields.Char(string='Dirección Up')
-    direction_down = fields.Char(string='Dirección Down')
-    speed_up = fields.Char(string='Velocidad Up')
-    speed_down = fields.Char(string='Velocidad Down')
-    plan_type = fields.Selection(
-        string='Tipo',
-        selection=[('internet', 'Internet'),
-                   ('duo', 'Internet + CATV'),
-                   ('tv', 'CATV'), ],
-        default='internet',
-        required=False, )
-
+    speed_profile_up = fields.Many2one(string='Speed Profile up', comodel_name='smartolt.speed_profile')
+    speed_profile_down = fields.Many2one(string='Speed Profile down',comodel_name='smartolt.speed_profile')
+    speed_up = fields.Integer(string='Velocidad Up', related='speed_profile_up.speed')
+    speed_down = fields.Integer(string='Velocidad Down', related='speed_profile_down.speed')
+    only_tv = fields.Boolean(
+        string='Solo TV')
     amount = fields.Float(
         string='Monto',
         required=False)
@@ -143,42 +135,31 @@ class CableCaribePlan(models.Model):
         comodel_name='cable.caribe.quintil',
         string='Quintil',
         required=False)
-    download_speed_profile_name = fields.Char(
-        string='Down speed profile',
-        required=False)
-    upload_speed_profile_name = fields.Char(
-        string='Up speed profile',
-        required=False)
+
 
     def action_get_profiles(self):
-        conn = ConnectionSmartoltApi(self.env.company.smartolt_url, self.env.company.smartolt_api_key)
-        json_data = conn.get_speed_profiles()
-        data = json_data['data']['response']
-        for plan in data:
-            if plan['type'] == 'iptv':
-                plan['type'] = 'tv'
-            plan_id = self.env['smartolt.plan'].search([('name', '=', f"Plan {plan['name']}")], limit=1)
-
+        speed_profile = self.env['smartolt.speed_profile']
+        speed_profile.action_fetch_speed_profile()
+        speed_profile_ids = self.env['smartolt.speed_profile'].search([])
+        for profile in speed_profile_ids:
             vals = {
-                'name': f"Plan {plan['name']}",
-                'download_speed_profile_name': plan['name'],
-                'upload_speed_profile_name': plan['name'],
-                'plan_type': plan['type'],
+                'name': f"Plan {profile.name.upper()}",
             }
-            if plan['direction'] == 'download':
+            if profile.direction == 'download':
                 vals.update({
-                    'direction_down': plan['direction'],
-                    'speed_down': plan['speed'],
-                    'smartolt_id_down': plan['id'],
+                    'speed_profile_down': profile.id
                 })
             else:
                 vals.update({
-                    'direction_up': plan['direction'],
-                    'speed_up': plan['speed'],
-                    'smartolt_id_up': plan['id'],
+                    'speed_profile_up': profile.id
                 })
+            domain = [('name', '=', f"Plan {profile['name'].upper()}")]
+            plan_id = self.with_context(active_test=False).search(domain, limit=1)
             if plan_id:
+                was_active = plan_id.active
                 plan_id.write(vals)
+                if not was_active:
+                    plan_id.active = False
             else:
                 self.env['smartolt.plan'].create(vals)
         self._create_product()
@@ -199,8 +180,40 @@ class CableCaribePlan(models.Model):
                 })
 
     def action_calculate_price(self):
+        prices = self._calculate_price(self.quintil_flag, self.quintil_id)
+        if prices:
+            iva = prices['simple']['subtotal'] * prices['tax_rate'] / 100
+            price_unit = prices['simple']['subtotal'] + iva + prices['simple']['amount_911'] + prices['simple']['amount_red_cross']
+            if prices['simple']['subtotal'] > 0.0:
+                self.base_amount = prices['simple']['base_amount']
+                self.internet = prices['simple']['internet_amount']
+                self.tv = prices['simple']['tv_amount']
+                self.plan = prices['simple']['plan_amount']
+                self.sop = prices['simple']['sop_amount']
+                self.subtotal = prices['simple']['subtotal']
+                self.iva = iva
+                self.tax_911 = prices['simple']['amount_911']
+                self.tax_red_cross = prices['simple']['amount_red_cross']
+                self.total = round(price_unit, 0)
+
+            iva_duo = prices['duo']['subtotal_duo'] * prices['tax_rate'] / 100
+            price_unit_duo = prices['duo']['subtotal_duo'] + iva_duo + prices['duo']['amount_911_duo'] + prices['duo'][
+                'amount_red_cross_duo']
+            if prices['duo']['subtotal_duo'] > 0.0:
+                self.base_amount_duo = prices['duo']['base_amount_duo']
+                self.internet_duo = prices['duo']['internet_amount_duo']
+                self.tv_duo = prices['duo']['tv_amount_duo']
+                self.plan_duo = prices['duo']['plan_amount_duo']
+                self.sop_duo = prices['duo']['sop_amount_duo']
+                self.subtotal_duo = prices['duo']['subtotal_duo']
+                self.iva_duo = iva_duo
+                self.tax_911_duo = prices['duo']['amount_911_duo']
+                self.tax_red_cross_duo = prices['duo']['amount_red_cross_duo']
+                self.total_duo = round(price_unit_duo, 0)
+
+    def _calculate_price(self, quintil_flag, quintil_id):
         """Calcula el precio del plan considerando quintil, impuestos y cargos adicionales"""
-        quintil = self.quintil_id.amount if self.quintil_flag else 0.0
+        quintil = quintil_id.amount if quintil_flag else 0.0
 
         # Buscar producto base
         product = self.env['product.product'].search([('name', '=', self.name)], limit=1)
@@ -240,42 +253,32 @@ class CableCaribePlan(models.Model):
         amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
         amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
 
-        # Aplicar impuestos según plan
-        if self.plan_type == 'tv':
-            price_unit = subtotal
-            self.tax_911 = 0.00
-            self.tax_red_cross = 0.00
-            self.total = round(price_unit, 0)
-        else:
-            iva = subtotal * tax_rate / 100
-            price_unit = subtotal + iva + amount_911 + amount_red_cross
-            if subtotal > 0.0:
-                self.base_amount = base_amount
-                self.internet = internet_amount
-                self.tv = tv_amount
-                self.plan= plan_amount
-                self.sop = sop_amount
-                self.subtotal = subtotal
-                self.iva = iva
-                self.tax_911 = amount_911
-                self.tax_red_cross = amount_red_cross
-                self.total = round(price_unit, 0)
-
-            iva_duo = subtotal_duo * tax_rate / 100
-            price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
-            if subtotal_duo > 0.0:
-                self.base_amount_duo = base_amount_duo
-                self.internet_duo = internet_amount_duo
-                self.tv_duo = tv_amount_duo
-                self.plan_duo= plan_amount_duo
-                self.sop_duo = sop_amount_duo
-                self.subtotal_duo = subtotal_duo
-                self.iva_duo = iva_duo
-                self.tax_911_duo = amount_911_duo
-                self.tax_red_cross_duo = amount_red_cross_duo
-                self.total_duo = round(price_unit_duo, 0)
+        result = {
+            'tax_rate': tax_rate,
+            'simple': {
+                'base_amount': base_amount,
+                'internet_amount': internet_amount,
+                'tv_amount': tv_amount,
+                'plan_amount': plan_amount,
+                'sop_amount': sop_amount,
+                'subtotal': subtotal,
+                'amount_911': amount_911,
+                'amount_red_cross': amount_red_cross,
+            },
+            'duo':{
+                'base_amount_duo': base_amount_duo,
+                'internet_amount_duo': internet_amount_duo,
+                'tv_amount_duo': tv_amount_duo,
+                'plan_amount_duo': plan_amount_duo,
+                'sop_amount_duo': sop_amount_duo,
+                'subtotal_duo': subtotal_duo,
+                'amount_911_duo': amount_911_duo,
+                'amount_red_cross_duo': amount_red_cross_duo,
+            }
+        }
+        return result
 
     @api.onchange('quintil_flag')
     def _onchange_flag(self):
         if not self.quintil_flag:
-            self.quintil_id= None
+            self.quintil_id = None

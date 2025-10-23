@@ -169,76 +169,84 @@ class SaleOrder(models.Model):
 
 
     def action_create_order_line(self):
-        tipo = self.env.context.get('tipo')  # se obtiene desde el botón
-        if not tipo:
-            return
-        if tipo == 'DELETE':
-            quintil_id = None
-            self.quintil_id = None
-            self.quintil_flag = False
-        else:
-            quintil_id = self.env['cable.caribe.quintil'].search([('name','=', tipo)], limit=1)
-            self.quintil_id = quintil_id.id
+        self.order_line.unlink()
+        self.order_line = self._create_order_line()
+        self.alert_flag = False
+        self.action_confirm()
+
+    def _create_order_line(self):
+        # tipo = self.env.context.get('tipo')  # se obtiene desde el botón
+        # if not tipo:
+        #     return
+        # if tipo == 'DELETE':
+        #     quintil_id = None
+        #     self.quintil_id = None
+        #     self.quintil_flag = False
+        # else:
+        #     quintil_id = self.env['cable.caribe.quintil'].search([('name','=', tipo)], limit=1)
+        #     self.quintil_id = quintil_id.id
         quintil = quintil_id.amount if quintil_id else 0.00
 
         plan_type_selected = self.plan_type
+
         product_id = self.env['product.product'].search([('name', '=', self.sale_plan_id.name)], limit=1)
         tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
         tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
         if self.state != 'draft':
             self.sudo().write({'state': 'draft'})
-        self.order_line.unlink()
         if product_id and tax_911 and tax_red_cross:
             order_lines = []
             tax_rate = product_id.taxes_id[:1].amount if product_id.taxes_id else 0
-            # 4. Cálculo del precio del producto principal
-            amount = self.sale_plan_id.amount
-            amount_duo = self.sale_plan_id.amount_duo
-
-            internet_percent = self.sale_plan_id.internet_percent
-            sop_percent = self.sale_plan_id.sop_percent
-            internet_percent_duo = self.sale_plan_id.internet_percent_duo
-            sop_percent_duo = self.sale_plan_id.sop_percent_duo
-
             tax = 1 + (tax_rate / 100)
-            sop_amount = amount * (sop_percent / 100.0)
-            base_amount = amount - quintil - sop_amount
-            internet_amount = base_amount * (internet_percent / 100.0) / tax
-            tv_amount = base_amount * (self.sale_plan_id.tv_percent / 100.0) / tax
-            plan_amount = tv_amount + internet_amount
-            amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
-            amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-
-            sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
-            base_amount_duo = amount_duo - quintil - sop_amount_duo
-            internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
-            tv_amount_duo = base_amount_duo * (self.sale_plan_id.tv_percent_duo / 100.0) / tax
-            plan_amount_duo = tv_amount_duo + internet_amount_duo
-            amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
-            amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-            if self.sale_plan_id.name == 'Plan SOLOTV':
+            prices = self.sale_plan_id._calculate_price(self.quintil_flag, quintil)
+            # 4. Cálculo del precio del producto principal
+            # amount = self.sale_plan_id.amount
+            # amount_duo = self.sale_plan_id.amount_duo
+            #
+            # internet_percent = self.sale_plan_id.internet_percent
+            # sop_percent = self.sale_plan_id.sop_percent
+            # internet_percent_duo = self.sale_plan_id.internet_percent_duo
+            # sop_percent_duo = self.sale_plan_id.sop_percent_duo
+            #
+            # tax = 1 + (tax_rate / 100)
+            # sop_amount = amount * (sop_percent / 100.0)
+            # base_amount = amount - quintil - sop_amount
+            # internet_amount = base_amount * (internet_percent / 100.0) / tax
+            # tv_amount = base_amount * (self.sale_plan_id.tv_percent / 100.0) / tax
+            # plan_amount = tv_amount + internet_amount
+            # amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
+            # amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+            #
+            # sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
+            # base_amount_duo = amount_duo - quintil - sop_amount_duo
+            # internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
+            # tv_amount_duo = base_amount_duo * (self.sale_plan_id.tv_percent_duo / 100.0) / tax
+            # plan_amount_duo = tv_amount_duo + internet_amount_duo
+            # amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
+            # amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+            if self.sale_plan_id.only_tv:
                 plan_type_selected = 'tv'
             if plan_type_selected == 'tv':
-                final_price_unit = plan_amount
+                final_price_unit = prices.plan_amount
             elif plan_type_selected == 'simple':
-                final_price_unit = plan_amount
+                final_price_unit = prices.plan_amount
             else:
-                final_price_unit = plan_amount_duo
+                final_price_unit = prices.plan_amount_duo
             order_lines.append((0, 0, {
                 'product_id': product_id.id,
                 'product_uom_qty': 1,
                 'price_unit': final_price_unit,
-                'name': f"{product_id.name} - {self.plan_type}",
+                'name': f"{product_id.name} - {plan_type_selected}",
             }))
 
             product_support = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
             if product_support:
                 if plan_type_selected == 'tv':
-                    sop_price_unit = sop_amount / tax
+                    sop_price_unit = prices.sop_amount / tax
                 elif plan_type_selected == 'simple':
-                    sop_price_unit = sop_amount / tax
+                    sop_price_unit = prices.sop_amount / tax
                 else:
-                    sop_price_unit = sop_amount_duo / tax
+                    sop_price_unit = prices.sop_amount_duo / tax
                 order_lines.append((0, 0, {
                     'product_id': product_support.id,
                     'name': product_support.name,
@@ -250,14 +258,14 @@ class SaleOrder(models.Model):
                 for code in ['02', '99']:
                     if code == '99':
                         if plan_type_selected == 'simple':
-                            amount = amount_911
+                            amount = prices.amount_911
                         else:
-                            amount = amount_911_duo
+                            amount = prices.amount_911_duo
                     else:
                         if plan_type_selected == 'simple':
-                            amount = amount_red_cross
+                            amount = prices.amount_red_cross
                         else:
-                            amount = amount_red_cross_duo
+                            amount = prices.amount_red_cross_duo
                     tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
                     if tax_product:
                         order_lines.append((0, 0, {
@@ -266,9 +274,7 @@ class SaleOrder(models.Model):
                             'product_uom_qty': 1,
                             'price_unit': amount,
                         }))
-            self.order_line = order_lines
-            self.alert_flag = False
-            self.action_confirm()
+            return order_lines
 
     def action_confirm(self):
         res = super().action_confirm()

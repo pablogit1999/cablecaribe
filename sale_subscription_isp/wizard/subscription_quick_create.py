@@ -5,6 +5,7 @@ from odoo import models, fields, api
 from odoo.exceptions import ValidationError, UserError
 
 
+
 class SubscriptionQuickCreate(models.TransientModel):
     _name = "subscription.quick.create"
     _description = "Creación rápida de suscripción con cliente"
@@ -21,9 +22,11 @@ class SubscriptionQuickCreate(models.TransientModel):
     city = fields.Char(string='Ciudad')
     state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
                                domain="[('country_id', '=?', country_id)]")
-
     country_id = fields.Many2one('res.country', string='País', ondelete='restrict')
     country_code = fields.Char(related='country_id.code', string="Código País")
+    county_id = fields.Many2one("res.country.county", string="Canton")
+    district_id = fields.Many2one("res.country.district", string="District")
+    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood")
     partner_latitude = fields.Float(string='Latitud', digits=(10, 7))
     partner_longitude = fields.Float(string='Longitud', digits=(10, 7))
     email = fields.Char(string='Email')
@@ -34,12 +37,13 @@ class SubscriptionQuickCreate(models.TransientModel):
     plan_id = fields.Many2one(
         comodel_name='sale.subscription.plan', string="Plan recurrente",
         default=lambda self: self.env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1).id or False)
-    plan_isp_id = fields.Many2one(
+    smartolt_plan_id = fields.Many2one(
         comodel_name='smartolt.plan',
         string="Plan",
         required=False,
     )
-    plan_id_name = fields.Char(string='Nombre del Plan', related='plan_isp_id.name', store=False)
+    plan_id_name = fields.Char(string='Nombre del Plan', related='smartolt_plan_id.name', store=False)
+    plan_only_tv = fields.Boolean(related='smartolt_plan_id.only_tv')
     plan_type = fields.Selection(
         string='Tipo plan',
         selection=[('simple', 'Internet'),
@@ -56,11 +60,11 @@ class SubscriptionQuickCreate(models.TransientModel):
     quintil_flag = fields.Boolean(
         string='Aplica quintil?',
         required=False)
-    quintil_id = fields.Many2one(
-        comodel_name='cable.caribe.quintil',
-        string='Quintil',
-        required=False)
-    courtesy = fields.Boolean(string='Como cortesía')
+    # quintil_id = fields.Many2one(
+    #     comodel_name='cable.caribe.quintil',
+    #     string='Quintil',
+    #     required=False)
+    # courtesy = fields.Boolean(string='Como cortesía')
 
     # NUEVA VARIABLE
     customer_type = fields.Selection([
@@ -117,6 +121,49 @@ class SubscriptionQuickCreate(models.TransientModel):
         help="Indica si se puede usar el campo quintil para este cliente"
     )
     courtesy_percentage = fields.Float(string='% descuento', default=100.00)
+    street_b = fields.Char(string='Calle')
+    street2_b = fields.Char(string='Calle 2')
+    zip_b = fields.Char(string='Código postal', change_default=True)
+    city_b = fields.Char(string='Ciudad')
+    state_id_b = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
+                                 domain="[('country_id', '=?', country_id)]")
+
+    country_id_b = fields.Many2one('res.country', string='País', ondelete='restrict')
+    country_code_b = fields.Char(related='country_id.code', string="Código País")
+    county_id_b = fields.Many2one("res.country.county", string="Canton")
+    district_id_b = fields.Many2one("res.country.district", string="District")
+    neighborhood_id_b = fields.Many2one("res.country.neighborhood", string="Neighborhood")
+    partner_latitude_b = fields.Float(string='Latitud', digits=(10, 7))
+    partner_longitude_b = fields.Float(string='Longitud', digits=(10, 7))
+    has_contract = fields.Boolean(
+        string='Tiene contrato',
+        required=False)
+
+    @api.onchange('state_id_b')
+    def _change_state_id_b(self):
+        self.county_id_b = False
+        self.district_id_b = False
+        self.neighborhood_id_b = False
+
+    # When you change the canton you must clean the other fields to avoid inconveniences
+    @api.onchange('county_id_b')
+    def _change_county_id_b(self):
+        self.district_id_b = False
+        self.neighborhood_id_b = False
+
+    # When you change the district you must clean the other fields to avoid inconveniences
+    @api.onchange('district_id_b')
+    def _calculate_postal_code(self):
+        if self.state_id_b.code and self.county_id_b.code and self.district_id_b.code:
+            postal = str(self.state_id_b.code) + str(self.county_id_b.code) + str(self.district_id_b.code)
+            self.zip_b = postal
+        else:
+            self.zip_b = False
+        self.neighborhood_id_b = False
+
+    @api.onchange('neighborhood_id_b')
+    def _change_neighborhood_id_b(self):
+        self.city_b = self.neighborhood_id_b.name
 
     @api.constrains('courtesy_percentage')
     def _check_courtesy_percentage_range(self):
@@ -161,7 +208,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             '''
             return False, message
 
-    @api.onchange('plan_id')
+    @api.onchange('smartolt_plan_id')
     def _compute_promotion_activate(self):
         """Verificador de Promociones Activadas"""
         active_promotions = self.env['subscription.promotion'].sudo().search([
@@ -226,6 +273,11 @@ class SubscriptionQuickCreate(models.TransientModel):
         partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
         if partner:
             self.partner_found_write(partner)
+            contracts = self.env['sale.order'].search([('partner_id', '=', partner.id)])
+            if len(contracts) > 0:
+                self.has_contract = True
+            else:
+                self.has_contract= False
         else:
             # Cliente no encontrado
             self.write({
@@ -254,7 +306,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'res_model': self._name,
             'res_id': self.id,
             'view_mode': 'form',
-            'target': 'current',
+            'target': 'new',
             'context': self.env.context,
         }
 
@@ -345,9 +397,9 @@ class SubscriptionQuickCreate(models.TransientModel):
 
     def action_create_subscription(self):
         self.ensure_one()
-        # 1. Validaciones
+        # Validaciones
         required_fields = {
-            'plan_isp_id': 'Plan', 'plan_id': 'Plan recurrente',
+            'smartolt_plan_id': 'Plan', 'plan_id': 'Plan recurrente',
             'payment_term_id': 'Términos de pago', 'start_date': 'Fecha de inicio',
             'next_invoice_date': 'Fecha de próxima factura', 'customer_type': 'Tipo cliente'
         }
@@ -355,11 +407,6 @@ class SubscriptionQuickCreate(models.TransientModel):
             if not getattr(self, field):
                 raise ValidationError(f"El campo '{label}' es obligatorio.")
 
-        # if self.quintil_flag and not self.quintil_id:
-        #     raise ValidationError("El campo 'Quintil' es obligatorio cuando la opción 'Quintil' está activada.")
-
-        # Validar que el cliente no tenga ya un quintil si se está intentando asignar uno nuevo
-        # if self.quintil_flag and self.quintil_id and self.partner_has_quintil:
         if self.quintil_flag and self.partner_has_quintil:
             raise ValidationError("Este cliente ya tiene un quintil asignado. No se puede asignar otro quintil.")
 
@@ -374,7 +421,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             if not available:
                 raise ValidationError(f"La promoción no está disponible: {message}")
 
-        # 2. Buscar o crear cliente
+        # Buscar o crear cliente
         partner = self.env['res.partner'].search([('vat', '=', self.vat)], limit=1)
         if not partner:
             partner_vals = {
@@ -394,8 +441,19 @@ class SubscriptionQuickCreate(models.TransientModel):
             }
             partner = self.env['res.partner'].create(partner_vals)
 
+        # Obtener precios del plan
+        prices = self.smartolt_plan_id._calculate_price(self.quintil_flag, None)
 
-        # 8. Crear la suscripción con promoción aplicada COMPLETAMENTE
+        if self.plan_type == 'simple':
+            price_internet = prices['simple']['internet_amount']
+            price_tv = 0.00
+        else:
+            price_internet = prices['duo']['internet_amount_duo']
+            price_tv = prices['duo']['tv_amount_duo']
+        if self.smartolt_plan_id.only_tv:
+            price_internet = 0.00
+            price_tv = prices['simple']['subtotal']
+        # Crear la suscripción con promoción aplicada COMPLETAMENTE
         subscription_vals = {
             'partner_id': partner.id,
             'date_order': fields.Date.today(),
@@ -403,18 +461,22 @@ class SubscriptionQuickCreate(models.TransientModel):
             'payment_term_id': self.payment_term_id.id,
             'next_invoice_date': self.start_date + relativedelta(months=1),
             'start_date': self.start_date,
-            'price_internet': internet_amount if plan_type_selected == 'simple' or plan_type_selected == 'tv' else internet_amount_duo,
-            'plan_type': plan_type_selected,
-            'price_tv': tv_amount if plan_type_selected == 'simple' or plan_type_selected == 'tv' else tv_amount_duo,
+            'price_internet': price_internet,
+            'plan_type': self.plan_type,
+            'price_tv': price_tv,
             'subsidy_months': 0,
             'contract_number': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
             'customer_type': self.customer_type,
             'type_contract': self.type_contract,
             'quintil_flag': self.quintil_flag,
-            'sale_plan_id': self.plan_isp_id.id,
-            'order_line': order_lines_vals,
+            'sale_plan_id': self.smartolt_plan_id.id,
             'subscription_state': '9_to_install',
         }
+        order_lines_vals = self._create_order_line(self.plan_type, self.quintil_flag)
+        if order_lines_vals:
+            subscription_vals.update({
+                'order_line': order_lines_vals,
+            })
 
         # Agregar campos de promoción - AHORA SE APLICAN TODOS LOS MESES AUTOMÁTICAMENTE
         if self.promotion_id:
@@ -425,12 +487,23 @@ class SubscriptionQuickCreate(models.TransientModel):
             })
 
         subscription = self.env['sale.order'].create(subscription_vals)
-        subscription.action_create_order_line()
-        # 9. Confirmar el pedido
+        # Confirmar el pedido
         if subscription.state != 'sale':
             subscription.action_confirm()
             subscription.invoice_status = 'no'
 
+        if self.has_contract:
+            self.env['res.partner'].create({
+                'parent_id': self.partner_id.id,
+                'type': 'delivery',
+                'name': subscription.name,
+                'street': self.street_b,
+                'country_id': self.country_id.id,
+                'state_id': self.state_id_b.id,
+                'county_id': self.county_id_b.id,
+                'neighborhood_id': self.neighborhood_id_b.id,
+                'district_id': self.district_id_b.id,
+            })
         # Mensaje de éxito con información de la promoción
         success_message = '🟢 Suscripción creada correctamente.'
         if self.promotion_id:
@@ -446,6 +519,78 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'type': 'success',
             }
         )
+        return {'type': 'ir.actions.act_window_close'}
 
-        action = self.env.ref('sale_subscription_isp.menu_subscription_creator_action')
-        return action.read()[0]
+    def _create_order_line(self, plan_type='simple', quintil_flag=False, quintil_id=None):
+        # tipo = self.env.context.get('tipo')  # se obtiene desde el botón
+        # if not tipo:
+        #     return
+        # if tipo == 'DELETE':
+        #     quintil_id = None
+        #     self.quintil_id = None
+        #     self.quintil_flag = False
+        # else:
+        #     quintil_id = self.env['cable.caribe.quintil'].search([('name','=', tipo)], limit=1)
+        #     self.quintil_id = quintil_id.id
+        quintil = quintil_id.amount if quintil_id else 0.00
+
+        plan_type_selected = plan_type
+
+        product_id = self.env['product.product'].search([('name', '=', self.smartolt_plan_id.name)], limit=1)
+        if not product_id:
+            return None
+        order_lines = []
+        tax_rate = product_id.taxes_id[:1].amount if product_id.taxes_id else 0
+        tax = 1 + (tax_rate / 100)
+        prices = self.smartolt_plan_id._calculate_price(quintil_flag, quintil)
+        if self.smartolt_plan_id.only_tv:
+            plan_type_selected = 'tv'
+        if plan_type_selected == 'tv':
+            final_price_unit = prices['simple']['plan_amount']
+        elif plan_type_selected == 'simple':
+            final_price_unit = prices['simple']['plan_amount']
+        else:
+            final_price_unit = prices['duo']['plan_amount_duo']
+        order_lines.append((0, 0, {
+            'product_id': product_id.id,
+            'product_uom_qty': 1,
+            'price_unit': final_price_unit,
+            'name': f"{product_id.name} - {plan_type_selected}",
+        }))
+
+        product_support = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
+        if product_support:
+            if plan_type_selected == 'tv':
+                sop_price_unit = prices['simple']['sop_amount'] / tax
+            elif plan_type_selected == 'simple':
+                sop_price_unit = prices['simple']['sop_amount'] / tax
+            else:
+                sop_price_unit = prices['duo']['sop_amount_duo'] / tax
+            order_lines.append((0, 0, {
+                'product_id': product_support.id,
+                'name': product_support.name,
+                'product_uom_qty': 1,
+                'price_unit': sop_price_unit,
+            }))
+
+        if plan_type_selected != 'tv':
+            for code in ['02', '99']:
+                if code == '99':
+                    if plan_type_selected == 'simple':
+                        amount = prices['simple']['amount_911']
+                    else:
+                        amount = prices['duo']['amount_911_duo']
+                else:
+                    if plan_type_selected == 'simple':
+                        amount = prices['simple']['amount_red_cross']
+                    else:
+                        amount = prices['duo']['amount_red_cross_duo']
+                tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
+                if tax_product:
+                    order_lines.append((0, 0, {
+                        'product_id': tax_product.id,
+                        'name': tax_product.name,
+                        'product_uom_qty': 1,
+                        'price_unit': amount,
+                    }))
+        return order_lines

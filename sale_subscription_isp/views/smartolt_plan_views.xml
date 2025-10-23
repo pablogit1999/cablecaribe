@@ -4,18 +4,18 @@
 
 <odoo>
 
-    <record model="ir.ui.view" id="cc_isp_plan_form_view">
+    <record id="view_smartolt_plan_form" model="ir.ui.view">
         <field name="model">smartolt.plan</field>
         <field name="arch" type="xml">
-            <form>
+            <form string="Speed Profiles">
                 <sheet>
                     <group>
                         <group>
                             <field name="name"/>
                         </group>
                         <group>
-                            <field name="plan_type"/>
-                            <field name="active"/>
+                            <field name="only_tv"/>
+                            <field name="active" invisible="0"/>
                         </group>
                     </group>
                     <group>
@@ -25,7 +25,7 @@
                             <field name="tv_percent"/>
                             <field name="sop_percent"/>
                         </group>
-                        <group string="DUO" invisible="plan_type == 'tv'">
+                        <group string="DUO" invisible="only_tv">
                             <field name="amount_duo"/>
                             <field name="internet_percent_duo"/>
                             <field name="tv_percent_duo"/>
@@ -36,16 +36,12 @@
                         <page name="details" string="Datos SmartOLT">
                             <group>
                                 <group>
-                                    <field name="smartolt_id_up"/>
+                                    <field name="speed_profile_up"/>
                                     <field name="speed_up"/>
-                                    <field name="direction_up"/>
-                                    <field name="upload_speed_profile_name"/>
                                 </group>
                                 <group>
-                                    <field name="smartolt_id_down"/>
+                                    <field name="speed_profile_down"/>
                                     <field name="speed_down"/>
-                                    <field name="direction_down"/>
-                                    <field name="download_speed_profile_name"/>
                                 </group>
                             </group>
                         </page>
@@ -67,24 +63,19 @@
                                 </group>
                             </group>
                             <group>
-                                <group string="TV" invisible="plan_type != 'tv'">
-                                    <field name="subtotal" class="text-dark fs-3 fw-bold"/>
-                                    <field name="iva"/>
-                                    <field name="total" class="text-dark fs-3 fw-bold"/>
-                                </group>
-                                <group string="Simple" invisible="plan_type == 'tv'">
+                                <group string="Simple">
                                     <field name="base_amount" class="text-dark fs-3 fw-bold"/>
-                                    <field name="internet"/>
-                                    <field name="tv"/>
-                                    <field name="plan"/>
-                                    <field name="sop"/>
-                                    <field name="subtotal" class="text-dark fs-3 fw-bold"/>
-                                    <field name="iva"/>
+                                    <field name="internet" />
+                                    <field name="tv" />
+                                    <field name="plan" />
+                                    <field name="sop" />
+                                    <field name="subtotal" class="text-dark fs-3 fw-bold" />
+                                    <field name="iva" />
                                     <field name="tax_911"/>
                                     <field name="tax_red_cross"/>
                                     <field name="total" class="text-dark fs-3 fw-bold"/>
                                 </group>
-                                <group string="DUO" invisible="plan_type == 'tv'">
+                                <group string="DUO" invisible="only_tv">
                                     <field name="base_amount_duo" class="text-dark fs-3 fw-bold"/>
                                     <field name="internet_duo"/>
                                     <field name="tv_duo"/>
@@ -110,10 +101,10 @@
         </field>
     </record>
 
-    <record model="ir.ui.view" id="cc_isp_plan_tree_view">
+    <record id="view_smartolt_plan_tree" model="ir.ui.view">
         <field name="model">smartolt.plan</field>
         <field name="arch" type="xml">
-            <tree default_order="name">
+            <tree string="Speed Profiles" default_order="name">
                 <header>
                     <button type="object" name="action_get_profiles" string="Obtener planes" class="btn-primary ms-1"
                             display="always"/>
@@ -121,15 +112,43 @@
                 <field name="name"/>
                 <field name="speed_up"/>
                 <field name="speed_down"/>
+                <field name="quintil_id"/>
                 <field name="amount"/>
                 <field name="amount_duo"/>
-                <field name="active"/>
+                <field name="active" invisible="0"/>
             </tree>
         </field>
     </record>
 
+    <record id="view_smartolt_plan_search" model="ir.ui.view">
+        <field name="name">smartolt.plan.search</field>
+        <field name="model">smartolt.plan</field>
+        <field name="arch" type="xml">
+            <search string="Buscar registros">
+                <field name="name"/>
+
+                <filter string="Activos"
+                        name="active_filter"
+                        domain="[('active', '=', True)]"
+                        help="Mostrar solo los registros activos"/>
+
+                <filter string="Archivados"
+                        name="archived_filter"
+                        domain="[('active', '=', False)]"
+                        help="Mostrar registros archivados"/>
+
+                <group expand="0" string="Estado">
+                    <filter string="Todos"
+                            name="all_filter"
+                            context="{'active_test': False}"
+                            help="Mostrar todos los registros, incluso los archivados"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record model="ir.actions.act_window" id="subscription_isp_plan_act_window">
-        <field name="name">Planes</field>
+        <field name="name">Planes - Speed Profiles</field>
         <field name="res_model">smartolt.plan</field>
         <field name="view_mode">tree,form</field>
         <field name="domain">[]</field>
