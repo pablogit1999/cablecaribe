@@ -3,8 +3,6 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError, UserError
-import requests
-
 
 
 class SubscriptionQuickCreate(models.TransientModel):
@@ -278,7 +276,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             if len(contracts) > 0:
                 self.has_contract = True
             else:
-                self.has_contract= False
+                self.has_contract = False
         else:
             # Cliente no encontrado
             self.write({
@@ -473,7 +471,8 @@ class SubscriptionQuickCreate(models.TransientModel):
             'sale_plan_id': self.smartolt_plan_id.id,
             'subscription_state': '9_to_install',
         }
-        order_lines_vals = self._create_order_line(self.plan_type, self.quintil_flag)
+        order_lines_vals = self.env['sale.order']._create_order_line(self.smartolt_plan_id, self.plan_type,
+                                                                     self.quintil_flag)
         if order_lines_vals:
             subscription_vals.update({
                 'order_line': order_lines_vals,
@@ -489,12 +488,19 @@ class SubscriptionQuickCreate(models.TransientModel):
 
         subscription = self.env['sale.order'].create(subscription_vals)
         # Confirmar el pedido
-        if subscription.state != 'sale':
-            subscription.action_confirm()
-            subscription.invoice_status = 'no'
+        if not subscription.quintil_flag and subscription.state != 'sale':
+            try:
+                subscription.action_confirm()
+                if 'invoice_status' in subscription._fields:
+                    subscription.write({'invoice_status': 'no'})
+                subscription.message_post(
+                    body="💡 Suscripción confirmada automáticamente (sin quintil)."
+                )
+            except Exception as e:
+                _logger.warning("No se pudo confirmar la suscripción %s: %s", subscription.name, e)
 
         if self.has_contract:
-            self.get_coordinates()
+            self.geo_localize()
             self.env['res.partner'].create({
                 'parent_id': self.partner_id.id,
                 'type': 'delivery',
@@ -506,7 +512,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'neighborhood_id': self.neighborhood_id_b.id,
                 'district_id': self.district_id_b.id,
                 'partner_latitude': self.partner_latitude_b,
-                'partner_longitude':   self.partner_longitude_b,
+                'partner_longitude': self.partner_longitude_b,
             })
         # Mensaje de éxito con información de la promoción
         success_message = '🟢 Suscripción creada correctamente.'
@@ -525,89 +531,23 @@ class SubscriptionQuickCreate(models.TransientModel):
         )
         return {'type': 'ir.actions.act_window_close'}
 
-    def _create_order_line(self, plan_type='simple', quintil_flag=False, quintil_id=None):
-        # tipo = self.env.context.get('tipo')  # se obtiene desde el botón
-        # if not tipo:
-        #     return
-        # if tipo == 'DELETE':
-        #     quintil_id = None
-        #     self.quintil_id = None
-        #     self.quintil_flag = False
-        # else:
-        #     quintil_id = self.env['cable.caribe.quintil'].search([('name','=', tipo)], limit=1)
-        #     self.quintil_id = quintil_id.id
-        quintil = quintil_id.amount if quintil_id else 0.00
-
-        plan_type_selected = plan_type
-
-        product_id = self.env['product.product'].search([('name', '=', self.smartolt_plan_id.name)], limit=1)
-        if not product_id:
-            return None
-        order_lines = []
-        tax_rate = product_id.taxes_id[:1].amount if product_id.taxes_id else 0
-        tax = 1 + (tax_rate / 100)
-        prices = self.smartolt_plan_id._calculate_price(quintil_flag, quintil)
-        if self.smartolt_plan_id.only_tv:
-            plan_type_selected = 'tv'
-        if plan_type_selected == 'tv':
-            final_price_unit = prices['simple']['plan_amount']
-        elif plan_type_selected == 'simple':
-            final_price_unit = prices['simple']['plan_amount']
-        else:
-            final_price_unit = prices['duo']['plan_amount_duo']
-        order_lines.append((0, 0, {
-            'product_id': product_id.id,
-            'product_uom_qty': 1,
-            'price_unit': final_price_unit,
-            'name': f"{product_id.name} - {plan_type_selected}",
-        }))
-
-        product_support = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
-        if product_support:
-            if plan_type_selected == 'tv':
-                sop_price_unit = prices['simple']['sop_amount'] / tax
-            elif plan_type_selected == 'simple':
-                sop_price_unit = prices['simple']['sop_amount'] / tax
-            else:
-                sop_price_unit = prices['duo']['sop_amount_duo'] / tax
-            order_lines.append((0, 0, {
-                'product_id': product_support.id,
-                'name': product_support.name,
-                'product_uom_qty': 1,
-                'price_unit': sop_price_unit,
-            }))
-
-        if plan_type_selected != 'tv':
-            for code in ['02', '99']:
-                if code == '99':
-                    if plan_type_selected == 'simple':
-                        amount = prices['simple']['amount_911']
-                    else:
-                        amount = prices['duo']['amount_911_duo']
-                else:
-                    if plan_type_selected == 'simple':
-                        amount = prices['simple']['amount_red_cross']
-                    else:
-                        amount = prices['duo']['amount_red_cross_duo']
-                tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
-                if tax_product:
-                    order_lines.append((0, 0, {
-                        'product_id': tax_product.id,
-                        'name': tax_product.name,
-                        'product_uom_qty': 1,
-                        'price_unit': amount,
-                    }))
-        return order_lines
-
     def geo_localize(self):
-        address = f"{self.street_b}, {self.city_b}, {self.state_id_b.name}, {self.country_id_b.name}"
-        url = 'https://nominatim.openstreetmap.org/search'
-        params = {'q': address, 'format': 'json'}
-        response = requests.get(url, params=params, headers={'User-Agent': 'Odoo-Geocoder'})
-        if response.ok and response.json():
-            data = response.json()[0]
-            self.partner_latitude_b = float(data['lat'])
-            self.partner_longitude_b = float(data['lon'])
+        street = self.street_b
+        zip = self.zip_b
+        city = self.city_b
+        state = self.state_id_b.name
+        country = self.country_id_b.name
+        geo_obj = self.env['base.geocoder']
+        search = geo_obj.geo_query_address(street=street, zip=zip, city=city, state=state, country=country)
+        result = geo_obj.geo_find(search, force_country=country)
+        if result is None:
+            search = geo_obj.geo_query_address(city=city, state=state, country=country)
+            result = geo_obj.geo_find(search, force_country=country)
+            self.partner_latitude_b = float(result[0])
+            self.partner_longitude_b = float(result[1])
+        else:
+            self.partner_latitude_b = float(result[0])
+            self.partner_longitude_b = float(result[1])
         return {
             'type': 'ir.actions.act_window',
             'res_model': self._name,

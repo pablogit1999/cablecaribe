@@ -113,6 +113,13 @@
             </xpath>
             <xpath expr="//page[@name='order_lines']" position="after">
                 <page name="installments" string="Historial de pagos/cuotas">
+                    <button name="action_create_quotas"
+                            type="object"
+                            icon="fa-refresh"
+                            class="btn-danger"
+                            string="Crear Quotas"
+                            context="{'tipo': 'DELETE'}"
+                            invisible="not quintil_flag"/>
                     <field name="installment_ids">
                         <tree readonly="1" decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
                               decoration-danger="state == 'cancelled'">
