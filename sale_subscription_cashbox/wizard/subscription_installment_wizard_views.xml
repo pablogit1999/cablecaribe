@@ -7,36 +7,60 @@
                 <sheet>
                     <group string="Búsqueda">
                         <group class="oe_left">
-                            <field name="search_type" widget="radio"/>
+                            <field name="contract_id"
+                                   options='{"no_open": True, "no_create": True}'/>
                         </group>
                         <group class="oe_right">
-                            <field name="contract_number" required="search_type == 'contract'"
-                                   invisible="search_type != 'contract'"/>
-                            <field name="partner_search" placeholder="Escriba el nombre o la cédula..."
-                                   invisible="search_type != 'partner'"/>
+                            <field name="contract_number"
+                                   readonly="1"/>
                         </group>
                     </group>
                     <group>
                         <group>
                             <field name="session_id" invisible="1" force_save="1"/>
                             <field name="available_contract_ids" invisible="1"/>
-                            <field name="selected_contract"
-                                   domain="[('id', 'in', available_contract_ids)]"
-                                   required="search_type == 'partner'"
-                                   options="{'no_create': True, 'no_open': True}"
-                                   invisible="not partner_search"/>
                             <field name="contract_plan" readonly="1"/>
                             <field name="precinto" readonly="1"/>
                             <field name="serial_no" readonly="1"/>
                             <field name="subscription_id" readonly="1"/>
                             <field name="currency_id" readonly="1"/>
-                        </group>
-                        <group>
                             <field name="partner_id" readonly="1"/>
                             <field name="partner_vat_type" readonly="1"/>
                             <field name="partner_vat" readonly="1"/>
-                            <field name="partner_address" readonly="1"/>
                             <field name="partner_mobile" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="street" readonly="1"/>
+                            <field name="street2" readonly="1"/>
+                            <field name="country_id" options='{"no_open": True, "no_create": True}' readonly="1"/>
+                            <field name="state_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('country_id', '=', country_id)]" readonly="1"/>
+                            <field name="city" invisible="country_id == %(base.cr)d" readonly="1"/>
+                            <field name="county_id"
+                                   class="o_address_state"
+                                   placeholder="Canton"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('state_id', '=', state_id)]"
+                                   context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}" readonly="1"/>
+                            <field name="district_id"
+                                   class="o_address_state"
+                                   placeholder="Distrito"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('county_id', '=', county_id)]"
+                                   context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'zip': zip}"
+                                   readonly="1"/>
+                            <field name="neighborhood_id"
+                                   class="o_address_state"
+                                   placeholder="Barrio"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('district_id', '=', district_id)]"
+                                   readonly="1"
+                                   context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
+                            <field name="zip" placeholder="ZIP" class="o_address_zip"/>
                         </group>
                     </group>
 

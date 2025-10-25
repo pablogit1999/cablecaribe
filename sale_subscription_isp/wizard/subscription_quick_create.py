@@ -1,8 +1,13 @@
-# models/subscription_quick_create.py
+# Copyright 2025 Manexware S.A.
+# License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+import logging
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError, UserError
+
+_logger = logging.getLogger(__name__)
 
 
 class SubscriptionQuickCreate(models.TransientModel):
@@ -126,7 +131,6 @@ class SubscriptionQuickCreate(models.TransientModel):
     city_b = fields.Char(string='Ciudad')
     state_id_b = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
                                  domain="[('country_id', '=?', country_id)]")
-
     country_id_b = fields.Many2one('res.country', string='País', ondelete='restrict')
     country_code_b = fields.Char(related='country_id.code', string="Código País")
     county_id_b = fields.Many2one("res.country.county", string="Canton")
@@ -533,12 +537,12 @@ class SubscriptionQuickCreate(models.TransientModel):
 
     def geo_localize(self):
         street = self.street_b
-        zip = self.zip_b
+        zip_str = self.zip_b
         city = self.city_b
         state = self.state_id_b.name
         country = self.country_id_b.name
         geo_obj = self.env['base.geocoder']
-        search = geo_obj.geo_query_address(street=street, zip=zip, city=city, state=state, country=country)
+        search = geo_obj.geo_query_address(street=street, zip=zip_str, city=city, state=state, country=country)
         result = geo_obj.geo_find(search, force_country=country)
         if result is None:
             search = geo_obj.geo_query_address(city=city, state=state, country=country)

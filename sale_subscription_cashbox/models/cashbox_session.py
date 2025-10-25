@@ -169,7 +169,7 @@ class CashboxSession(models.Model):
             'type': 'ir.actions.act_window',
             'res_model': 'subscription.installment.wizard',
             'view_mode': 'form',
-            'target': 'current',
+            'target': 'new',
             'context': {
                 'default_session_id': self.id,
             }

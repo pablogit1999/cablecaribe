@@ -8,24 +8,30 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     _rec_name = 'contract_number'
 
     session_id = fields.Many2one('cashbox.session', string='Sesión', required=True)
-
-    search_type = fields.Selection([
-        ('contract', 'Por Número de Contrato'),
-        ('partner', 'Por Cliente (Nombre o Cédula)')
-    ], string='Tipo de Búsqueda', default='contract', required=True)
-
     contract_number = fields.Char(string='No. Contrato')
-    partner_search = fields.Char(string='Buscar Cliente')
+    contract_id = fields.Many2one(string='Contrato', comodel_name='sale.order')
     available_contract_ids = fields.Many2many('sale.order',
                                               string='Contratos Disponibles')
     selected_contract = fields.Many2one('sale.order', string='Contrato')
-    partner_id = fields.Many2one('res.partner', string='Cliente', readonly=True)
+    partner_id = fields.Many2one('res.partner', string='Cliente')
+    partner_name = fields.Char(string='Nombre')
     partner_vat_type = fields.Many2one(
         string='Tipo identificación',
         comodel_name='identification.type',
         related='partner_id.identification_id')
     partner_vat = fields.Char(string='Identificación', related='partner_id.vat')
-    partner_address = fields.Char(string='Dirección', related='partner_id.street')
+    street = fields.Char(string='Calle')
+    street2 = fields.Char(string='Calle 2')
+    zip = fields.Char(string='Código postal', change_default=True)
+    city = fields.Char(string='Ciudad')
+    state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
+                               domain="[('country_id', '=?', country_id)]")
+    country_id = fields.Many2one('res.country', string='País', ondelete='restrict')
+    county_id = fields.Many2one("res.country.county", string="Canton")
+    district_id = fields.Many2one("res.country.district", string="Distrito")
+    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Barrio")
+    partner_latitude = fields.Float(string='Latitud', digits=(10, 7))
+    partner_longitude = fields.Float(string='Longitud', digits=(10, 7))
     partner_mobile = fields.Char(string='Teléfono', related='partner_id.mobile')
     precinto = fields.Char(string='Precinto', related='selected_contract.precinto')
     contract_plan = fields.Char(string='Plan', readonly=True)
@@ -33,7 +39,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         comodel_name='sale.order',
         string='Suscripción',
         readonly=True,
-    context={"form_view_ref": "sale_subscription_isp.cc_isp_sale_form_view"}
+        context={"form_view_ref": "sale_subscription_isp.cc_isp_sale_form_view"}
     )
     state_filter = fields.Selection([
         ('all', 'Todas'), ('pending', 'Pendientes'),
@@ -73,30 +79,47 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             result['payment_method_id'] = default_payment_method.id
         return result
 
-    @api.onchange('contract_number')
-    def _onchange_contract_number(self):
-        if self.search_type == 'contract':
-            self._load_installments_by_contract_number()
+    @api.onchange('contract_id')
+    def _onchange_contract_id(self):
+        self.clear_data()
+        if self.contract_id:
+            if not self.contract_id.installment_ids:
+                self.contract_id.create_quotas()
+            self._load_installments_by_contract(self.contract_id)
 
-    @api.onchange('partner_search')
-    def _onchange_partner_search(self):
-        if self.search_type == 'partner' and self.partner_search:
-            self._get_contracts_by_partner()
+    def _load_installments_by_contract(self, contract):
+        self.partner_id = contract.partner_id.id
+        plan_name = contract.sale_plan_id.name if contract.sale_plan_id else ''
+        plan_type = contract.plan_type or ''
+        self.contract_plan = f"{plan_name} - {plan_type}"
+        self.contract_number = contract.contract_number
+        self.serial_no = contract.serial_no
+        addresses = self.partner_id.child_ids
+        if len(addresses) > 0:
+            contract_address = addresses.filtered(lambda c: c.type == 'delivery' and c.name == contract.name)
+            self.street = contract_address.street
+            self.street2 = contract_address.street2
+            self.zip = contract_address.zip
+            self.city = contract_address.city
+            self.country_id = contract_address.country_id.id
+            self.state_id = contract_address.state_id.id
+            self.county_id = contract_address.county_id.id
+            self.district_id = contract_address.district_id.id
+            self.neighborhood_id = contract_address.neighborhood_id.id
+            self.partner_latitude = contract_address.partner_latitude
+            self.partner_longitude = contract_address.partner_longitude
         else:
-            self.available_contract_ids = [(5, 0, 0)]
-            self.clear_data()
-
-    def _load_installments_by_contract_number(self):
-        contract = self.env['sale.order'].search([('contract_number', '=', self.contract_number)], limit=1)
-        if contract:
-            self._load_installments_by_selected_contract(contract)
-        else:
-            self.partner_id = False
-            self.subscription_id = False
-            self.installment_ids = [(5, 0, 0)]
-
-    def _load_installments_by_selected_contract(self, contract):
-        self.partner_id = contract.partner_id
+            self.street = self.partner_id.street
+            self.street2 = self.partner_id.street2
+            self.zip = self.partner_id.zip
+            self.city = self.partner_id.city
+            self.state_id = self.partner_id.state_id.id
+            self.country_id = self.partner_id.country_id.id
+            self.county_id = self.partner_id.country_id.id
+            self.district_id = self.partner_id.district_id.id
+            self.neighborhood_id = self.partner_id.neighborhood_id.id
+            self.partner_latitude = self.partner_id.partner_latitude
+            self.partner_longitude = self.partner_id.partner_longitude
         self.subscription_id = contract
         self.currency_id = contract.currency_id
 
@@ -119,66 +142,17 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             lines = [(5, 0, 0)] + [(0, 0, {'installment_id': inst.id}) for inst in filtered_installments]
             self.installment_ids = lines
         else:
-            self.partner_id = False
-            self.subscription_id = False
-            self.installment_ids = [(5, 0, 0)]
-
-    def _get_contracts_by_partner(self):
-        self.selected_contract = False
-        contracts = self.env['sale.order'].search([
-            ('is_subscription', '=', True),
-            ('installment_ids', '!=', False),
-            '|', ('partner_id.name', 'ilike', self.partner_search),
-            ('partner_id.vat', 'ilike', self.partner_search)
-        ])
-        self.available_contract_ids = [(6, 0, contracts.ids)]
-        if not contracts:
-            return {'warning': {
-                'title': 'Notificación',
-                'message': f"No se encontraron contratos"
-            }
-            }
-        contract_info = []
-        for contract in contracts:
-            contract_info.append(f"Contrato: {contract.contract_number or contract.name}")
-        return {
-            'warning': {
-                'title': 'Notificación',
-                'message': f"Se encontraron {len(contracts)} contratos"
-            }
-        }
-
-    @api.onchange('selected_contract')
-    def _onchange_selected_contract(self):
-        if self.selected_contract:
-            self.contract_plan = '%s - %s' % (self.selected_contract.sale_plan_id.name,
-                                              self.selected_contract.sale_plan_id.plan_type)
-            self.serial_no = self.selected_contract.serial_no
-            self._load_installments_by_selected_contract(self.selected_contract)
-        else:
-            self.partner_id = False
-            self.subscription_id = False
             self.installment_ids = [(5, 0, 0)]
 
     @api.onchange('state_filter')
     def _onchange_state_filter(self):
-        if self.search_type == 'contract':
-            self._load_installments_by_contract_number()
-        elif self.search_type == 'partner':
-            self._load_installments_by_selected_contract(self.selected_contract)
-
-    @api.onchange('search_type')
-    def _onchange_search_type(self):
-        self.clear_data()
+        self._load_installments_by_contract(self.contract_id)
 
     def clear_data(self):
         self.contract_number = False
-        self.partner_search = False
-        self.selected_contract = False
         self.partner_id = False
         self.subscription_id = False
         self.installment_ids = [(5, 0, 0)]
-        self.available_contract_ids = [(5, 0, 0)]
 
     @api.depends('installment_ids.selected', 'installment_ids.amount_total')
     def _compute_totals(self):

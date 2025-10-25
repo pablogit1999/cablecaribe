@@ -70,7 +70,6 @@ class SaleOrder(models.Model):
     sale_plan_id = fields.Many2one(
         comodel_name='smartolt.plan',
         string="Producto",
-        domain=[('plan_type', '=', plan_type)],
         required=False)
     customer_type = fields.Selection([
         ('corporate', 'Corporativo'),
