@@ -68,6 +68,7 @@ class SubscriptionInstallment(models.Model):
     installment_observation = fields.Char(string="Observación", compute="_compute_installment_observation",
                                           store=True, help="Descripción automática del tipo de cuota")
 
+
     @api.depends('name', 'is_installation_fee', 'is_overdue_fee')
     def _compute_installment_observation(self):
         """Calcular observación automática según el tipo de cuota"""

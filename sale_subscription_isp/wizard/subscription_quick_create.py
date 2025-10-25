@@ -142,6 +142,14 @@ class SubscriptionQuickCreate(models.TransientModel):
         string='Tiene contrato',
         required=False)
 
+    @api.model
+    def default_get(self, all_fields):
+        res = super().default_get(all_fields)
+        company = self.env.company
+        if 'country_id_b' in all_fields and company.country_id:
+            res['country_id_b'] = company.country_id.id
+        return res
+
     @api.onchange('state_id_b')
     def _change_state_id_b(self):
         self.county_id_b = False
