@@ -156,10 +156,11 @@ class SaleOrder(models.Model):
         domain = args.copy()
 
         if name:
-            domain = ['|', '|',
+            domain = ['|', '|','|',
                       ('name', operator, name),
                       ('contract_number', operator, name),
-                      ('partner_id.name', operator, name)
+                      ('partner_id.name', operator, name),
+                      ('partner_id.vat', operator, name)
                       ] + domain
 
         records = self.search(domain, limit=limit)
