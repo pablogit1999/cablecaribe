@@ -213,7 +213,7 @@ class CableCaribePlan(models.Model):
 
     def _calculate_price(self, quintil_flag, quintil_id):
         """Calcula el precio del plan considerando quintil, impuestos y cargos adicionales"""
-        quintil = quintil_id.amount if quintil_flag else 0.0
+        quintil = float(quintil_id.amount or 0.0) if (quintil_id and quintil_flag) else 0.0
 
         # Buscar producto base
         product = self.env['product.product'].search([('name', '=', self.name)], limit=1)

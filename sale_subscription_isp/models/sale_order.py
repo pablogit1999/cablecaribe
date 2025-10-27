@@ -5,7 +5,6 @@ import logging
 from dateutil.relativedelta import relativedelta
 
 from odoo import fields, models, api
-from odoo.addons.test_convert.tests.test_env import record
 
 _logger = logging.getLogger(__name__)
 
@@ -71,7 +70,6 @@ class SaleOrder(models.Model):
     sale_plan_id = fields.Many2one(
         comodel_name='smartolt.plan',
         string="Producto",
-        domain=[('plan_type', '=', plan_type)],
         required=False)
     customer_type = fields.Selection([
         ('corporate', 'Corporativo'),
@@ -158,123 +156,91 @@ class SaleOrder(models.Model):
         domain = args.copy()
 
         if name:
-            domain = ['|', '|',
+            domain = ['|', '|','|',
                       ('name', operator, name),
                       ('contract_number', operator, name),
-                      ('partner_id.name', operator, name)
+                      ('partner_id.name', operator, name),
+                      ('partner_id.vat', operator, name)
                       ] + domain
 
         records = self.search(domain, limit=limit)
         return records.name_get()
 
-
     def action_create_order_line(self):
         self.order_line.unlink()
-        self.order_line = self._create_order_line()
+        tipo = self.env.context.get('tipo')
+        if tipo == 'QUINTIL 1':
+            self.quintil_id = self.env['cable.caribe.quintil'].search([('name', '=', 'QUINTIL 1')], limit=1)
+        elif tipo == 'QUINTIL 2':
+            self.quintil_id = self.env['cable.caribe.quintil'].search([('name', '=', 'QUINTIL 2')], limit=1)
+        elif tipo == 'QUINTIL 3':
+            self.quintil_id = self.env['cable.caribe.quintil'].search([('name', '=', 'QUINTIL 3')], limit=1)
+        elif tipo == 'DELETE':
+            self.quintil_id = None
+        self.order_line = self._create_order_line(self.sale_plan_id, self.plan_type, self.quintil_flag, self.quintil_id)
         self.alert_flag = False
-        self.action_confirm()
+        # self.action_confirm()
 
-    def _create_order_line(self):
-        # tipo = self.env.context.get('tipo')  # se obtiene desde el botón
-        # if not tipo:
-        #     return
-        # if tipo == 'DELETE':
-        #     quintil_id = None
-        #     self.quintil_id = None
-        #     self.quintil_flag = False
-        # else:
-        #     quintil_id = self.env['cable.caribe.quintil'].search([('name','=', tipo)], limit=1)
-        #     self.quintil_id = quintil_id.id
-        quintil = quintil_id.amount if quintil_id else 0.00
+    def _create_order_line(self, smartolt_plan_id, plan_type='simple', quintil_flag=False, quintil_id=None):
+        plan_type_selected = plan_type
+        product_id = self.env['product.product'].search([('name', '=', smartolt_plan_id.name)], limit=1)
+        if not product_id:
+            return None
+        order_lines = []
+        tax_rate = product_id.taxes_id[:1].amount if product_id.taxes_id else 0
+        tax = 1 + (tax_rate / 100)
+        prices = smartolt_plan_id._calculate_price(quintil_flag, quintil_id)
+        if smartolt_plan_id.only_tv:
+            plan_type_selected = 'tv'
+        if plan_type_selected == 'tv':
+            final_price_unit = prices['simple']['plan_amount']
+        elif plan_type_selected == 'simple':
+            final_price_unit = prices['simple']['plan_amount']
+        else:
+            final_price_unit = prices['duo']['plan_amount_duo']
+        order_lines.append((0, 0, {
+            'product_id': product_id.id,
+            'product_uom_qty': 1,
+            'price_unit': final_price_unit,
+            'name': f"{product_id.name} - {plan_type_selected}",
+        }))
 
-        plan_type_selected = self.plan_type
-
-        product_id = self.env['product.product'].search([('name', '=', self.sale_plan_id.name)], limit=1)
-        tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
-        tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
-        if self.state != 'draft':
-            self.sudo().write({'state': 'draft'})
-        if product_id and tax_911 and tax_red_cross:
-            order_lines = []
-            tax_rate = product_id.taxes_id[:1].amount if product_id.taxes_id else 0
-            tax = 1 + (tax_rate / 100)
-            prices = self.sale_plan_id._calculate_price(self.quintil_flag, quintil)
-            # 4. Cálculo del precio del producto principal
-            # amount = self.sale_plan_id.amount
-            # amount_duo = self.sale_plan_id.amount_duo
-            #
-            # internet_percent = self.sale_plan_id.internet_percent
-            # sop_percent = self.sale_plan_id.sop_percent
-            # internet_percent_duo = self.sale_plan_id.internet_percent_duo
-            # sop_percent_duo = self.sale_plan_id.sop_percent_duo
-            #
-            # tax = 1 + (tax_rate / 100)
-            # sop_amount = amount * (sop_percent / 100.0)
-            # base_amount = amount - quintil - sop_amount
-            # internet_amount = base_amount * (internet_percent / 100.0) / tax
-            # tv_amount = base_amount * (self.sale_plan_id.tv_percent / 100.0) / tax
-            # plan_amount = tv_amount + internet_amount
-            # amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
-            # amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-            #
-            # sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
-            # base_amount_duo = amount_duo - quintil - sop_amount_duo
-            # internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
-            # tv_amount_duo = base_amount_duo * (self.sale_plan_id.tv_percent_duo / 100.0) / tax
-            # plan_amount_duo = tv_amount_duo + internet_amount_duo
-            # amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
-            # amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
-            if self.sale_plan_id.only_tv:
-                plan_type_selected = 'tv'
+        product_support = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
+        if product_support:
             if plan_type_selected == 'tv':
-                final_price_unit = prices.plan_amount
+                sop_price_unit = prices['simple']['sop_amount'] / tax
             elif plan_type_selected == 'simple':
-                final_price_unit = prices.plan_amount
+                sop_price_unit = prices['simple']['sop_amount'] / tax
             else:
-                final_price_unit = prices.plan_amount_duo
+                sop_price_unit = prices['duo']['sop_amount_duo'] / tax
             order_lines.append((0, 0, {
-                'product_id': product_id.id,
+                'product_id': product_support.id,
+                'name': product_support.name,
                 'product_uom_qty': 1,
-                'price_unit': final_price_unit,
-                'name': f"{product_id.name} - {plan_type_selected}",
+                'price_unit': sop_price_unit,
             }))
 
-            product_support = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
-            if product_support:
-                if plan_type_selected == 'tv':
-                    sop_price_unit = prices.sop_amount / tax
-                elif plan_type_selected == 'simple':
-                    sop_price_unit = prices.sop_amount / tax
-                else:
-                    sop_price_unit = prices.sop_amount_duo / tax
-                order_lines.append((0, 0, {
-                    'product_id': product_support.id,
-                    'name': product_support.name,
-                    'product_uom_qty': 1,
-                    'price_unit': sop_price_unit,
-                }))
-
-            if plan_type_selected != 'tv':
-                for code in ['02', '99']:
-                    if code == '99':
-                        if plan_type_selected == 'simple':
-                            amount = prices.amount_911
-                        else:
-                            amount = prices.amount_911_duo
+        if plan_type_selected != 'tv':
+            for code in ['02', '99']:
+                if code == '99':
+                    if plan_type_selected == 'simple':
+                        amount = prices['simple']['amount_911']
                     else:
-                        if plan_type_selected == 'simple':
-                            amount = prices.amount_red_cross
-                        else:
-                            amount = prices.amount_red_cross_duo
-                    tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
-                    if tax_product:
-                        order_lines.append((0, 0, {
-                            'product_id': tax_product.id,
-                            'name': tax_product.name,
-                            'product_uom_qty': 1,
-                            'price_unit': amount,
-                        }))
-            return order_lines
+                        amount = prices['duo']['amount_911_duo']
+                else:
+                    if plan_type_selected == 'simple':
+                        amount = prices['simple']['amount_red_cross']
+                    else:
+                        amount = prices['duo']['amount_red_cross_duo']
+                tax_product = self.env['product.product'].search([('default_code', '=', code)], limit=1)
+                if tax_product:
+                    order_lines.append((0, 0, {
+                        'product_id': tax_product.id,
+                        'name': tax_product.name,
+                        'product_uom_qty': 1,
+                        'price_unit': amount,
+                    }))
+        return order_lines
 
     def action_confirm(self):
         res = super().action_confirm()
@@ -282,6 +248,12 @@ class SaleOrder(models.Model):
             self.installment_ids.unlink()
         self.create_quotas()
         return res
+
+    def action_create_quotas(self):
+        if not self.installment_ids:
+            self.create_quotas()
+        else:
+            pass  # TODO: adicionar comportamiento cuando se cambia de plan se debe actualizar las cuotas que tengan vigencia en la fecha de cambio de plan
 
     def create_quotas(self):
         for sub in self:
