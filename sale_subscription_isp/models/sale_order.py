@@ -5,6 +5,7 @@ import logging
 from dateutil.relativedelta import relativedelta
 
 from odoo import fields, models, api
+from odoo.tools import float_round
 
 _logger = logging.getLogger(__name__)
 
@@ -108,7 +109,7 @@ class SaleOrder(models.Model):
     # CAMPOS DE PROMOCIÓN
     promotion_id = fields.Many2one('subscription.promotion', string='Promoción Aplicada')
 
-    quote_due = fields.Integer(string='Quotas vencidas')
+    quote_due = fields.Integer(string='Cuotas vencidas')
     balance_payment = fields.Float(string='Saldo a pagar')
     quote_due_flag = fields.Boolean(string='Tiene cuotas vencidas?', compute='_compute_quote_due_flag', store=True)
     days_cut = fields.Integer(string='Días para corte', default=24)
@@ -126,6 +127,9 @@ class SaleOrder(models.Model):
     neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood")
     partner_latitude = fields.Float(string='Latitud', digits=(10, 7))
     partner_longitude = fields.Float(string='Longitud', digits=(10, 7))
+    was_imported = fields.Boolean(
+        string='Fue importado',
+        required=False)
 
     @api.depends('quote_due')
     def _compute_quote_due_flag(self):
@@ -338,7 +342,7 @@ class SaleOrder(models.Model):
                     installment_code = f"2{sequential_number:05d}"
                 current_subsidy = quintil_amount if (sub.quintil_flag and month_index <= sub.subsidy_months) else 0.0
                 # Calcular valores según tipo de cuota
-                if month_index == 1:
+                if month_index == 1 and not self.was_imported:
                     # Cuota de instalación (PASUB)
                     if sub.promotion_id and sub.promotion_id.promo_type == 'cort':
                         courtesy_percentage = sub.promotion_id.subs_discount
@@ -374,7 +378,8 @@ class SaleOrder(models.Model):
                             'state': 'paid',
                             'payment_date': fields.Date.today()
                         })
-                else:
+                    self.env['subscription.installment'].create(vals)
+                if month_index > 1:
                     # Cuotas de servicio mensual
                     service_base = plan_base_amount + sop_final
                     # Aplicar promoción automáticamente
@@ -415,11 +420,12 @@ class SaleOrder(models.Model):
                             'promotion_discount_amount': promotion_result['discount_amount'],
                             'amount_before_promotion': promotion_result['original_amount'],
                         })
-
-                self.env['subscription.installment'].create(vals)
+                    self.env['subscription.installment'].create(vals)
 
     def _calculate_billing_start_date(self):
         today = fields.Date.today()
+        if self.quote_due_flag:
+            today = today - relativedelta(months=self.quote_due)
         if self.promotion_id and self.promotion_id.month_free:
             end_of_month = today + relativedelta(day=31)
             days_to_month_end = (end_of_month - today).days
@@ -520,3 +526,12 @@ class SaleOrder(models.Model):
                 'type': 'success',
             }
         )
+
+    @api.depends('order_line.price_subtotal', 'order_line.price_tax', 'order_line.price_total')
+    def _compute_amounts(self):
+        super()._compute_amounts()
+        for order in self:
+            rounded_total = float_round(order.amount_total, precision_digits=2)
+            if rounded_total != order.amount_total:
+                order.amount_total = rounded_total
+                order._recompute_store_set('amount_total')
