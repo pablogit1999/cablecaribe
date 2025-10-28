@@ -10,9 +10,19 @@ class SubscriptionPromotion(models.Model):
     name = fields.Char(string="Nombre", required=True, help="Nombre identificativo de la promoción")
     date_from = fields.Date(string="Fecha de Inicio", required=True, default=fields.Date.today)
     date_end = fields.Date(string="Fecha de Fin", required=True)
-    activation = fields.Boolean(string="Promoción Activa", default=True,
+    active = fields.Boolean(string="Promoción Activa", default=True,
                                 help="Indica si la promoción está actualmente activa")
-
+    promo_type = fields.Selection(
+        string='Tipo promoción',
+        selection=[('disc', 'Descuentos mensualidad'),
+                   ('cort', 'Cortesía Instalación'), ],
+        default='disc',
+        required=False, )
+    subs_discount    = fields.Float('% Porcentaje de descuento en la instalación', default=50.0,)
+    salespeople = fields.Many2many(
+        comodel_name='res.partner',
+        string='Vendedores'
+    )
     # Campos de porcentaje de descuento para cada mes
     first_discount = fields.Float(string="Primer mes (%)", default=0.0, help="Porcentaje de descuento para primer mes")
     second_discount = fields.Float(string="Segundo mes (%)", default=0.0,
@@ -52,11 +62,11 @@ class SubscriptionPromotion(models.Model):
             else:
                 record.active_days = 0
 
-    @api.depends('date_from', 'date_end', 'activation')
+    @api.depends('date_from', 'date_end', 'active')
     def _compute_currently_active(self):
         today = fields.Date.today()
         for record in self:
-            if (record.activation and
+            if (record.active and
                     record.date_from and record.date_end and
                     record.date_from <= today <= record.date_end):
                 record.is_currently_active = True
@@ -107,7 +117,7 @@ class SubscriptionPromotion(models.Model):
     def _check_max_usage(self):
         """Validar uso máximo"""
         for record in self:
-            if record.max_usage > 0 and record.current_usage > record.max_usage:
+            if 0 < record.max_usage < record.current_usage:
                 raise ValidationError(f"Esta promoción ha alcanzado su límite máximo de uso ({record.max_usage})")
 
     def action_view_subscriptions(self):
@@ -124,7 +134,7 @@ class SubscriptionPromotion(models.Model):
     def action_deactivate(self):
         """Desactivar promoción"""
         for record in self:
-            record.activation = False
+            record.active = False
 
     def action_activate(self):
         """Activar promoción"""
@@ -132,7 +142,7 @@ class SubscriptionPromotion(models.Model):
             if 0 < record.max_usage <= record.current_usage:
                 raise UserError(
                     f"No se puede activar la promoción '{record.name}' porque ha alcanzado su límite máximo de uso.")
-            record.activation = True
+            record.active = True
 
     def get_applicable_discount(self, month_number):
         """Obtener el descuento aplicable para un mes específico"""
@@ -261,7 +271,7 @@ class SubscriptionPromotion(models.Model):
     def get_active_promotions(self):
         """Obtener promociones activas y vigentes"""
         return self.search([
-            ('activation', '=', True),
+            ('active', '=', True),
             ('is_currently_active', '=', True)
         ])
 
@@ -272,13 +282,13 @@ class SubscriptionPromotion(models.Model):
         if not promotion.exists():
             return False, "Promoción no encontrada"
 
-        if not promotion.activation:
+        if not promotion.active:
             return False, "Promoción desactivada"
 
         if not promotion.is_currently_active:
             return False, "Promoción fuera de vigencia"
 
-        if promotion.max_usage > 0 and promotion.current_usage >= promotion.max_usage:
+        if 0 < promotion.max_usage <= promotion.current_usage:
             return False, f"Promoción ha alcanzado su límite máximo ({promotion.max_usage})"
 
         return True, "Promoción disponible"

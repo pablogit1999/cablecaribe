@@ -35,8 +35,6 @@ class SaleOrder(models.Model):
             self.subsidy_months = 0
 
     activated = fields.Boolean(string="Servicio Activado", default=False)
-    courtesy = fields.Boolean(string='Instalación de cortesía')
-    courtesy_percentage = fields.Float(string='% descuento', default=0.00)
     cutting_days = fields.Integer(string='Días para corte', default=24)
     price_internet = fields.Monetary(string='Precio Internet', currency_field='company_currency_id')
     price_tv = fields.Monetary(string='Precio TV', currency_field='company_currency_id')
@@ -109,23 +107,25 @@ class SaleOrder(models.Model):
 
     # CAMPOS DE PROMOCIÓN
     promotion_id = fields.Many2one('subscription.promotion', string='Promoción Aplicada')
-    promotion_month_to_apply = fields.Selection(
-        selection=[
-            ('first_discount', 'Primer mes'),
-            ('second_discount', 'Segundo mes'),
-            ('third_discount', 'Tercer mes'),
-            ('fourth_discount', 'Cuarto mes'),
-            ('fifth_discount', 'Quinto mes'),
-            ('sixth_discount', 'Sexto mes')
-        ],
-        string="Mes de Promoción Aplicado"
-    )
-    promotion_is_free_month = fields.Boolean(string='Mes Gratis Aplicado')
 
     quote_due = fields.Integer(string='Quotas vencidas')
     balance_payment = fields.Float(string='Saldo a pagar')
     quote_due_flag = fields.Boolean(string='Tiene cuotas vencidas?', compute='_compute_quote_due_flag', store=True)
     days_cut = fields.Integer(string='Días para corte', default=24)
+
+    street = fields.Char(string='Calle')
+    street2 = fields.Char(string='Calle 2')
+    zip = fields.Char(string='Código postal', change_default=True)
+    city = fields.Char(string='Ciudad')
+    state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
+                               domain="[('country_id', '=?', country_id)]")
+    country_id = fields.Many2one('res.country', string='País', ondelete='restrict')
+    country_code = fields.Char(related='country_id.code', string="Código País")
+    county_id = fields.Many2one("res.country.county", string="Canton")
+    district_id = fields.Many2one("res.country.district", string="District")
+    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood")
+    partner_latitude = fields.Float(string='Latitud', digits=(10, 7))
+    partner_longitude = fields.Float(string='Longitud', digits=(10, 7))
 
     @api.depends('quote_due')
     def _compute_quote_due_flag(self):
@@ -137,7 +137,6 @@ class SaleOrder(models.Model):
         return self.contract_number
 
     def name_get(self):
-        """Personalizar cómo se muestran las órdenes de venta en los campos Many2one"""
         result = []
         for record in self:
             if record.is_subscription and hasattr(record, 'contract_number') and record.contract_number:
@@ -149,14 +148,13 @@ class SaleOrder(models.Model):
 
     @api.model
     def name_search(self, name='', args=None, operator='ilike', limit=100):
-        """Personalizar la búsqueda en campos Many2one"""
         if args is None:
             args = []
 
         domain = args.copy()
 
         if name:
-            domain = ['|', '|','|',
+            domain = ['|', '|', '|',
                       ('name', operator, name),
                       ('contract_number', operator, name),
                       ('partner_id.name', operator, name),
@@ -319,7 +317,7 @@ class SaleOrder(models.Model):
                 tax_red_cross_amount = internet_amount * (tax_red_cross_rate / 100.0)
 
             # Soporte
-            sop_final = sop_amount if not sub.courtesy else 0.0
+            sop_final = sop_amount
             pre_calculated = plan_base_amount + sop_final
 
             # Calcular IVA sobre el plan base
@@ -365,10 +363,11 @@ class SaleOrder(models.Model):
                 # Calcular valores según tipo de cuota
                 if month_index == 1:
                     # Cuota de instalación (PASUB)
-                    if sub.courtesy:
-                        final_total = pasub_price_total * (1 - (sub.courtesy_percentage / 100))
-                        pasub_final = pasub_price * (1 - (sub.courtesy_percentage / 100))
-                        tax_final = pasub_price_tax * (1 - (sub.courtesy_percentage / 100))
+                    if sub.promotion_id and sub.promotion_id.promo_type == 'cort':
+                        courtesy_percentage = sub.promotion_id.subs_discount
+                        final_total = pasub_price_total * (1 - (courtesy_percentage / 100))
+                        pasub_final = pasub_price * (1 - (courtesy_percentage / 100))
+                        tax_final = pasub_price_tax * (1 - (courtesy_percentage / 100))
                     else:
                         final_total = pasub_price_total
                         pasub_final = pasub_price
@@ -440,7 +439,7 @@ class SaleOrder(models.Model):
                             'amount_before_promotion': promotion_result['original_amount'],
                         })
 
-                installment = self.env['subscription.installment'].create(vals)
+                self.env['subscription.installment'].create(vals)
 
     def _calculate_billing_start_date(self):
         """CORRECCIÓN 1: Calcular fecha de inicio con regla de >15 días corregida"""
@@ -468,43 +467,38 @@ class SaleOrder(models.Model):
             return today + relativedelta(months=1, day=1)  # Facturar desde el próximo mes
 
     def _apply_promotion_discount_auto(self, base_amount, month_index):
-        """Aplicar descuento promocional automáticamente según el mes"""
-        if not self.promotion_id or month_index == 1:  # No aplicar a cuota de instalación
-            return {'final_amount': base_amount, 'has_promotion': False, 'discount_percent': 0.0}
-
         promotion = self.promotion_id
         discount_percentage = 0.0
-
-        # Mapear month_index directamente con los descuentos
-        if month_index == 2:  # Primera cuota de servicio (200001)
-            discount_percentage = promotion.first_discount
-        elif month_index == 3:  # Segunda cuota de servicio (200002)
-            discount_percentage = promotion.second_discount
-        elif month_index == 4:  # Tercera cuota de servicio (200003)
-            discount_percentage = promotion.third_discount
-        elif month_index == 5:  # Cuarta cuota de servicio (200004)
-            discount_percentage = promotion.fourth_discount
-        elif month_index == 6:  # Quinta cuota de servicio (200005)
-            discount_percentage = promotion.fifth_discount
-        elif month_index == 7:  # Sexta cuota de servicio (200006)
-            discount_percentage = promotion.sixth_discount
+        if promotion_id and promotion_id.promo_type == 'disc':
+            # Mapear month_index directamente con los descuentos
+            if month_index == 2:  # Primera cuota de servicio (200001)
+                discount_percentage = promotion.first_discount
+            elif month_index == 3:  # Segunda cuota de servicio (200002)
+                discount_percentage = promotion.second_discount
+            elif month_index == 4:  # Tercera cuota de servicio (200003)
+                discount_percentage = promotion.third_discount
+            elif month_index == 5:  # Cuarta cuota de servicio (200004)
+                discount_percentage = promotion.fourth_discount
+            elif month_index == 6:  # Quinta cuota de servicio (200005)
+                discount_percentage = promotion.fifth_discount
+            elif month_index == 7:  # Sexta cuota de servicio (200006)
+                discount_percentage = promotion.sixth_discount
 
         # Calcular descuento si aplica
-        if discount_percentage > 0:
-            _logger.info(
-                f"Aplicando descuento automático - Mes {month_index}: {discount_percentage} (formato decimal) sobre {base_amount}")
-            discount_amount = base_amount * discount_percentage
-            final_amount = base_amount - discount_amount
+        if discount_percentage == 0.0: return {'final_amount': base_amount, 'has_promotion': False,
+                                               'discount_percent': 0.0}
+        _logger.info(
+            f"Aplicando descuento automático - Mes {month_index}: {discount_percentage} (formato decimal) sobre {base_amount}")
+        discount_amount = base_amount * discount_percentage
+        final_amount = base_amount - discount_amount
 
-            return {
-                'final_amount': final_amount,
-                'has_promotion': True,
-                'discount_percent': discount_percentage * 100,  # Para mostrar como porcentaje en la UI
-                'discount_amount': discount_amount,
-                'original_amount': base_amount
-            }
-
-        return {'final_amount': base_amount, 'has_promotion': False, 'discount_percent': 0.0}
+        return {
+            'final_amount': final_amount,
+            'has_promotion': True,
+            'discount_percent': discount_percentage * 100,  # Para mostrar como porcentaje en la UI
+            'discount_amount': discount_amount,
+            'original_amount': base_amount
+        }
 
     def update_subsidy_months_count(self):
         """Actualizar contador de meses de subsidio pagados"""

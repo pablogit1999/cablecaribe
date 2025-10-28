@@ -103,14 +103,6 @@
                             <field name="selected" readonly="state not in ('pending', 'mora')"/>
                             <field name="name"/>
                             <field name="start"/>
-                            <field name="end"/>
-                            <field name="due" decoration-danger="due &lt; context_today()"/>
-                            <field name="amount_internet" widget="monetary" sum="Total Internet"/>
-                            <field name="amount_tv" widget="monetary" sum="Total TV"/>
-                            <field name="amount_sop" widget="monetary" sum="Total Instalación"/>
-                            <field name="tax_iva" widget="monetary" sum="Total IVA"/>
-                            <field name="tax_911" widget="monetary" sum="Total 911"/>
-                            <field name="tax_red_cross" widget="monetary" sum="Total Cruz Roja"/>
                             <field name="amount_total" widget="monetary" sum="Total General"/>
                             <field name="state" widget="badge"
                                    decoration-info="state == 'pending'"
@@ -118,6 +110,14 @@
                                    decoration-muted="state == 'cancelled'"/>
                             <field name="payment_date" invisible="state != 'paid'"/>
                             <field name="invoice_id" invisible="state != 'paid'" optional="hide"/>
+                             <field name="end"/>
+                            <field name="due" decoration-danger="due &lt; context_today()"/>
+                            <field name="amount_internet" widget="monetary" sum="Total Internet"/>
+                            <field name="amount_tv" widget="monetary" sum="Total TV"/>
+                            <field name="amount_sop" widget="monetary" sum="Total Instalación"/>
+                            <field name="tax_iva" widget="monetary" sum="Total IVA"/>
+                            <field name="tax_911" widget="monetary" sum="Total 911"/>
+                            <field name="tax_red_cross" widget="monetary" sum="Total Cruz Roja"/>
                             <field name="installment_id" invisible="1" optional="hide"/>
                             <field name="currency_id" invisible="1" optional="hide"/>
                             <field name="sale_state" invisible="1" optional="hide"/>
