@@ -1,0 +1,22 @@
+.embedded_tree_scroll {
+  max-height: 180px;   /* ajusta según tu fila (~5 filas visibles) */
+  overflow-y: auto;
+  display: block;      /* asegura que el scroll se aplique */
+}
+
+
+.o_form_label.cashbox_big_field_label,
+div.o_field_widget.cashbox_big_field,
+div.o_field_widget.cashbox_big_field .o_input {
+  font-size: 15px !important;
+  font-weight: bold;
+  color: #004080;
+}
+
+/* Versión alternativa más genérica para cualquier widget con esa clase */
+div.cashbox_big_field .o_field_widget,
+div.cashbox_big_field .o_form_label {
+  font-size: 15px !important;
+  font-weight: bold;
+  color: #004080;
+}

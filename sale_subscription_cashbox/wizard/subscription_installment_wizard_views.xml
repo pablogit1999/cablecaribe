@@ -5,18 +5,12 @@
         <field name="arch" type="xml">
             <form string="Facturación">
                 <sheet>
-                    <group string="Búsqueda">
-                        <group class="oe_left">
+                    <group>
+                        <group class="oe_left" string="Contrato">
                             <field name="contract_id"
                                    options='{"no_open": True, "no_create": True}'/>
-                        </group>
-                        <group class="oe_right">
                             <field name="contract_number"
                                    readonly="1"/>
-                        </group>
-                    </group>
-                    <group>
-                        <group>
                             <field name="session_id" invisible="1" force_save="1"/>
                             <field name="available_contract_ids" invisible="1"/>
                             <field name="contract_plan" readonly="1"/>
@@ -28,8 +22,6 @@
                             <field name="partner_vat_type" readonly="1"/>
                             <field name="partner_vat" readonly="1"/>
                             <field name="partner_mobile" readonly="1"/>
-                        </group>
-                        <group>
                             <field name="street" readonly="1"/>
                             <field name="street2" readonly="1"/>
                             <field name="country_id" options='{"no_open": True, "no_create": True}' readonly="1"/>
@@ -43,7 +35,8 @@
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="country_id != %(base.cr)d"
                                    domain="[('state_id', '=', state_id)]"
-                                   context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}" readonly="1"/>
+                                   context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}"
+                                   readonly="1"/>
                             <field name="district_id"
                                    class="o_address_state"
                                    placeholder="Distrito"
@@ -62,32 +55,11 @@
                                    context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
                             <field name="zip" placeholder="ZIP" class="o_address_zip"/>
                         </group>
-                    </group>
-
-                    <group name="summary_group">
-                        <group string="Detalle Pago">
-                            <field name="count_selected" readonly="1"/>
-                            <field name="total_selected" readonly="1" widget="monetary"/>
-                            <field name="payment_method_id"
-                                   required="1"
-                                   options="{'no_create': True, 'no_open': True}"/>
-                            <field name="total_tx" widget="monetary"/>
-                            <field name="payment_note"/>
-                        </group>
-
-                        <group string="Cuotas">
-                            <group class="oe_left">
-                                <field name="state_filter"/>
-                            </group>
-                            <group class="oe_right">
-                                <button name="action_process_installments"
-                                        string="Procesar"
-                                        icon="fa-save"
-                                        type="object" class="btn-primary"
-                                        invisible="count_selected == 0"/>
-                            </group>
-                            <field name="installment_ids" nolabel="1">
+                        <group class="oe_right" string="Cuotas">
+                            <field name="state_filter"/>
+                            <field name="installment_ids" nolabel="1" colspan="2">
                                 <tree string="Cuotas de Suscripción" editable="top"
+                                      class="embedded_tree_scroll"
                                       decoration-info="state == 'pending'"
                                       decoration-success="state == 'paid'"
                                       decoration-muted="state == 'cancelled'"
@@ -120,13 +92,26 @@
                                     <field name="sale_state" invisible="1" optional="hide"/>
                                 </tree>
                             </field>
+                            <field name="count_selected" readonly="1"/>
+                            <field name="total_selected" readonly="1" widget="monetary"/>
+                            <field name="payment_method_id"
+                                   class="cashbox_big_field"
+                                   required="1"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="total_tx" widget="monetary" class="cashbox_big_field"/>
+                            <field name="payment_note"/>
                         </group>
                     </group>
+
                 </sheet>
 
                 <footer>
-
                     <button string="Cancelar" special="cancel" class="btn-secondary"/>
+                    <button name="action_process_installments"
+                            string="Procesar"
+                            icon="fa-save"
+                            type="object" class="btn-primary"
+                            invisible="count_selected == 0"/>
                 </footer>
             </form>
         </field>

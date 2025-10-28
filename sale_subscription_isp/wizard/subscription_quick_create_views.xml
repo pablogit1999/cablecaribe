@@ -50,7 +50,7 @@
                                 <field name="email"/>
                                 <field name="phone"/>
                                 <field name="mobile"/>
-                                <field name="identification_id" readonly="partner_found"/>
+                                <field name="identification_id" options='{"no_open": True, "no_create": True}'/>
                                 <field name="vat" readonly="partner_found"/>
                                 <field name="quintil_user_id" readonly="1"/>
                             </group>
@@ -189,6 +189,7 @@
         <field name="res_model">subscription.quick.create</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
-        <field name="context">{'clear_breadcrumb': True}</field>
+        <field name="context">{'clear_breadcrumb': True, 'dialog_size': 'fullscreen',
+                               'dialog_class': 'o_muk_dialog_fullscreen'}</field>
     </record>
 </odoo>
