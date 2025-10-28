@@ -24,6 +24,7 @@
     ],
     'assets': {
         'web.assets_backend': [
+            'sale_subscription_cashbox/static/src/css/cashbox.css',
             'cashbox_service/static/src/js/cashbox_session_graph.js',
             'cashbox_service/static/src/xml/cashbox_session_graph_widget.xml',
         ],
