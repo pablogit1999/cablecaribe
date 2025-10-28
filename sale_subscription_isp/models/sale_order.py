@@ -255,34 +255,25 @@ class SaleOrder(models.Model):
 
     def create_quotas(self):
         for sub in self:
-            existing = self.env['subscription.installment'].search([('subscription_id', '=', sub.id)], limit=1)
-            if existing:
-                continue
-
             # Calcular fecha de inicio con regla de >15 días
             start_date = self._calculate_billing_start_date()
-
             # Crear meses de cuotas según quintil
             months_to_create_with_quintil = 37  # 1 instalación + 36 cuotas de servicio
             months_to_create_not_quintil = 13  # 1 instalación + 12 cuotas de servicio
             plan = sub.sale_plan_id
             if not plan:
                 continue
-
             # Datos base para cálculos
             quintil_amount = sub.quintil_id.amount if sub.quintil_id else 0.0
             tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
             tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
-
             # Obtener tasa de IVA
             main_product = self.env['product.product'].search([('name', '=', plan.name)], limit=1)
             tax_rate = main_product.taxes_id[:1].amount if main_product.taxes_id else 13.0
             tax_multiplier = 1 + (tax_rate / 100)
-
             # Tipo de plan
             is_duo = sub.plan_type == 'duo'
             is_tv_only = sub.plan_type == 'tv'
-
             if is_duo:
                 base_amount = plan.amount_duo
                 sop_percent = plan.sop_percent_duo
@@ -293,7 +284,6 @@ class SaleOrder(models.Model):
                 sop_percent = plan.sop_percent
                 internet_percent = plan.internet_percent
                 tv_percent = plan.tv_percent
-
             sop_ulti = base_amount * (sop_percent / 100.0)
             sop_amount = sop_ulti / tax_multiplier
             net_amount = base_amount - quintil_amount - sop_ulti
@@ -301,39 +291,30 @@ class SaleOrder(models.Model):
             # TV e Internet cálculo
             internet_amount = net_amount * (internet_percent / 100.0) / tax_multiplier
             tv_amount = net_amount * (tv_percent / 100.0) / tax_multiplier
-
             # Plan base sin impuestos
             plan_base_amount = internet_amount + tv_amount
-
             # Calcular impuestos adicionales
             tax_911_amount = 0.0
             tax_red_cross_amount = 0.0
-
             if not is_tv_only:
                 tax_911_rate = tax_911_product.list_price if tax_911_product else 0.0
                 tax_red_cross_rate = tax_red_cross_product.list_price if tax_red_cross_product else 0.0
-
                 tax_911_amount = internet_amount * (tax_911_rate / 100.0)
                 tax_red_cross_amount = internet_amount * (tax_red_cross_rate / 100.0)
-
             # Soporte
             sop_final = sop_amount
             pre_calculated = plan_base_amount + sop_final
-
             # Calcular IVA sobre el plan base
             iva_amount = pre_calculated * (tax_rate / 100.0)
-
             # Obtener producto de instalación (PASUB)
             pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
             tax_rate_pasub = pasub_product.taxes_id[:1].amount if pasub_product.taxes_id else 13.0
             pasub_price = pasub_product.list_price if pasub_product else 0.0
             pasub_price_tax = pasub_price * (tax_rate_pasub / 100.0)
             pasub_price_total = pasub_price + pasub_price_tax
-
             # Instalación y primera cuota con MISMA fecha
             current_date = start_date
             months_to_create = months_to_create_with_quintil if quintil_amount > 0 else months_to_create_not_quintil
-
             for i in range(months_to_create):
                 # Instalación y primera cuota de servicio tienen la MISMA fecha base
                 if i == 0:  # Cuota de instalación
@@ -346,20 +327,16 @@ class SaleOrder(models.Model):
                         start = current_date  # MISMA fecha que instalación
                     else:
                         start = current_date + relativedelta(months=i - 1)  # Meses siguientes
-
                     start = start.replace(day=1)  # Primer día del mes
                     end = start + relativedelta(day=31)  # Último día del mes
                     due = end + relativedelta(months=1, day=1)  # Primer día del mes siguiente
-
                 month_index = i + 1
                 if month_index == 1:
                     installment_code = "100000"  # Cuota de instalación
                 else:
                     sequential_number = month_index - 1
                     installment_code = f"2{sequential_number:05d}"
-
                 current_subsidy = quintil_amount if (sub.quintil_flag and month_index <= sub.subsidy_months) else 0.0
-
                 # Calcular valores según tipo de cuota
                 if month_index == 1:
                     # Cuota de instalación (PASUB)
@@ -372,7 +349,6 @@ class SaleOrder(models.Model):
                         final_total = pasub_price_total
                         pasub_final = pasub_price
                         tax_final = pasub_price_tax
-
                     vals = {
                         'name': installment_code,
                         'subscription_id': sub.id,
@@ -393,7 +369,7 @@ class SaleOrder(models.Model):
                         'amount_total': final_total,
                         'promotion_applied': False,  # Instalación no tiene promoción
                     }
-                    if final_total == 0:
+                    if sub.promotion_id and self.promotion_id.promo_type == 'cort' and self.promotion_id.subs_discount == 100:
                         vals.update({
                             'state': 'paid',
                             'payment_date': fields.Date.today()
@@ -401,15 +377,12 @@ class SaleOrder(models.Model):
                 else:
                     # Cuotas de servicio mensual
                     service_base = plan_base_amount + sop_final
-
                     # Aplicar promoción automáticamente
                     promotion_result = self._apply_promotion_discount_auto(service_base, month_index)
-
                     service_total = promotion_result['final_amount']
                     has_promotion = promotion_result['has_promotion']
                     service_iva = service_total * (tax_rate / 100.0)
                     final_total = service_total + service_iva + tax_911_amount + tax_red_cross_amount
-
                     vals = {
                         'name': installment_code,
                         'subscription_id': sub.id,
@@ -430,7 +403,11 @@ class SaleOrder(models.Model):
                         'amount_total': final_total,
                         'promotion_applied': has_promotion,
                     }
-
+                    if sub.promotion_id and self.promotion_id.promo_type == 'disc' and self.final_total == 0:
+                        vals.update({
+                            'state': 'paid',
+                            'payment_date': fields.Date.today()
+                        })
                     # Agregar campos adicionales si hay promoción
                     if has_promotion:
                         vals.update({
@@ -442,25 +419,19 @@ class SaleOrder(models.Model):
                 self.env['subscription.installment'].create(vals)
 
     def _calculate_billing_start_date(self):
-        """CORRECCIÓN 1: Calcular fecha de inicio con regla de >15 días corregida"""
         today = fields.Date.today()
-
-        # Si hay mes gratis, aplicar lógica especial
-        if self.promotion_is_free_month:
+        if self.promotion_id and self.promotion_id.month_free:
             end_of_month = today + relativedelta(day=31)
             days_to_month_end = (end_of_month - today).days
-
             # Si quedan más de 15 días del mes, facturar el próximo mes
             if days_to_month_end > 15:
                 return today + relativedelta(months=1, day=1)
             else:
                 # Si quedan 15 días o menos, facturar en dos meses
                 return today + relativedelta(months=2, day=1)
-
         # si quedan más de 15 días, facturar este mes; si no, el próximo
         end_of_month = today + relativedelta(day=31)
         days_to_month_end = (end_of_month - today).days
-
         if days_to_month_end > 15:
             return today  # Facturar desde hoy
         else:
@@ -469,7 +440,7 @@ class SaleOrder(models.Model):
     def _apply_promotion_discount_auto(self, base_amount, month_index):
         promotion = self.promotion_id
         discount_percentage = 0.0
-        if promotion_id and promotion_id.promo_type == 'disc':
+        if promotion and promotion.promo_type == 'disc':
             # Mapear month_index directamente con los descuentos
             if month_index == 2:  # Primera cuota de servicio (200001)
                 discount_percentage = promotion.first_discount
@@ -483,7 +454,6 @@ class SaleOrder(models.Model):
                 discount_percentage = promotion.fifth_discount
             elif month_index == 7:  # Sexta cuota de servicio (200006)
                 discount_percentage = promotion.sixth_discount
-
         # Calcular descuento si aplica
         if discount_percentage == 0.0: return {'final_amount': base_amount, 'has_promotion': False,
                                                'discount_percent': 0.0}
@@ -491,7 +461,6 @@ class SaleOrder(models.Model):
             f"Aplicando descuento automático - Mes {month_index}: {discount_percentage} (formato decimal) sobre {base_amount}")
         discount_amount = base_amount * discount_percentage
         final_amount = base_amount - discount_amount
-
         return {
             'final_amount': final_amount,
             'has_promotion': True,

@@ -168,10 +168,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         selected_installments = self.installment_ids.filtered('selected').mapped('installment_id')
 
         # Validar que no sean cuotas de cortesía (gratis)
-        courtesy_installments = selected_installments.filtered(lambda x: x.is_installation_fee and x.is_courtesy)
+        courtesy_installments = selected_installments.filtered(lambda x: x.is_installation_fee and x.state in [ 'cancelled', 'paid'])
         if courtesy_installments:
             raise UserError(
-                "No puede procesar cuotas de instalación que son cortesía (ya están pagadas y son gratuitas)")
+                "No puede procesar cuotas de instalación que ya están pagadas o canceladas)")
 
         # NUEVA VALIDACIÓN: Verificar si hay cuotas de mora pendientes
         subscriptions_with_installments = selected_installments.mapped('subscription_id')
@@ -445,6 +445,5 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
 
     # Campos adicionales para identificación
     is_installation_fee = fields.Boolean(related='installment_id.is_installation_fee', string='Es Instalación')
-    is_courtesy = fields.Boolean(related='installment_id.is_courtesy', string='Es Cortesía')
     is_overdue_fee = fields.Boolean(related='installment_id.is_overdue_fee', string='Es Mora')
     promotion_applied = fields.Boolean(related='installment_id.promotion_applied', string='Con Promoción')

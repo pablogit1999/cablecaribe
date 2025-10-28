@@ -61,7 +61,7 @@
                                 <field name="state_id"
                                        options='{"no_open": True, "no_create": True}'
                                        domain="[('country_id', '=', country_id)]"/>
-                                <field name="city_b" invisible="country_id == %(base.cr)d"/>
+                                <field name="city" invisible="country_id == %(base.cr)d"/>
                                 <field name="county_id"
                                        class="o_address_state"
                                        placeholder="Canton"

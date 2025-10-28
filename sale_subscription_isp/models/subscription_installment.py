@@ -50,7 +50,6 @@ class SubscriptionInstallment(models.Model):
     is_installation_fee = fields.Boolean(string="Es cuota de instalación", compute="_compute_is_installation_fee",
                                          store=True)
     promotion_applied = fields.Boolean(string="Promoción Aplicada", default=False)
-    is_courtesy = fields.Boolean(string="Es cortesía", related="subscription_id.courtesy", store=True)
     is_overdue_fee = fields.Boolean(string="Es cuota de mora", compute="_compute_is_overdue_fee", store=True)
     original_installment_id = fields.Many2one('subscription.installment', string="Cuota Original",
                                               help="Cuota original que generó esta mora")

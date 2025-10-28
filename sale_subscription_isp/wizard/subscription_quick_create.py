@@ -487,8 +487,6 @@ class SubscriptionQuickCreate(models.TransientModel):
         if self.promotion_id:
             subscription_vals.update({
                 'promotion_id': self.promotion_id.id,
-                'promotion_month_to_apply': 'sixth_discount',
-                'promotion_is_free_month': self.promotion_id.month_free,
             })
 
         subscription = self.env['sale.order'].create(subscription_vals)
@@ -503,7 +501,6 @@ class SubscriptionQuickCreate(models.TransientModel):
                 )
             except Exception as e:
                 _logger.warning("No se pudo confirmar la suscripción %s: %s", subscription.name, e)
-
 
         # Mensaje de éxito con información de la promoción
         success_message = '🟢 Suscripción creada correctamente.'
@@ -523,22 +520,22 @@ class SubscriptionQuickCreate(models.TransientModel):
         return {'type': 'ir.actions.act_window_close'}
 
     def geo_localize(self):
-        street = self.street_b
-        zip_str = self.zip_b
-        city = self.city_b
-        state = self.state_id_b.name
-        country = self.country_id_b.name
+        street = self.street
+        zip_str = self.zip
+        city = self.city
+        state = self.state_id.name
+        country = self.country_id.name
         geo_obj = self.env['base.geocoder']
         search = geo_obj.geo_query_address(street=street, zip=zip_str, city=city, state=state, country=country)
         result = geo_obj.geo_find(search, force_country=country)
         if result is None:
             search = geo_obj.geo_query_address(city=city, state=state, country=country)
             result = geo_obj.geo_find(search, force_country=country)
-            self.partner_latitude_b = float(result[0])
-            self.partner_longitude_b = float(result[1])
+            self.partner_latitude = float(result[0])
+            self.partner_longitude = float(result[1])
         else:
-            self.partner_latitude_b = float(result[0])
-            self.partner_longitude_b = float(result[1])
+            self.partner_latitude = float(result[0])
+            self.partner_longitude = float(result[1])
         return {
             'type': 'ir.actions.act_window',
             'res_model': self._name,

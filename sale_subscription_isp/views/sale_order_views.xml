@@ -42,8 +42,6 @@
                 <field name="quintil_flag"/>
                 <field name="alert_flag" invisible="1"/>
                 <field name="quintil_id" invisible="not quintil_flag" readonly="1"/>
-                <field name="courtesy" readonly="1"/>
-                <field name="courtesy_percentage" readonly="1"/>
                 <field name="price_internet"/>
                 <field name="price_tv"/>
                 <field name="penalidad"/>
@@ -64,11 +62,7 @@
             </xpath>
 
             <xpath expr="//field[@name='duration']" position="after">
-
                 <field name="promotion_id" readonly="1" invisible="not promotion_id"/>
-                <!--                <field name="promotion_month_to_apply" readonly="1" invisible="promotion_is_free_month or not promotion_id"/>-->
-                <field name="promotion_is_free_month" readonly="1" invisible="not promotion_id"/>
-
             </xpath>
             <xpath expr="//notebook" position="before">
                 <br/>
@@ -125,13 +119,13 @@
                               decoration-danger="state == 'cancelled'">
                             <field name="name"/>
                             <field name="installment_observation"/>
-                            <field name="subscription_id"/>
-                            <field name="contract_number"/>
-                            <field name="partner_id"/>
+                            <field name="subscription_id" optional="hide"/>
+                            <field name="contract_number" optional="hide"/>
+                            <field name="partner_id" optional="hide"/>
                             <field name="start"/>
-                            <field name="end"/>
-                            <field name="amount_internet"/>
-                            <field name="amount_tv"/>
+                            <field name="end" optional="hide"/>
+                            <field name="amount_internet" optional="hide"/>
+                            <field name="amount_tv" optional="hide"/>
                             <field name="amount_subsidy"/>
                             <field name="amount_total"/>
                             <field name="payment_date"/>
@@ -179,15 +173,10 @@
                             <group>
                                 <group string="Promoción Aplicada">
                                     <field name="promotion_id" readonly="1"/>
-                                    <field name="promotion_month_to_apply" readonly="1"/>
-                                    <field name="promotion_is_free_month" readonly="1"/>
                                 </group>
-
                             </group>
-
                             <separator string="Vista de Cuotas con Promoción Aplicada"/>
                             <field name="installment_ids" invisible="not promotion_id">
-
                             </field>
                         </page>
                     </notebook>
@@ -218,7 +207,6 @@
                 <field name="plan_type" string="Tipo plan" optional="show"/>
                 <field name="quintil_id" optional="show"/>
                 <field name="promotion_id" string="Promoción" optional="show"/>
-                <field name="promotion_is_free_month" string="Mes Gratis" optional="hide"/>
             </xpath>
         </field>
     </record>
