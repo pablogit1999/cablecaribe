@@ -68,7 +68,9 @@
                                     <field name="selected" string='' readonly="state not in ('pending', 'mora')"/>
                                     <field name="name"/>
                                     <field name="start"/>
+                                    <field name="advance" optional="show"/>
                                     <field name="amount_total" widget="float" digits="[16,2]"/>
+                                    <field name="balance"  optional="show"/>
                                     <field name="state" widget="badge"
                                            decoration-info="state == 'pending'"
                                            decoration-success="state == 'paid'"
@@ -98,7 +100,9 @@
                                    class="cashbox_big_field"
                                    required="1"
                                    options="{'no_create': True, 'no_open': True}"/>
+                            <field name="advance"/>
                             <field name="total_tx" widget="monetary" class="cashbox_big_field"/>
+                            <field name="balance" widget="monetary" class="cashbox_big_field_red"/>
                             <field name="payment_note"/>
                         </group>
                     </group>

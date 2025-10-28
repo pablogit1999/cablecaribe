@@ -56,7 +56,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     total_selected = fields.Monetary(
         string='Total Seleccionado', compute='_compute_totals', currency_field='currency_id')
     total_tx = fields.Monetary(
-        string='Total', currency_field='currency_id')
+        string='Monto a cobrar', currency_field='currency_id')
     count_selected = fields.Integer(
         string='Cuotas Seleccionadas', compute='_compute_totals')
     currency_id = fields.Many2one(
@@ -65,6 +65,19 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         string='Equipo',
         required=False)
     payment_note = fields.Char(string='Nota')
+
+    balance = fields.Monetary('Saldo', compute='_compute_balance',currency_field='currency_id')
+    advance = fields.Monetary('Abono',currency_field='currency_id')
+
+    @api.depends('advance', 'total_tx', 'total_selected')
+    def _compute_balance(self):
+        for wizard in self:
+            wizard.balance = wizard.total_tx + wizard.advance - wizard.total_selected
+
+    @api.onchange('total_selected', 'advance')
+    def _onchange_total_tx(self):
+        for wizard in self:
+            wizard.total_tx = wizard.total_selected - wizard.advance
 
     @api.model
     def default_get(self, fields_list):
@@ -183,7 +196,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
         try:
             invoice = self._create_invoice_from_installments(selected_installments)
-            payment = self._create_payment_from_invoice(invoice)
+            payment = self._create_payment_from_invoice(invoice, self.total_tx)
             self._mark_installments_as_paid(selected_installments, invoice, payment)
 
             # Contar tipos de cuotas procesadas
@@ -326,7 +339,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         invoice.action_post()
         return invoice
 
-    def _create_payment_from_invoice(self, invoice):
+    def _create_payment_from_invoice(self, invoice, amount):
         payment_method_line = self.session_id.cash_journal_id.inbound_payment_method_line_ids[:1]
         if not payment_method_line:
             raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
@@ -335,11 +348,12 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             'payment_type': 'inbound',
             'partner_type': 'customer',
             'partner_id': invoice.partner_id.id,
-            'amount': invoice.amount_total,
+            'amount': amount,
             'currency_id': invoice.currency_id.id,
             'journal_id': self.session_id.cash_journal_id.id,
             'payment_method_line_id': payment_method_line.id,
             'cashbox_session_id': self.session_id.id,
+            'contract': '',
             'ref': f'Pago cuotas contrato {self.subscription_id.name if self.subscription_id else self.contract_number}',
         })
         payment.action_post()
@@ -426,6 +440,9 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     payment_date = fields.Date(related='installment_id.payment_date', string='Fecha Pago')
     invoice_id = fields.Many2one(related='installment_id.invoice_id', string='Factura')
     sale_state = fields.Selection(related='installment_id.subscription_id.state', string='Estado Venta')
+
+    balance = fields.Float('Saldo')
+    advance = fields.Float('Abono')
 
     # Campos adicionales para identificación
     is_installation_fee = fields.Boolean(related='installment_id.is_installation_fee', string='Es Instalación')
