@@ -534,4 +534,3 @@ class SaleOrder(models.Model):
             rounded_total = float_round(order.amount_total, precision_digits=2)
             if rounded_total != order.amount_total:
                 order.amount_total = rounded_total
-                order._recompute_store_set('amount_total')
