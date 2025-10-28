@@ -94,32 +94,17 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         self.contract_plan = f"{plan_name} - {plan_type}"
         self.contract_number = contract.contract_number
         self.serial_no = contract.serial_no
-        addresses = self.partner_id.child_ids
-        if len(addresses) > 0:
-            contract_address = addresses.filtered(lambda c: c.type == 'delivery' and c.name == contract.name)
-            self.street = contract_address.street
-            self.street2 = contract_address.street2
-            self.zip = contract_address.zip
-            self.city = contract_address.city
-            self.country_id = contract_address.country_id.id
-            self.state_id = contract_address.state_id.id
-            self.county_id = contract_address.county_id.id
-            self.district_id = contract_address.district_id.id
-            self.neighborhood_id = contract_address.neighborhood_id.id
-            self.partner_latitude = contract_address.partner_latitude
-            self.partner_longitude = contract_address.partner_longitude
-        else:
-            self.street = self.partner_id.street
-            self.street2 = self.partner_id.street2
-            self.zip = self.partner_id.zip
-            self.city = self.partner_id.city
-            self.state_id = self.partner_id.state_id.id
-            self.country_id = self.partner_id.country_id.id
-            self.county_id = self.partner_id.country_id.id
-            self.district_id = self.partner_id.district_id.id
-            self.neighborhood_id = self.partner_id.neighborhood_id.id
-            self.partner_latitude = self.partner_id.partner_latitude
-            self.partner_longitude = self.partner_id.partner_longitude
+        self.street = contract.street
+        self.street2 = contract.street2
+        self.zip = contract.zip
+        self.city = contract.city
+        self.country_id = contract.country_id.id
+        self.state_id = contract.state_id.id
+        self.county_id = contract.county_id.id
+        self.district_id = contract.district_id.id
+        self.neighborhood_id = contract.neighborhood_id.id
+        self.partner_latitude = contract.partner_latitude
+        self.partner_longitude = contract.partner_longitude
         self.subscription_id = contract
         self.currency_id = contract.currency_id
 
