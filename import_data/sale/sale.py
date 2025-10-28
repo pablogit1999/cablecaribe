@@ -367,6 +367,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             'quote_due': quota_texto.replace(' ', '') if quota_texto else False,
             'balance_payment': saldo_texto.replace(' ', '') if saldo_texto else False,
             'invoice_status': 'no',
+            'was_imported': True,
         }
 
         # Crear o actualizar por contract_id (si viene)
