@@ -61,7 +61,9 @@ class FetchmailServer(models.Model):
     configuration = fields.Text('Configuración', readonly=True)
     script = fields.Char(readonly=True, default='/mail/static/scripts/odoo-mailgate.py')
     log = fields.Text(string='Log')
-    
+    company_id = fields.Many2one(
+        'res.company', required=True, default=lambda self: self.env.company
+    )
 
     @api.onchange('server_type', 'is_ssl')
     def onchange_server_type(self):
@@ -169,6 +171,7 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
 
         #MailThread = self.env['mail.thread']
         correo = self.env['cr_electronic_invoice_emails']
+        partner_id = False
         for server in self:
             _logger.info('start checking for new emails on %s server %s', server.server_type, server.name)
             count, failed = 0, 0
@@ -264,7 +267,7 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
                                                     #partner_id = self.env['res.partner'].sudo().search([('vat', '=', proveedor_node)], limit=1)
                                                     moneda = invoice_xml.xpath("inv:ResumenFactura/inv:CodigoTipoMoneda/inv:CodigoMoneda", namespaces=namespaces)[0].text
     
-                                                    partner = self.env['res.partner'].search([('vat', '=', proveedor_node)], limit=1)
+                                                    partner_id = self.env['res.partner'].search([('vat', '=', proveedor_node)], limit=1)
                                                     currency = self.env['res.currency'].search([('name', '=', moneda)], limit=1)
                                                     info['vat'] = invoice_xml.xpath("inv:Emisor/inv:Identificacion/inv:Numero", namespaces=namespaces)[0].text
                                                     _logger.info('Moneda:...... %s.', moneda)
@@ -273,12 +276,12 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
     
                                                     
                                                 except Exception as e:
-                                                    log = 'Error: ' + str(e)
+                                                    log = '- Error: ' + str(e)
                                                     _logger.info('ERROR:....%s', log)
                                                     
-                                                if len(partner) > 0:
+                                                if len(partner_id) > 0:
                                                         
-                                                    partner_id = partner.id
+                                                    partner_id = partner_id.id
                                                 else:
                                                     try:
                                                         info['name'] = invoice_xml.xpath("inv:Emisor/inv:Nombre", namespaces=namespaces)[0].text
@@ -298,7 +301,7 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
                                                         else:
                                                             info['property_payment_term_id'] = 1
                                                             
-                                                        metodopago = invoice_xml.xpath("inv:MedioPago", namespaces=namespaces)[0].text
+                                                        metodopago = invoice_xml.xpath("inv:ResumenFactura/inv:MedioPago/inv:TipoMedioPago", namespaces=namespaces)[0].text
                                                         payment_methods_id = self.env['payment.methods'].search([('sequence', '=', metodopago)], limit=1).id
                                                         info['payment_methods_id'] = payment_methods_id
                                                         
@@ -326,15 +329,14 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
                                                                                                                ('county_id', '=', county_id)], limit=1).id
                                                         info['district_id'] = district_id
                                         
-                                                        actividad_economica = invoice_xml.xpath("inv:CodigoActividad", namespaces=namespaces)[0].text
+                                                        actividad_economica = invoice_xml.xpath("inv:CodigoActividadEmisor", namespaces=namespaces)[0].text
                                                         info['activity_id'] = self.env['economic.activity'].search([('code', '=', actividad_economica)],
                                                                                                                    limit=1).id
                                                         
                                                         
-                                                        cliente = self.env['res.partner'].create(info)
-                                                        partner_id = cliente.id
+                                                        partner_id = self.env['res.partner'].create(info).id
                                                     except Exception as e:
-                                                        log = 'Error: ' + str(e)
+                                                        log = '-- Error: ' + str(e)
                                                         _logger.info('ERROR Creando proveedor:....%s', log)
                                                         
                                                 company_id = self.env['res.company'].sudo().search([('vat', '=', receptor_node)], limit=1)
@@ -364,7 +366,8 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
                                                                     'pdf_factura_nombre': pdf_factura_nombre or '',
                                                                     'pdf_factura': pdf_factura or '',
                                                                     'estado': estado,
-                                                                    'log': log
+                                                                    'log': log,
+                                                                    'company_id': server.company_id.id
                                                                     }
                                                         else:
                                                             vals = {'server_id': server.id,
@@ -377,7 +380,8 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
                                                                     'xml_factura_nombre': xml_factura_nombre,
                                                                     'xml_factura': xml_factura,
                                                                     'estado': estado,
-                                                                    'log': log
+                                                                    'log': log,
+                                                                    'company_id': server.company_id.id
                                                                     }
                                                     else:
                                                         estado = 'error'
@@ -390,11 +394,13 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
                                                                 'email' : sender[0],
                                                                 'email_body': body,
                                                                 'estado': 'ignorar',
-                                                                'log': 'No está emitida para esta empresa'
+                                                                'log': 'No está emitida para esta empresa',
+                                                                'company_id': server.company_id.id
+
                                                                 }
                                                                 
                                                 except Exception as e:
-                                                    log = 'Error: ' + str(e)
+                                                    log = '---Error: ' + str(e)
                                                     _logger.info('ERROR chequeo compañía:....%s', log) 
                                                     estado = 'error'
                                                     vals = {'name': sender,
@@ -403,7 +409,8 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
                                                             'email' : sender[0],
                                                             'email_body': body,
                                                             'estado': 'error',
-                                                            'log': log
+                                                            'log': log,
+                                                            'company_id': server.company_id.id
                                                             }    
                                                 
                                         

@@ -16,6 +16,9 @@ from odoo.tools import html2plaintext
 from .qr_generator import GenerateQrCode
 from . import api_facturae
 from .. import extensions
+from markupsafe import Markup
+
+
 
 import logging
 _logger = logging.getLogger(__name__)
@@ -249,6 +252,7 @@ class AccountInvoiceElectronic(models.Model):
         default="0",
         copy=False
     )
+    currency_date = fields.Date()
 
     _sql_constraints = [
         (
@@ -273,7 +277,7 @@ class AccountInvoiceElectronic(models.Model):
                 error_msg = _("The CABYS code: %s is not approved for exoneration\n") % (record.cabys_code)
                 error_msg += _("Please check it to be able to issue the document!")
                 _logger.info(error_msg)
-                record.message_post(
+                record.move_id.message_post(
                     subject=_('Warning'),
                     body=error_msg
                 )
@@ -328,11 +332,16 @@ class AccountInvoiceElectronic(models.Model):
     @api.onchange('partner_id', 'company_id')
     def _compute_economic_activities(self):
         for inv in self:
-            inv.economic_activities_ids = self.env.company.partner_id.economic_activities_ids
             if inv.move_type in ('in_invoice', 'in_refund'):
                 if inv.partner_id:
                     inv.economic_activities_ids = inv.partner_id.economic_activities_ids if inv.partner_id.economic_activities_ids else False
                     inv.economic_activity_id = inv.partner_id.activity_id
+                else:
+                    inv.economic_activities_ids = self.env['economic.activity'].sudo().search([('active', '=', True)])
+                    # inv.economic_activity_id = inv.company_id.activity_id.id
+            else:
+                inv.economic_activities_ids = self.env['economic.activity'].sudo().search([('active', '=', True)])
+                # inv.economic_activity_id = inv.company_id.activity_id.id
 
     @api.onchange('partner_id')
     def _onchange_partner_id(self):
@@ -347,7 +356,7 @@ class AccountInvoiceElectronic(models.Model):
                 self.economic_activity_id = False
                 self.economic_activities_ids = []
         else:
-            self.economic_activities_ids = self.env.company.partner_id.economic_activities_ids
+            self.economic_activities_ids = self.env['economic.activity'].search([('active', '=', True)])
             self.economic_activity_id = self.company_id.activity_id
 
         if self.partner_id and self.partner_id.export:
@@ -483,6 +492,7 @@ class AccountInvoiceElectronic(models.Model):
                     limit=1
                 )
 
+        # self.env['product.product'].search([('id', '=', product_id)], limit=1)
         product_id = purchase_journal.expense_product_id.id
         if product_id:
             product = self.env['product.product'].search([('id', '=', product_id)], limit=1)
@@ -549,8 +559,7 @@ class AccountInvoiceElectronic(models.Model):
             sequence = self.journal_id.NC_sequence_id.next_by_id()
 
         # Digital Supplier Invoice
-        elif self.move_type == 'in_invoice' and self.partner_id.country_id and \
-            self.partner_id.country_id.code == 'CR' and self.partner_id.identification_id and \
+        elif self.move_type == 'in_invoice' and self.partner_id.country_id and self.partner_id.identification_id and \
                 self.partner_id.vat and self.xml_supplier_approval is False:
             tipo_documento = 'FEC'
             sequence = self.company_id.FEC_sequence_id.next_by_id()
@@ -664,15 +673,31 @@ class AccountInvoiceElectronic(models.Model):
                     _logger.error(_('E-INV CR - Unexpected error in query Hacienda  - Aborting'))
                     return
 
+                _logger.info(_('E-INV CR - Antes de guardar estado'))
                 i.state_tributacion = estado_m_h
+                _logger.info(_('E-INV CR - Despues de guardar estado'))
 
                 if estado_m_h == 'aceptado':
+                    # Nombre del archivo de respuesta tributaria
+                    _logger.info("Generando fname_xml_respuesta_tributacion para número electrónico: %s",
+                                 i.number_electronic)
                     i.fname_xml_respuesta_tributacion = 'AHC_' + i.number_electronic + '.xml'
+                    _logger.info("fname_xml_respuesta_tributacion generado: %s", i.fname_xml_respuesta_tributacion)
+
+                    # Guardar XML de respuesta
+                    _logger.info("Obteniendo 'respuesta-xml' desde response_json")
+                    xml_respuesta = response_json.get('respuesta-xml')
+                    _logger.info("Valor de xml_respuesta: %s", (xml_respuesta[:200] if xml_respuesta else "None"))
+                    i.xml_respuesta_tributacion = xml_respuesta
+                    _logger.info("Asignado xml_respuesta_tributacion en el registro %s", i.id)
+
+                    # Crear attachment de la respuesta
+                    _logger.info("Creando ir.attachment para xml_respuesta_tributacion")
                     attachment_resp = self.env['ir.attachment'].create(
                         {
                             'name': i.fname_xml_respuesta_tributacion,
                             'type': 'binary',
-                            'datas': response_json.get('respuesta-xml'),
+                            'datas': xml_respuesta,
                             'res_model': i._name,
                             'res_id': i.id,
                             'res_field': 'xml_respuesta_tributacion',
@@ -680,29 +705,58 @@ class AccountInvoiceElectronic(models.Model):
                             'mimetype': 'text/xml'
                         }
                     )
+                    _logger.info("Attachment de respuesta creado: %s", attachment_resp)
 
+                    # Validación antes de enviar correo
+                    _logger.info("Validando condiciones de envío de correo")
                     if i.tipo_documento != 'FEC' and i.partner_id and i.partner_id.email:
+                        _logger.info("Documento distinto de FEC y partner con email: %s", i.partner_id.email)
+
                         email_template = self.env.ref('account.email_template_edi_invoice', False)
+                        _logger.info("Plantilla de correo cargada: %s", email_template)
+
                         domain = [
                             ('res_model', '=', i._name),
                             ('res_id', '=', i.id),
                             ('res_field', '=', 'xml_comprobante')
                         ]
+                        _logger.info("Buscando attachment con dominio: %s", domain)
+
                         attachment = self.env['ir.attachment'].sudo().search(domain, limit=1)
+                        _logger.info("Attachment encontrado: %s", attachment)
+
                         if attachment and attachment_resp:
+                            _logger.info("Attachment comprobante y respuesta disponibles")
 
                             attach_copy = attachment.copy()
                             attach_resp_copy = attachment_resp.copy()
-                            email_template.attachment_ids = [(6, 0, [attach_copy.id, attach_resp_copy.id])]
+                            _logger.info("Copias de attachments creadas: %s, %s", attach_copy, attach_resp_copy)
 
-                            email_template.with_context(type='binary',
-                                                        default_type='binary').send_mail(i.id, raise_exception=False,
-                                                                                         force_send=True)
-                            email_template.attachment_ids = [(5, 0, 0)]
+                            email_template.attachment_ids = [(6, 0, [attach_copy.id, attach_resp_copy.id])]
+                            _logger.info("Attachments asignados a plantilla: %s", email_template.attachment_ids)
+
+                            _logger.info("Enviando correo con plantilla")
+                            try:
+                                email_template.with_context(
+                                    type='binary',
+                                    default_type='binary'
+                                ).send_mail(i.id, raise_exception=True, force_send=True)
+                                _logger.info("Correo enviado para el registro %s", i.id)
+
+                                email_template.attachment_ids = [(5, 0, 0)]
+                                _logger.info("Attachments limpiados de la plantilla")
+                            except Exception as e:
+                                _logger.error("Error al enviar correo para el registro %s: %s", i.id, e)
+                    else:
+                        _logger.info(
+                            "No cumple condiciones para envío de correo: tipo_documento=%s, partner=%s, email=%s",
+                            i.tipo_documento, i.partner_id, (i.partner_id.email if i.partner_id else None))
 
                 elif estado_m_h in ('firma_invalida'):
                     if i.error_count > 10:
                         i.fname_xml_respuesta_tributacion = 'AHC_' + i.number_electronic + '.xml'
+                        i.xml_respuesta_tributacion = response_json.get('respuesta-xml')
+
                         self.env['ir.attachment'].create(
                             {
                                 'name': i.fname_xml_respuesta_tributacion,
@@ -725,6 +779,8 @@ class AccountInvoiceElectronic(models.Model):
                     i.state_email = 'fe_error'
                     i.state_tributacion = estado_m_h
                     i.fname_xml_respuesta_tributacion = 'AHC_' + i.number_electronic + '.xml'
+                    i.xml_respuesta_tributacion = response_json.get('respuesta-xml')
+
                     self.env['ir.attachment'].create(
                         {
                             'name': i.fname_xml_respuesta_tributacion,
@@ -756,7 +812,7 @@ class AccountInvoiceElectronic(models.Model):
                 i.state_tributacion = 'error'
                 i.message_post(
                     subject=_('Error'),
-                    body=_('Warning!.\n Error in _check_hacienda_for_invoices: ') + str(error)
+                    body=Markup(_('Warning!.\n Error in _check_hacienda_for_invoices: ') + str(error))
                 )
                 continue
 
@@ -870,6 +926,10 @@ class AccountInvoiceElectronic(models.Model):
 
                             inv.consecutive_number_receiver = response_json.get(
                                 'consecutivo')
+                            inv.sequence = response_json.get(
+                                'consecutivo')
+                            inv.name = response_json.get(
+                                'consecutivo')
                             # Generamos el Mensaje Receptor
                             if inv.amount_total_electronic_invoice is None or inv.amount_total_electronic_invoice == 0:
                                 inv.state_tributacion = 'error'
@@ -952,10 +1012,12 @@ class AccountInvoiceElectronic(models.Model):
                                     if status == 200:
                                         inv.state_tributacion = response_json.get(
                                             'ind-estado')
-                                        # inv.xml_respuesta_tributacion = response_json.get('respuesta-xml')
+                                        inv.xml_respuesta_tributacion = response_json.get('respuesta-xml')
                                         n_elect = inv.number_electronic
                                         c_number = inv.consecutive_number_receiver
                                         inv.fname_xml_respuesta_tributacion = 'ACH_%s-%s.xml' % (n_elect, c_number)
+                                        inv.xml_respuesta_tributacion = response_json.get('respuesta-xml')
+
                                         # file_name used to avoid: E501 line too long
                                         file_name = inv.fname_xml_respuesta_tributacion
                                         self.env['ir.attachment'].create(
@@ -983,9 +1045,9 @@ class AccountInvoiceElectronic(models.Model):
                                         message_description += detalle_mensaje + '</p>'
 
                                         self.message_post(
-                                            body=message_description,
-                                            subtype_xmlid='mail.mt_comment'
-                                            # content_subtype='html'
+                                            body=Markup(message_description),
+                                            # subtype_xmlid='mail.mt_comment'
+                                            # body_is_html=True
                                         )
 
                                         _logger.info(_(f'E-INV CR - Document Status:{inv.state_tributacion}'))
@@ -1041,10 +1103,11 @@ class AccountInvoiceElectronic(models.Model):
 
     def action_send_mrs_to_hacienda(self):
         if self.state_invoice_partner:
-            self.state_tributacion = False
+            if self.state_tributacion not in ['procesando']:
+                self.state_tributacion = False
             self.send_mrs_to_hacienda()
         else:
-            raise UserError(_('You must select the aceptance state: Accepted, Parcial Accepted or Rejected'))
+            raise UserError(_('You must select the acceptance state: Accepted, Parcial Accepted or Rejected'))
 
     def action_check_hacienda(self):
         if self.company_id.frm_ws_ambiente != 'disabled':
@@ -1209,7 +1272,8 @@ class AccountInvoiceElectronic(models.Model):
                         currency_rate = 1
                     elif inv.tipo_documento == "NC" and currency.name != self.company_id.currency_id.name:
                         Original_Currency = (inv.invoice_id.amount_total_signed / inv.invoice_id.amount_total_in_currency_signed)
-                        currency_rate = round(Original_Currency , 5)
+                        currency_date = inv.invoice_id.currency_date or inv.invoice_id.invoice_date
+                        currency_rate = round(1.0 / currency.with_context({'date':currency_date}).rate , 5)
                     else:
                         currency_rate = round(1.0 / currency.rate, 5)
 
@@ -1297,17 +1361,17 @@ class AccountInvoiceElectronic(models.Model):
                                 line["codigo"] = inv_line.product_id.default_code or ''
                                 line["codigoProducto"] = inv_line.product_id.code or ''
                                 partner_id = inv_line.move_id.partner_id
-                                if len(partner_id.allowed_cabys_ids) != 0:
-                                    allowed_codes = [code.name for code in partner_id.allowed_cabys_ids]
-                                else:
-                                    cabys_codes = self.env['cabys.producto'].sudo().search([])
-                                    allowed_codes = [code.codigo for code in cabys_codes]
-                                _logger.info(_("Checking CABYS code: %s") % inv_line.product_id.cabys_code)
-                                if partner_id.has_exoneration and inv_line.product_id.cabys_code not in allowed_codes:
-                                    _no_cabys_code = _("The CABYS code: %s is not approved for exoneration\n") % (inv_line.product_id.cabys_code)
-                                    _no_cabys_code += _("Please check it to be able to issue the document!")
-                                    continue
-                                elif inv_line.product_id.cabys_code:
+                                # if len(partner_id.allowed_cabys_ids) != 0:
+                                #     allowed_codes = [code.name for code in partner_id.allowed_cabys_ids]
+                                # else:
+                                # cabys_codes = self.env['cabys.producto'].sudo().search([])
+                                # allowed_codes = [code.codigo for code in cabys_codes]
+                                # _logger.info(_("Checking CABYS code: %s") % inv_line.product_id.cabys_code)
+                                # if partner_id.has_exoneration and inv_line.product_id.cabys_code not in allowed_codes:
+                                #     _no_cabys_code = _("The CABYS code: %s is not approved for exoneration\n") % (inv_line.product_id.cabys_code)
+                                #     _no_cabys_code += _("Please check it to be able to issue the document!")
+                                #     continue
+                                if inv_line.product_id.cabys_code:
                                     line["codigoCabys"] = inv_line.product_id.cabys_code
                                 elif inv_line.product_id.categ_id and inv_line.product_id.categ_id.cabys_code:
                                     line["codigoCabys"] = inv_line.product_id.categ_id.cabys_code
@@ -1423,7 +1487,11 @@ class AccountInvoiceElectronic(models.Model):
                                         total_servicio_exonerado += (base_line * _percentage_exoneration)
 
                                     else:
-                                        total_servicio_gravado += base_line
+                                        for tax in taxes.values():
+                                            if tax['tarifa'] == 0:
+                                                total_servicio_exento += base_line
+                                            else:
+                                                total_servicio_gravado += base_line
 
                                     total_impuestos += _line_tax
                                 else:
@@ -1478,22 +1546,22 @@ class AccountInvoiceElectronic(models.Model):
                     
                     _logger.info("******************** LINEAS\n%s" % lines)
 
-                    if abs(document_abs) > 0.5:
-                        inv.state_tributacion = 'error'
-                        body_message = _('Invoice amount does not match amount for XML. ')
-                        body_message += _('Invoice: %s XML:%s base:%s VAT:%s otros_cargos:%s iva_devuelto:%s') % (
-                            inv.amount_total,
-                            document_abs,
-                            base_subtotal,
-                            total_impuestos,
-                            total_otros_cargos,
-                            total_iva_devuelto
-                        )
-                        inv.message_post(
-                            subject=_('Error'),
-                            body=body_message
-                        )
-                        continue
+                    # if abs(document_abs) > 0.5:
+                    #     inv.state_tributacion = 'error'
+                    #     body_message = _('Invoice amount does not match amount for XML. ')
+                    #     body_message += _('Invoice: %s XML:%s base:%s VAT:%s otros_cargos:%s iva_devuelto:%s') % (
+                    #         inv.amount_total,
+                    #         document_abs,
+                    #         base_subtotal,
+                    #         total_impuestos,
+                    #         total_otros_cargos,
+                    #         total_iva_devuelto
+                    #     )
+                    #     inv.message_post(
+                    #         subject=_('Error'),
+                    #         body=body_message
+                    #     )
+                    #     continue
                     total_servicio_gravado = round(total_servicio_gravado, 5)
                     total_servicio_exento = round(total_servicio_exento, 5)
                     total_servicio_exonerado = round(total_servicio_exonerado, 5)
@@ -1982,7 +2050,7 @@ class AccountInvoiceElectronic(models.Model):
             default_res_id=self.id,
             default_res_model='account.move',
             default_use_template=bool(email_template),
-            default_template_id=email_template and email_template.id or False,
+            default_mail_template_id=email_template and email_template.id or False,
             default_composition_mode='comment',
             mark_invoice_as_sent=True,
             custom_layout="mail.mail_notification_paynow",
@@ -2003,3 +2071,10 @@ class AccountInvoiceElectronic(models.Model):
             'target': 'new',
             'context': ctx,
         }
+
+    def button_draft(self):
+        for move in self:
+            if move.state_tributacion == 'aceptado' and move.electronic_invoice_return_message == 'Accepted':
+                raise UserError(_("No puedes cambiar la factura a borrador una vez aceptada por Hacienda."))
+        res = super(AccountInvoiceElectronic, self).button_draft()
+        return res

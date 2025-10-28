@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+
+        <record model="ir.rule" id="record_restricted_company_rule_cr_electronic_invoice_servers">
+            <field name="name">Restricted Record: multi-company Electronic Invoice Server</field>
+            <field name="model_id" ref="model_cr_electronic_invoice_servers"/>
+            <field name="global" eval="True"/>
+            <field name="domain_force">
+                [('company_id', 'in', company_ids)]
+            </field>
+        </record>
+
+        <record model="ir.rule" id="record_restricted_company_rule_cr_electronic_invoice_emails">
+            <field name="name">Restricted Record: multi-company Electronic Invoice Emails</field>
+            <field name="model_id" ref="model_cr_electronic_invoice_emails"/>
+            <field name="global" eval="True"/>
+            <field name="domain_force">
+                [('company_id', 'in', company_ids)]
+            </field>
+        </record>
+
+
+    </data>
+</odoo>

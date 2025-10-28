@@ -72,7 +72,10 @@ contactos_creados = []  # Lista para almacenar los contactos creados o actualiza
 ruta_errores = os.path.join(ruta_script, 'errores_importacion.txt')  # Definir la ruta del archivo de errores
 
 # Referencias en Odoo para Costa Rica
-ruc = env.ref("cr_electronic_invoice.Identificationtype_02").id  # RUC
+_fisica = env.ref("cr_electronic_invoice.Identificationtype_01").id
+_juridica = env.ref("cr_electronic_invoice.Identificationtype_02").id
+_dimex = env.ref("cr_electronic_invoice.Identificationtype_03").id
+_nite = env.ref("cr_electronic_invoice.Identificationtype_04").id
 
 def excel_a_fecha(valor):
     """Convierte diferentes formatos a datetime.date:
@@ -161,10 +164,20 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
             country_obj = state_obj.country_id if state_obj else ''
 
         # Crear el contacto con RUC si está presente
+        if len(ruc_value) == 9:
+            identificacion_ruc = _fisica
+        elif len(ruc_value) == 10:
+            identificacion_ruc = _juridica
+        elif len(ruc_value) in [11, 12]:
+            identificacion_ruc = _dimex
+        else:
+            identificacion_ruc = _nite
+
+
         partner_data = {
             'name': razon_social,
             'vat': ruc_value,
-            'identification_id': ruc,
+            'identification_id': identificacion_ruc,
             'street': direccion,
             'street2': direccion2,
             'district_id': distrito_obj.id if distrito_obj else False,

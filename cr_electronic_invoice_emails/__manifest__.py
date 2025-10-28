@@ -9,6 +9,7 @@
     'description': "Importe desde el correo electrónico por POP o IMAP las facturas electrónicas de sus proveedores",
     'data': [
         #'views/email_scan_view.xml',
+        'security/security_rule.xml',
         'views/cr_electronic_invoice_emails_views.xml',
         'views/cr_electronic_invoice_servers_views.xml',
         'security/cr_electronic_invoice_emails_security.xml',

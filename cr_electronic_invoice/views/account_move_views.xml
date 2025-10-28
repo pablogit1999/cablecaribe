@@ -46,8 +46,6 @@
                        invisible="move_type not in ('out_invoice', 'out_refund') or tipo_documento != 'FEC'"
                        domain="[('id', 'in', economic_activities_ids),]"
                        options='{"no_open": True, "no_create": True, "active_test": [("type","in", ("in_invoice", "in_refund"))]}'/>
-                <field name="number_electronic" readonly="1"
-                       invisible="move_type not in ('out_invoice','out_refund','in_invoice','in_refund')"/>
                 <field name="sequence" readonly="1"
                        invisible="move_type not in ('out_invoice','out_refund','in_invoice','in_refund')"/>
             </field>
@@ -95,6 +93,10 @@
                 <page name="fe_invoice_data" string="Electronic Information"
                       invisible="move_type not in ('out_invoice','out_refund','in_invoice','in_refund')">
                     <field name="qr_image" widget="image" invisible="1"/>
+                    <group id="fe_info">
+                        <field name="number_electronic" readonly="0"
+                       invisible="move_type not in ('out_invoice','out_refund','in_invoice','in_refund')"/>
+                    </group>
                     <group id="fe_tab_group" col="2">
                         <group string="Electronic Acceptance" name="fe_in_info_group" colspan="2" col="5"
                             invisible="tipo_documento == 'FEC' or move_type in ('out_invoice','out_refund')">
@@ -126,6 +128,7 @@
                                 <field name="xml_respuesta_tributacion" filename="fname_xml_respuesta_tributacion"/>
                                 <field name="state_tributacion" readonly="1"/>
                                 <field name="electronic_invoice_return_message" readonly="1"/>
+                                <field name="currency_date"/>
                             </group>
                         </group>
 
