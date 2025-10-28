@@ -47,21 +47,21 @@
                         <group string="Datos del Cliente">
                             <group>
                                 <field name="partner_name" readonly="partner_found"/>
-                                <field name="email" readonly="partner_found"/>
-                                <field name="phone" readonly="partner_found"/>
-                                <field name="mobile" readonly="partner_found"/>
+                                <field name="email"/>
+                                <field name="phone"/>
+                                <field name="mobile"/>
                                 <field name="identification_id" readonly="partner_found"/>
                                 <field name="vat" readonly="partner_found"/>
-                                <field name="quintil_user_id" readonly="partner_found"/>
+                                <field name="quintil_user_id" readonly="1"/>
                             </group>
-                            <group readonly="partner_found">
+                            <group>
                                 <field name="street"/>
                                 <field name="street2"/>
                                 <field name="country_id" options='{"no_open": True, "no_create": True}'/>
                                 <field name="state_id"
                                        options='{"no_open": True, "no_create": True}'
                                        domain="[('country_id', '=', country_id)]"/>
-                                <field name="city_b" invisible="country_id == %(base.cr)d"/>
+                                <field name="city" invisible="country_id == %(base.cr)d"/>
                                 <field name="county_id"
                                        class="o_address_state"
                                        placeholder="Canton"
@@ -84,6 +84,24 @@
                                        domain="[('district_id', '=', district_id)]"
                                        context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
                                 <field name="zip" placeholder="ZIP" class="o_address_zip"/>
+
+                                <label for="partner_latitude" string="Geo Location"/>
+                                <div>
+                                    <span>Lat : <field name="partner_latitude" nolabel="1" class="oe_inline"/></span>
+                                    <br/>
+                                    <span>Long: <field name="partner_longitude" nolabel="1" class="oe_inline"/></span>
+                                    <br/>
+
+                                    <div name="geo_localize_button">
+                                        <button invisible="partner_latitude != 0 or partner_longitude != 0"
+                                                icon="fa-gear" string="Calcular en función de la dirección"
+                                                title="Compute Localization"
+                                                name="geo_localize" type="object" class="btn btn-link p-0"/>
+                                        <button invisible="partner_latitude == 0 and partner_longitude == 0"
+                                                icon="fa-refresh" string="Refrescar" title="Actualizar localización"
+                                                name="geo_localize" type="object" class="btn btn-link p-0"/>
+                                    </div>
+                                </div>
                             </group>
                         </group>
                     </page>
@@ -102,80 +120,16 @@
                                 <field name="customer_type"/>
                                 <field name="start_date"/>
                                 <field name="next_invoice_date" invisible="1"/>
-                                <!--                                <field name="courtesy"/>-->
-                                <!--                                <field name="courtesy_percentage" invisible="not courtesy"/>-->
                                 <field name="quintil_flag" invisible="not can_use_quintil"/>
-                                <!--                                <field name="quintil_id" invisible="not quintil_flag or not can_use_quintil"-->
-                                <!--                                       required="quintil_flag"/>-->
                                 <field name="has_contract" invisible="True"/>
                             </group>
-                            <group string="Datos de la Dirección" invisible="not has_contract">
-                                <field name="street_b"/>
-                                <field name="street2_b"/>
-                                <field name="country_id_b" options='{"no_open": True, "no_create": True}'/>
-                                <field name="state_id_b"
-                                       options='{"no_open": True, "no_create": True}'
-                                       domain="[('country_id', '=', country_id_b)]"/>
-                                <field name="city_b" invisible="country_id_b == %(base.cr)d"/>
-                                <field name="county_id_b"
-                                       class="o_address_state"
-                                       placeholder="Canton"
-                                       options='{"no_open": True, "no_create": True}'
-                                       invisible="country_id_b != %(base.cr)d"
-                                       domain="[('state_id', '=', state_id_b)]"
-                                       context="{'country_id': country_id_b, 'state_id': state_id_b, 'zip': zip_b}"/>
-                                <field name="district_id_b"
-                                       class="o_address_state"
-                                       placeholder="District"
-                                       options='{"no_open": True, "no_create": True}'
-                                       invisible="country_id_b != %(base.cr)d"
-                                       domain="[('county_id', '=', county_id_b)]"
-                                       context="{'country_id': country_id_b, 'state_id': state_id_b, 'county_id': county_id_b, 'zip': zip_b}"/>
-                                <field name="neighborhood_id_b"
-                                       class="o_address_state"
-                                       placeholder="Neighborhood"
-                                       options='{"no_open": True, "no_create": True}'
-                                       invisible="country_id_b != %(base.cr)d"
-                                       domain="[('district_id', '=', district_id_b)]"
-                                       context="{'country_id': country_id_b, 'state_id': state_id_b, 'county_id': county_id_b, 'district_id': district_id_b, 'zip': zip_b}"/>
-                                <field name="zip_b" placeholder="ZIP" class="o_address_zip"/>
-                            </group>
-                        </group>
-                        <!-- Promociones - SIMPLIFICADO -->
-                        <group string="Promociones" invisible="not promotion_activate or not partner_found">
-                            <group>
+                            <group string="Promociones" invisible="not promotion_activate or not partner_found">
                                 <field name="promotion_id"/>
                                 <field name="month_free_promotion" readonly="1"/>
-                                <!-- REMOVIDO: month_to_apply ya no es necesario -->
-                            </group>
-                            <group>
-                                <!-- Vista previa mejorada de la promoción -->
                                 <field name="promotion_preview_text" widget="text" invisible="not promotion_id"
                                        style="background-color: #e8f4f8; padding: 12px; border: 2px solid #17a2b8; border-radius: 8px; font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; line-height: 1.4; white-space: pre-line;"
                                        readonly="1"/>
                             </group>
-                        </group>
-
-                    </page>
-                    <page string="Geolocalización">
-                         <group string="Geolocation">
-                            <label for="partner_latitude_b" string="Geo Location"/>
-                            <div>
-                                <span>Lat : <field name="partner_latitude_b" nolabel="1" class="oe_inline"/></span>
-                                <br/>
-                                <span>Long: <field name="partner_longitude_b" nolabel="1" class="oe_inline"/></span>
-                                <br/>
-
-                                <div name="geo_localize_button">
-                                    <button invisible="partner_latitude_b != 0 or partner_longitude_b != 0"
-                                            icon="fa-gear" string="Calcular en función de la dirección"
-                                            title="Compute Localization"
-                                            name="geo_localize" type="object" class="btn btn-link p-0"/>
-                                    <button invisible="partner_latitude_b == 0 and partner_longitude_b == 0"
-                                            icon="fa-refresh" string="Refrescar" title="Actualizar localización"
-                                            name="geo_localize" type="object" class="btn btn-link p-0"/>
-                                </div>
-                            </div>
                         </group>
                     </page>
                 </notebook>
@@ -199,13 +153,6 @@
                     <strong>Promoción con Descuentos:</strong> Se aplicarán automáticamente todos los descuentos
                     configurados en la promoción seleccionada.
                 </div>
-
-                <!--                <div class="alert alert-warning" invisible="not courtesy or not partner_found"-->
-                <!--                     style="border-left: 4px solid #ffc107; background-color: #fff3cd; padding: 12px; margin: 10px 0;">-->
-                <!--                    <i class="fa fa-handshake-o" style="color: #856404; margin-right: 8px;"></i>-->
-                <!--                    <strong>Instalación de Cortesía:</strong> La instalación será sin costo adicional.-->
-                <!--                </div>-->
-
                 <!-- Información adicional si hay promoción -->
                 <div class="alert alert-light"
                      role="status"

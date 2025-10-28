@@ -2,6 +2,7 @@
     <!-- Menú principal -->
     <menuitem id="menu_cashbox_root"
               name="Caja Chica"
+              groups="group_cashbox_cashier,group_cashbox_accountant"
                web_icon="sale_subscription_cashbox,static/description/icon.png"
               sequence="10"/>
 
@@ -9,16 +10,19 @@
     <menuitem id="menu_cashbox_sessions"
               name="Sesiones de Caja"
               parent="menu_cashbox_root"
+              groups="group_cashbox_cashier"
               action="action_cashbox_session"
               sequence="10"/>
 
     <menuitem id="menu_cashbox_config"
               name="Configuración"
+              groups="group_cashbox_accountant"
               parent="menu_cashbox_root"/>
 
     <menuitem id="menu_cashier_journal"
               name="Asignación Cajeros-Diarios"
               parent="menu_cashbox_config"
+              groups="group_cashbox_accountant"
               action="action_cashier_journal"/>
 
     <!-- Menú para Dashboard -->

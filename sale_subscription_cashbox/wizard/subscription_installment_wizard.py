@@ -94,32 +94,17 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         self.contract_plan = f"{plan_name} - {plan_type}"
         self.contract_number = contract.contract_number
         self.serial_no = contract.serial_no
-        addresses = self.partner_id.child_ids
-        if len(addresses) > 0:
-            contract_address = addresses.filtered(lambda c: c.type == 'delivery' and c.name == contract.name)
-            self.street = contract_address.street
-            self.street2 = contract_address.street2
-            self.zip = contract_address.zip
-            self.city = contract_address.city
-            self.country_id = contract_address.country_id.id
-            self.state_id = contract_address.state_id.id
-            self.county_id = contract_address.county_id.id
-            self.district_id = contract_address.district_id.id
-            self.neighborhood_id = contract_address.neighborhood_id.id
-            self.partner_latitude = contract_address.partner_latitude
-            self.partner_longitude = contract_address.partner_longitude
-        else:
-            self.street = self.partner_id.street
-            self.street2 = self.partner_id.street2
-            self.zip = self.partner_id.zip
-            self.city = self.partner_id.city
-            self.state_id = self.partner_id.state_id.id
-            self.country_id = self.partner_id.country_id.id
-            self.county_id = self.partner_id.country_id.id
-            self.district_id = self.partner_id.district_id.id
-            self.neighborhood_id = self.partner_id.neighborhood_id.id
-            self.partner_latitude = self.partner_id.partner_latitude
-            self.partner_longitude = self.partner_id.partner_longitude
+        self.street = contract.street
+        self.street2 = contract.street2
+        self.zip = contract.zip
+        self.city = contract.city
+        self.country_id = contract.country_id.id
+        self.state_id = contract.state_id.id
+        self.county_id = contract.county_id.id
+        self.district_id = contract.district_id.id
+        self.neighborhood_id = contract.neighborhood_id.id
+        self.partner_latitude = contract.partner_latitude
+        self.partner_longitude = contract.partner_longitude
         self.subscription_id = contract
         self.currency_id = contract.currency_id
 
@@ -168,10 +153,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         selected_installments = self.installment_ids.filtered('selected').mapped('installment_id')
 
         # Validar que no sean cuotas de cortesía (gratis)
-        courtesy_installments = selected_installments.filtered(lambda x: x.is_installation_fee and x.is_courtesy)
+        courtesy_installments = selected_installments.filtered(lambda x: x.is_installation_fee and x.state in [ 'cancelled', 'paid'])
         if courtesy_installments:
             raise UserError(
-                "No puede procesar cuotas de instalación que son cortesía (ya están pagadas y son gratuitas)")
+                "No puede procesar cuotas de instalación que ya están pagadas o canceladas)")
 
         # NUEVA VALIDACIÓN: Verificar si hay cuotas de mora pendientes
         subscriptions_with_installments = selected_installments.mapped('subscription_id')
@@ -424,7 +409,6 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     wizard_id = fields.Many2one('subscription.installment.wizard', ondelete='cascade')
     installment_id = fields.Many2one('subscription.installment', string='Cuota', required=True)
     selected = fields.Boolean(string='Seleccionar', default=False)
-
     # Campos relacionados
     name = fields.Char(related='installment_id.name', string='No. Cuota')
     start = fields.Date(related='installment_id.start', string='Desde')
@@ -445,6 +429,5 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
 
     # Campos adicionales para identificación
     is_installation_fee = fields.Boolean(related='installment_id.is_installation_fee', string='Es Instalación')
-    is_courtesy = fields.Boolean(related='installment_id.is_courtesy', string='Es Cortesía')
     is_overdue_fee = fields.Boolean(related='installment_id.is_overdue_fee', string='Es Mora')
     promotion_applied = fields.Boolean(related='installment_id.promotion_applied', string='Con Promoción')

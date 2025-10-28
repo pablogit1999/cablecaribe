@@ -12,6 +12,18 @@
             <xpath expr="//button[@name='%(sale.action_view_sale_advance_payment_inv)d']" position="attributes">
                 <attribute name="invisible">is_subscription</attribute>
             </xpath>
+            <xpath expr="//field[@name='partner_id']" position="replace">
+                <field name="partner_id"
+                       widget="res_partner_many2one"
+                       context="{'res_partner_search_mode': 'customer', 'show_address': 0, 'show_vat': True}"
+                       placeholder="Type to find a customer..." readonly="state in ['cancel', 'sale']"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_invoice_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='partner_shipping_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
         </field>
     </record>
 
@@ -42,17 +54,61 @@
                 <field name="quintil_flag"/>
                 <field name="alert_flag" invisible="1"/>
                 <field name="quintil_id" invisible="not quintil_flag" readonly="1"/>
-                <field name="courtesy" readonly="1"/>
-                <field name="courtesy_percentage" readonly="1"/>
                 <field name="price_internet"/>
                 <field name="price_tv"/>
                 <field name="penalidad"/>
                 <field name="type_contract"/>
-                <field name="duration"/>
+                <span class="o_form_label o_td_label" name="address_name">
+                    Dirección
+                </span>
+                <div class="o_address_format">
+                    <field name="street" placeholder="Street..." class="o_address_street"
+                           readonly="1"/>
+                    <field name="street2" placeholder="Street 2..." class="o_address_street"
+                           readonly="1"/>
+                    <field name="city" placeholder="City" class="o_address_city" invisible="country_id == %(base.cr)d"
+                           readonly="1"/>
+                    <field name="state_id" class="o_address_state" placeholder="State"
+                           options="{'no_open': True, 'no_quick_create': True}"
+                           readonly="1"
+                           context="{'country_id': country_id, 'default_country_id': country_id, 'zip': zip}"/>
+                    <field name="county_id"
+                           class="o_address_state"
+                           placeholder="Canton"
+                           options='{"no_open": True, "no_create": True}'
+                           readonly="1"
+                           invisible="country_id != %(base.cr)d"
+                           domain="[('state_id', '=', state_id)]"
+                           context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}"/>
+                    <field name="district_id"
+                           class="o_address_state"
+                           placeholder="District"
+                           options='{"no_open": True, "no_create": True}'
+                           readonly="1"
+                           invisible="country_id != %(base.cr)d"
+                           domain="[('county_id', '=', county_id)]"
+                           context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'zip': zip}"/>
+                    <field name="neighborhood_id"
+                           class="o_address_state"
+                           placeholder="Neighborhood"
+                           options='{"no_open": True, "no_create": True}'
+                           readonly="1"
+                           invisible="country_id != %(base.cr)d"
+                           domain="[('district_id', '=', district_id)]"
+                           context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
+                    <field name="zip" placeholder="ZIP" class="o_address_zip"
+                           readonly="1"/>
+                    <div name="partner_address_country" class="d-flex justify-content-between">
+                        <field name="country_id" placeholder="Country" class="o_address_country"
+                               options='{"no_open": True, "no_create": True}'
+                               readonly="1"/>
+                    </div>
+                </div>
             </xpath>
             <xpath expr="//field[@name='payment_term_id']" position="after">
                 <field name="route_type"/>
                 <field name="subsidy_months"/>
+                <field name="duration"/>
                 <field name="activated"/>
                 <field name="company_currency_id" invisible="1"/>
             </xpath>
@@ -64,11 +120,7 @@
             </xpath>
 
             <xpath expr="//field[@name='duration']" position="after">
-
                 <field name="promotion_id" readonly="1" invisible="not promotion_id"/>
-                <!--                <field name="promotion_month_to_apply" readonly="1" invisible="promotion_is_free_month or not promotion_id"/>-->
-                <field name="promotion_is_free_month" readonly="1" invisible="not promotion_id"/>
-
             </xpath>
             <xpath expr="//notebook" position="before">
                 <br/>
@@ -125,13 +177,13 @@
                               decoration-danger="state == 'cancelled'">
                             <field name="name"/>
                             <field name="installment_observation"/>
-                            <field name="subscription_id"/>
-                            <field name="contract_number"/>
-                            <field name="partner_id"/>
+                            <field name="subscription_id" optional="hide"/>
+                            <field name="contract_number" optional="hide"/>
+                            <field name="partner_id" optional="hide"/>
                             <field name="start"/>
-                            <field name="end"/>
-                            <field name="amount_internet"/>
-                            <field name="amount_tv"/>
+                            <field name="end" optional="hide"/>
+                            <field name="amount_internet" optional="hide"/>
+                            <field name="amount_tv" optional="hide"/>
                             <field name="amount_subsidy"/>
                             <field name="amount_total"/>
                             <field name="payment_date"/>
@@ -143,6 +195,7 @@
                     <notebook>
                         <page string="Datos de la venta">
                             <field name="sale_plan_id"/>
+                            <field name="was_imported"/>
                         </page>
                         <page string="Datos técnicos">
                             <group col="3">
@@ -179,15 +232,10 @@
                             <group>
                                 <group string="Promoción Aplicada">
                                     <field name="promotion_id" readonly="1"/>
-                                    <field name="promotion_month_to_apply" readonly="1"/>
-                                    <field name="promotion_is_free_month" readonly="1"/>
                                 </group>
-
                             </group>
-
                             <separator string="Vista de Cuotas con Promoción Aplicada"/>
                             <field name="installment_ids" invisible="not promotion_id">
-
                             </field>
                         </page>
                     </notebook>
@@ -218,7 +266,6 @@
                 <field name="plan_type" string="Tipo plan" optional="show"/>
                 <field name="quintil_id" optional="show"/>
                 <field name="promotion_id" string="Promoción" optional="show"/>
-                <field name="promotion_is_free_month" string="Mes Gratis" optional="hide"/>
             </xpath>
         </field>
     </record>

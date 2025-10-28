@@ -28,6 +28,7 @@
         'views/salespeople_views.xml',
         'views/salespeople_menu.xml'
     ],
-    'demo': [
-    ],
+    "assets": {
+        "web.assets_backend": [],
+    },
 }

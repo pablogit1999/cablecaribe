@@ -26,7 +26,11 @@ class SubscriptionQuickCreate(models.TransientModel):
     city = fields.Char(string='Ciudad')
     state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
                                domain="[('country_id', '=?', country_id)]")
-    country_id = fields.Many2one('res.country', string='País', ondelete='restrict')
+    country_id = fields.Many2one(
+        comodel_name='res.country',
+        string='País',
+        default=lambda self: self.env.company.country_id.id,
+        ondelete='restrict')
     country_code = fields.Char(related='country_id.code', string="Código País")
     county_id = fields.Many2one("res.country.county", string="Canton")
     district_id = fields.Many2one("res.country.district", string="District")
@@ -64,11 +68,6 @@ class SubscriptionQuickCreate(models.TransientModel):
     quintil_flag = fields.Boolean(
         string='Aplica quintil?',
         required=False)
-    # quintil_id = fields.Many2one(
-    #     comodel_name='cable.caribe.quintil',
-    #     string='Quintil',
-    #     required=False)
-    # courtesy = fields.Boolean(string='Como cortesía')
 
     # NUEVA VARIABLE
     customer_type = fields.Selection([
@@ -83,7 +82,7 @@ class SubscriptionQuickCreate(models.TransientModel):
     promotion_id = fields.Many2one(
         'subscription.promotion',
         string='Promoción',
-        domain=[('activation', '=', True), ('is_currently_active', '=', True)]
+        domain=[('active', '=', True), ('is_currently_active', '=', True)]
     )
     month_free_promotion = fields.Boolean(
         related='promotion_id.month_free',
@@ -124,20 +123,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         compute="_compute_can_use_quintil",
         help="Indica si se puede usar el campo quintil para este cliente"
     )
-    courtesy_percentage = fields.Float(string='% descuento', default=100.00)
-    street_b = fields.Char(string='Calle')
-    street2_b = fields.Char(string='Calle 2')
-    zip_b = fields.Char(string='Código postal', change_default=True)
-    city_b = fields.Char(string='Ciudad')
-    state_id_b = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
-                                 domain="[('country_id', '=?', country_id)]")
-    country_id_b = fields.Many2one('res.country', string='País', ondelete='restrict')
-    country_code_b = fields.Char(related='country_id.code', string="Código País")
-    county_id_b = fields.Many2one("res.country.county", string="Canton")
-    district_id_b = fields.Many2one("res.country.district", string="District")
-    neighborhood_id_b = fields.Many2one("res.country.neighborhood", string="Neighborhood")
-    partner_latitude_b = fields.Float(string='Latitud', digits=(10, 7))
-    partner_longitude_b = fields.Float(string='Longitud', digits=(10, 7))
+
     has_contract = fields.Boolean(
         string='Tiene contrato',
         required=False)
@@ -146,41 +132,35 @@ class SubscriptionQuickCreate(models.TransientModel):
     def default_get(self, all_fields):
         res = super().default_get(all_fields)
         company = self.env.company
-        if 'country_id_b' in all_fields and company.country_id:
-            res['country_id_b'] = company.country_id.id
+        if 'country_id' in all_fields and company.country_id:
+            res['country_id'] = company.country_id.id
         return res
 
-    @api.onchange('state_id_b')
-    def _change_state_id_b(self):
-        self.county_id_b = False
-        self.district_id_b = False
-        self.neighborhood_id_b = False
+    @api.onchange('state_id')
+    def _change_state_id(self):
+        self.county_id = False
+        self.district_id = False
+        self.neighborhood_id = False
 
     # When you change the canton you must clean the other fields to avoid inconveniences
-    @api.onchange('county_id_b')
-    def _change_county_id_b(self):
-        self.district_id_b = False
-        self.neighborhood_id_b = False
+    @api.onchange('county_id')
+    def _change_county_id(self):
+        self.district_id = False
+        self.neighborhood_id = False
 
     # When you change the district you must clean the other fields to avoid inconveniences
-    @api.onchange('district_id_b')
+    @api.onchange('district_id')
     def _calculate_postal_code(self):
-        if self.state_id_b.code and self.county_id_b.code and self.district_id_b.code:
-            postal = str(self.state_id_b.code) + str(self.county_id_b.code) + str(self.district_id_b.code)
-            self.zip_b = postal
+        if self.state_id.code and self.county_id.code and self.district_id.code:
+            postal = str(self.state_id.code) + str(self.county_id.code) + str(self.district_id.code)
+            self.zip = postal
         else:
-            self.zip_b = False
-        self.neighborhood_id_b = False
+            self.zip = False
+        self.neighborhood_id = False
 
-    @api.onchange('neighborhood_id_b')
-    def _change_neighborhood_id_b(self):
-        self.city_b = self.neighborhood_id_b.name
-
-    @api.constrains('courtesy_percentage')
-    def _check_courtesy_percentage_range(self):
-        for rec in self:
-            if rec.courtesy_percentage < 0 or rec.courtesy_percentage > 100:
-                raise ValidationError("El porcentaje debe estar entre 0 y 100.")
+    @api.onchange('neighborhood_id')
+    def _change_neighborhood_id(self):
+        self.city = self.neighborhood_id.name
 
     @api.depends('partner_id', 'partner_has_quintil')
     def _compute_can_use_quintil(self):
@@ -223,7 +203,7 @@ class SubscriptionQuickCreate(models.TransientModel):
     def _compute_promotion_activate(self):
         """Verificador de Promociones Activadas"""
         active_promotions = self.env['subscription.promotion'].sudo().search([
-            ('activation', '=', True),
+            ('active', '=', True),
             ('is_currently_active', '=', True)
         ])
         self.promotion_activate = bool(active_promotions)
@@ -244,7 +224,7 @@ class SubscriptionQuickCreate(models.TransientModel):
 
             if promotion.month_free:
                 preview_lines.append("🎁 Mes gratis aplicado - Primera facturación diferida")
-            else:
+            if promotion.promo_type == 'disc':
                 # Mostrar TODOS los descuentos configurados en la promoción
                 discount_data = [
                     (1, promotion.first_discount, 'Primer mes'),
@@ -298,7 +278,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'partner_name': False,
                 'partner_longitude': False,
                 'partner_latitude': False,
-                'country_id': False,
+                'country_id': self.env.company.country_id.id,
                 'state_id': False,
                 'city': False,
                 'email': False,
@@ -342,7 +322,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'zip': partner.zip,
             'identification_id': partner.identification_id,
             'vat': partner.vat,
-            # 'quintil_user_id': partner.quintil_id,
+            'quintil_user_id': partner.quintil_id,
             'partner_found': True,
             'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>',
             'partner_has_quintil': has_quintil,
@@ -382,7 +362,6 @@ class SubscriptionQuickCreate(models.TransientModel):
             'partner_latitude': self.partner_latitude,
             'partner_longitude': self.partner_longitude,
             'identification_id': self.identification_id.id,
-            'quintil_id': self.quintil_user_id.id
         }
 
         partner = self.env['res.partner'].create(partner_vals)
@@ -424,7 +403,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         # Validación de promoción simplificada
         if self.promotion_id:
             # Validar que la promoción esté activa y vigente
-            if not self.promotion_id.activation or not self.promotion_id.is_currently_active:
+            if not self.promotion_id.active or not self.promotion_id.is_currently_active:
                 raise ValidationError("La promoción seleccionada no está activa o vigente.")
 
             # Verificar disponibilidad de la promoción
@@ -444,8 +423,12 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'street2': self.street2,
                 'city': self.city,
                 'country_id': self.country_id.id,
-                'identification_id': self.identification_id.id,
                 'state_id': self.state_id.id,
+                'county_id': self.county_id.id,
+                'district_id': self.district_id.id,
+                'neighborhood_id': self.neighborhood_id.id,
+                'zip': self.zip,
+                'identification_id': self.identification_id.id,
                 'customer_rank': 1,
                 'partner_latitude': self.partner_latitude,
                 'partner_longitude': self.partner_longitude,
@@ -483,6 +466,22 @@ class SubscriptionQuickCreate(models.TransientModel):
             'sale_plan_id': self.smartolt_plan_id.id,
             'subscription_state': '9_to_install',
         }
+
+        self.geo_localize()
+        subscription_vals.update({
+            'street': self.street,
+            'street2': self.street2,
+            'city': self.city,
+            'zip': self.zip,
+            'country_id': self.country_id.id,
+            'state_id': self.state_id.id,
+            'county_id': self.county_id.id,
+            'neighborhood_id': self.neighborhood_id.id,
+            'district_id': self.district_id.id,
+            'partner_latitude': self.partner_latitude,
+            'partner_longitude': self.partner_longitude,
+        })
+
         order_lines_vals = self.env['sale.order']._create_order_line(self.smartolt_plan_id, self.plan_type,
                                                                      self.quintil_flag)
         if order_lines_vals:
@@ -494,8 +493,6 @@ class SubscriptionQuickCreate(models.TransientModel):
         if self.promotion_id:
             subscription_vals.update({
                 'promotion_id': self.promotion_id.id,
-                'promotion_month_to_apply': 'sixth_discount',
-                'promotion_is_free_month': self.promotion_id.month_free,
             })
 
         subscription = self.env['sale.order'].create(subscription_vals)
@@ -511,21 +508,6 @@ class SubscriptionQuickCreate(models.TransientModel):
             except Exception as e:
                 _logger.warning("No se pudo confirmar la suscripción %s: %s", subscription.name, e)
 
-        if self.has_contract:
-            self.geo_localize()
-            self.env['res.partner'].create({
-                'parent_id': self.partner_id.id,
-                'type': 'delivery',
-                'name': subscription.name,
-                'street': self.street_b,
-                'country_id': self.country_id.id,
-                'state_id': self.state_id_b.id,
-                'county_id': self.county_id_b.id,
-                'neighborhood_id': self.neighborhood_id_b.id,
-                'district_id': self.district_id_b.id,
-                'partner_latitude': self.partner_latitude_b,
-                'partner_longitude': self.partner_longitude_b,
-            })
         # Mensaje de éxito con información de la promoción
         success_message = '🟢 Suscripción creada correctamente.'
         if self.promotion_id:
@@ -534,32 +516,33 @@ class SubscriptionQuickCreate(models.TransientModel):
         self.env['bus.bus']._sendone(
             self.env.user.partner_id,
             'simple_notification',
-            {
-                'title': 'Sincronización completada',
-                'message': success_message,
-                'sticky': False,
-                'type': 'success',
-            }
-        )
+                {
+                    'title': 'Sincronización completada',
+                    'message': success_message,
+                    'sticky': False,
+                    'type': 'success',
+                }
+            )
         return {'type': 'ir.actions.act_window_close'}
 
+
     def geo_localize(self):
-        street = self.street_b
-        zip_str = self.zip_b
-        city = self.city_b
-        state = self.state_id_b.name
-        country = self.country_id_b.name
+        street = self.street
+        zip_str = self.zip
+        city = self.city
+        state = self.state_id.name
+        country = self.country_id.name
         geo_obj = self.env['base.geocoder']
         search = geo_obj.geo_query_address(street=street, zip=zip_str, city=city, state=state, country=country)
         result = geo_obj.geo_find(search, force_country=country)
         if result is None:
             search = geo_obj.geo_query_address(city=city, state=state, country=country)
             result = geo_obj.geo_find(search, force_country=country)
-            self.partner_latitude_b = float(result[0])
-            self.partner_longitude_b = float(result[1])
+            self.partner_latitude = float(result[0])
+            self.partner_longitude = float(result[1])
         else:
-            self.partner_latitude_b = float(result[0])
-            self.partner_longitude_b = float(result[1])
+            self.partner_latitude = float(result[0])
+            self.partner_longitude = float(result[1])
         return {
             'type': 'ir.actions.act_window',
             'res_model': self._name,
