@@ -26,7 +26,11 @@ class SubscriptionQuickCreate(models.TransientModel):
     city = fields.Char(string='Ciudad')
     state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
                                domain="[('country_id', '=?', country_id)]")
-    country_id = fields.Many2one('res.country', string='País', ondelete='restrict')
+    country_id = fields.Many2one(
+        comodel_name='res.country',
+        string='País',
+        default=lambda self: self.env.company.country_id.id,
+        ondelete='restrict')
     country_code = fields.Char(related='country_id.code', string="Código País")
     county_id = fields.Many2one("res.country.county", string="Canton")
     district_id = fields.Many2one("res.country.district", string="District")
@@ -120,8 +124,6 @@ class SubscriptionQuickCreate(models.TransientModel):
         help="Indica si se puede usar el campo quintil para este cliente"
     )
 
-    partner_latitude_b = fields.Float(string='Latitud', digits=(10, 7))
-    partner_longitude_b = fields.Float(string='Longitud', digits=(10, 7))
     has_contract = fields.Boolean(
         string='Tiene contrato',
         required=False)
@@ -130,35 +132,35 @@ class SubscriptionQuickCreate(models.TransientModel):
     def default_get(self, all_fields):
         res = super().default_get(all_fields)
         company = self.env.company
-        if 'country_id_b' in all_fields and company.country_id:
-            res['country_id_b'] = company.country_id.id
+        if 'country_id' in all_fields and company.country_id:
+            res['country_id'] = company.country_id.id
         return res
 
-    @api.onchange('state_id_b')
-    def _change_state_id_b(self):
-        self.county_id_b = False
-        self.district_id_b = False
-        self.neighborhood_id_b = False
+    @api.onchange('state_id')
+    def _change_state_id(self):
+        self.county_id = False
+        self.district_id = False
+        self.neighborhood_id = False
 
     # When you change the canton you must clean the other fields to avoid inconveniences
-    @api.onchange('county_id_b')
-    def _change_county_id_b(self):
-        self.district_id_b = False
-        self.neighborhood_id_b = False
+    @api.onchange('county_id')
+    def _change_county_id(self):
+        self.district_id = False
+        self.neighborhood_id = False
 
     # When you change the district you must clean the other fields to avoid inconveniences
-    @api.onchange('district_id_b')
+    @api.onchange('district_id')
     def _calculate_postal_code(self):
-        if self.state_id_b.code and self.county_id_b.code and self.district_id_b.code:
-            postal = str(self.state_id_b.code) + str(self.county_id_b.code) + str(self.district_id_b.code)
-            self.zip_b = postal
+        if self.state_id.code and self.county_id.code and self.district_id.code:
+            postal = str(self.state_id.code) + str(self.county_id.code) + str(self.district_id.code)
+            self.zip = postal
         else:
-            self.zip_b = False
-        self.neighborhood_id_b = False
+            self.zip = False
+        self.neighborhood_id = False
 
-    @api.onchange('neighborhood_id_b')
-    def _change_neighborhood_id_b(self):
-        self.city_b = self.neighborhood_id_b.name
+    @api.onchange('neighborhood_id')
+    def _change_neighborhood_id(self):
+        self.city = self.neighborhood_id.name
 
     @api.depends('partner_id', 'partner_has_quintil')
     def _compute_can_use_quintil(self):
@@ -276,7 +278,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'partner_name': False,
                 'partner_longitude': False,
                 'partner_latitude': False,
-                'country_id': False,
+                'country_id': self.env.company.country_id.id,
                 'state_id': False,
                 'city': False,
                 'email': False,
@@ -421,8 +423,12 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'street2': self.street2,
                 'city': self.city,
                 'country_id': self.country_id.id,
-                'identification_id': self.identification_id.id,
                 'state_id': self.state_id.id,
+                'county_id': self.county_id.id,
+                'district_id': self.district_id.id,
+                'neighborhood_id': self.neighborhood_id.id,
+                'zip': self.zip,
+                'identification_id': self.identification_id.id,
                 'customer_rank': 1,
                 'partner_latitude': self.partner_latitude,
                 'partner_longitude': self.partner_longitude,
@@ -460,21 +466,21 @@ class SubscriptionQuickCreate(models.TransientModel):
             'sale_plan_id': self.smartolt_plan_id.id,
             'subscription_state': '9_to_install',
         }
-        if self.has_contract:
-            self.geo_localize()
-            subscription_vals.update({
-                'street': self.street,
-                'street2': self.street2,
-                'city': self.city,
-                'zip': self.zip,
-                'country_id': self.country_id.id,
-                'state_id': self.state_id.id,
-                'county_id': self.county_id.id,
-                'neighborhood_id': self.neighborhood_id.id,
-                'district_id': self.district_id.id,
-                'partner_latitude': self.partner_latitude,
-                'partner_longitude': self.partner_longitude,
-            })
+
+        self.geo_localize()
+        subscription_vals.update({
+            'street': self.street,
+            'street2': self.street2,
+            'city': self.city,
+            'zip': self.zip,
+            'country_id': self.country_id.id,
+            'state_id': self.state_id.id,
+            'county_id': self.county_id.id,
+            'neighborhood_id': self.neighborhood_id.id,
+            'district_id': self.district_id.id,
+            'partner_latitude': self.partner_latitude,
+            'partner_longitude': self.partner_longitude,
+        })
 
         order_lines_vals = self.env['sale.order']._create_order_line(self.smartolt_plan_id, self.plan_type,
                                                                      self.quintil_flag)
@@ -510,14 +516,15 @@ class SubscriptionQuickCreate(models.TransientModel):
         self.env['bus.bus']._sendone(
             self.env.user.partner_id,
             'simple_notification',
-            {
-                'title': 'Sincronización completada',
-                'message': success_message,
-                'sticky': False,
-                'type': 'success',
-            }
-        )
+                {
+                    'title': 'Sincronización completada',
+                    'message': success_message,
+                    'sticky': False,
+                    'type': 'success',
+                }
+            )
         return {'type': 'ir.actions.act_window_close'}
+
 
     def geo_localize(self):
         street = self.street

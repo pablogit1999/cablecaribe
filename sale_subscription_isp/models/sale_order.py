@@ -257,6 +257,23 @@ class SaleOrder(models.Model):
         else:
             pass  # TODO: adicionar comportamiento cuando se cambia de plan se debe actualizar las cuotas que tengan vigencia en la fecha de cambio de plan
 
+    def update_address(self):
+        if self.was_imported:
+            vals = {
+                'street': self.partner_id.street,
+                'street2': self.partner_id.street2,
+                'city': self.partner_id.city,
+                'country_id': self.partner_id.country_id.id,
+                'state_id': self.state_id.id,
+                'county_id': self.partner_id.county_id.id,
+                'district_id': self.partner_id.district_id.id,
+                'neighborhood_id': self.partner_id.neighborhood_id.id,
+                'zip': self.partner_id.zip,
+                'partner_latitude': self.partner_id.partner_latitude,
+                'partner_longitude': self.partner_id.partner_longitude,
+            }
+            self.write(vals)
+
     def create_quotas(self):
         for sub in self:
             # Calcular fecha de inicio con regla de >15 días
@@ -370,7 +387,7 @@ class SaleOrder(models.Model):
                         'tax_iva': tax_final,
                         'tax_911': 0.0,
                         'tax_red_cross': 0.0,
-                        'amount_total': final_total,
+                        'amount_total': float_round(final_total,2),
                         'promotion_applied': False,  # Instalación no tiene promoción
                     }
                     if sub.promotion_id and self.promotion_id.promo_type == 'cort' and self.promotion_id.subs_discount == 100:
@@ -405,7 +422,7 @@ class SaleOrder(models.Model):
                         'tax_iva': service_iva,
                         'tax_911': tax_911_amount,
                         'tax_red_cross': tax_red_cross_amount,
-                        'amount_total': final_total,
+                        'amount_total': float_round(final_total,2),
                         'promotion_applied': has_promotion,
                     }
                     if sub.promotion_id and self.promotion_id.promo_type == 'disc' and self.final_total == 0:
@@ -526,11 +543,3 @@ class SaleOrder(models.Model):
                 'type': 'success',
             }
         )
-
-    @api.depends('order_line.price_subtotal', 'order_line.price_tax', 'order_line.price_total')
-    def _compute_amounts(self):
-        super()._compute_amounts()
-        for order in self:
-            rounded_total = float_round(order.amount_total, precision_digits=2)
-            if rounded_total != order.amount_total:
-                order.amount_total = rounded_total

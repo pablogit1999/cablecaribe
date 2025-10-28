@@ -47,14 +47,14 @@
                         <group string="Datos del Cliente">
                             <group>
                                 <field name="partner_name" readonly="partner_found"/>
-                                <field name="email" readonly="partner_found"/>
-                                <field name="phone" readonly="partner_found"/>
-                                <field name="mobile" readonly="partner_found"/>
+                                <field name="email"/>
+                                <field name="phone"/>
+                                <field name="mobile"/>
                                 <field name="identification_id" readonly="partner_found"/>
                                 <field name="vat" readonly="partner_found"/>
-                                <field name="quintil_user_id" readonly="partner_found"/>
+                                <field name="quintil_user_id" readonly="1"/>
                             </group>
-                            <group readonly="partner_found">
+                            <group>
                                 <field name="street"/>
                                 <field name="street2"/>
                                 <field name="country_id" options='{"no_open": True, "no_create": True}'/>
@@ -85,19 +85,19 @@
                                        context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
                                 <field name="zip" placeholder="ZIP" class="o_address_zip"/>
 
-                                <label for="partner_latitude_b" string="Geo Location"/>
+                                <label for="partner_latitude" string="Geo Location"/>
                                 <div>
-                                    <span>Lat : <field name="partner_latitude_b" nolabel="1" class="oe_inline"/></span>
+                                    <span>Lat : <field name="partner_latitude" nolabel="1" class="oe_inline"/></span>
                                     <br/>
-                                    <span>Long: <field name="partner_longitude_b" nolabel="1" class="oe_inline"/></span>
+                                    <span>Long: <field name="partner_longitude" nolabel="1" class="oe_inline"/></span>
                                     <br/>
 
                                     <div name="geo_localize_button">
-                                        <button invisible="partner_latitude_b != 0 or partner_longitude_b != 0"
+                                        <button invisible="partner_latitude != 0 or partner_longitude != 0"
                                                 icon="fa-gear" string="Calcular en función de la dirección"
                                                 title="Compute Localization"
                                                 name="geo_localize" type="object" class="btn btn-link p-0"/>
-                                        <button invisible="partner_latitude_b == 0 and partner_longitude_b == 0"
+                                        <button invisible="partner_latitude == 0 and partner_longitude == 0"
                                                 icon="fa-refresh" string="Refrescar" title="Actualizar localización"
                                                 name="geo_localize" type="object" class="btn btn-link p-0"/>
                                     </div>
