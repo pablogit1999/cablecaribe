@@ -173,6 +173,7 @@ for row in sheet.iter_rows(min_row=2, values_only=True):  # Empezamos desde la f
         else:
             identificacion_ruc = _nite
 
+
         partner_data = {
             'name': razon_social,
             'vat': ruc_value,
