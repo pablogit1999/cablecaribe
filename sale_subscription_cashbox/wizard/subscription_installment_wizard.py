@@ -424,7 +424,6 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     wizard_id = fields.Many2one('subscription.installment.wizard', ondelete='cascade')
     installment_id = fields.Many2one('subscription.installment', string='Cuota', required=True)
     selected = fields.Boolean(string='Seleccionar', default=False)
-
     # Campos relacionados
     name = fields.Char(related='installment_id.name', string='No. Cuota')
     start = fields.Date(related='installment_id.start', string='Desde')
