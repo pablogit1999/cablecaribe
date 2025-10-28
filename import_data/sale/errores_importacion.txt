@@ -1,0 +1,2 @@
+[300] ❌ ERROR | No puede guardar una orden de ventas con un plan de suscripción y sin un producto recurrente.
+[403] ❌ ERROR | No puede guardar una orden de ventas con un plan de suscripción y sin un producto recurrente.

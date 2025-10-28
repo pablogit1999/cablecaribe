@@ -7,7 +7,10 @@
                 <form string="Correo Electrónico">
                     <sheet>
                         <group>
+                            <field name="name"/>
+                            <field name="fecha"/>
                             <field name="server_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
                             <field name="partner_id"/>
                             <field name="email"/>
                             <field name="email_body" widget="html"/>
@@ -41,7 +44,26 @@
                     <field name="name"/>
                     <field name="fecha"/>
                     <field name="estado"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
                 </tree>
+            </field>
+        </record>
+
+        <record model="ir.ui.view" id="view_cr_electronic_invoice_emails_search">
+            <field name="name">cr_electronic_invoice_emails_search</field>
+            <field name="model">cr_electronic_invoice_emails</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="name"/>
+                    <field name="invoice_id"/>
+                    <field name="partner_id"/>
+                    <field name="fecha"/>
+                    <field name="estado"/>
+                    <group expand="0" string="Group By">
+                        <filter name="group_partner_id" string="Contacto" domain="[]" context="{'group_by':'partner_id'}"/>
+                        <filter string="Fecha" name="group_fecha" domain="[]" context="{'group_by':'fecha'}"/>
+                    </group>
+                </search>
             </field>
         </record>
 
@@ -63,17 +85,17 @@
             <field name="binding_model_id" ref="cr_electronic_invoice_emails.model_cr_electronic_invoice_emails"/>
         </record>
 
-       <menuitem
-                id="menu_cr_electronic_invoice_emails"
-                name="Proveedores"
-                web_icon="cr_electronic_invoice_emails,static/description/icon.png"
-                sequence="10"/>
+        <menuitem
+            parent="menu_cr_electronic_invoice_emails"
+            id="menu_cr_electronic_invoice_supplier"
+            action="action_cr_electronic_invoice_emails"
+            name="Facturas de proveedores"
+            sequence="8"/>
 
         <menuitem
-                parent="menu_cr_electronic_invoice_emails"
-                id="menu_cr_electronic_invoice_supplier"
-                action="action_cr_electronic_invoice_emails"
-                name="Facturas de proveedores"
-                sequence="8"/>
+                id="menu_cr_electronic_invoice_emails"
+                name="Proveedores"
+                sequence="10"/>
+
     </data>
 </odoo>

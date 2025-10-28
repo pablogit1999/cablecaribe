@@ -13,6 +13,7 @@
                         <field name="description" />
                         <field name="active" widget="boolean_button" />
                         <field name="sale_type" />
+                        <field name="code_ciiu3" optional="hide"/>
                     </group>
                 </sheet>
             </form>

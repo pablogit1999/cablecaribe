@@ -598,4 +598,52 @@
         <field name="iva_tax_desc">N/A</field>
         <field name="iva_tax_code">N/A</field>
     </record>
+
+    <record id="911_tax_sale" model="account.tax">
+            <field name="tax_code">99</field>
+            <field name="name">911</field>
+            <field name="amount">0.75</field>
+            <field name="type_tax_use">sale</field>
+            <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_911"/>
+            <field name="description">911</field>
+            <field name="sequence">10</field>
+            <field name="iva_tax_desc">N/A</field>
+            <field name="iva_tax_code">N/A</field>
+    </record>
+
+    <record id="911_tax_purchase" model="account.tax">
+            <field name="tax_code">99</field>
+            <field name="name">911</field>
+            <field name="amount">0.75</field>
+            <field name="type_tax_use">purchase</field>
+            <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_911"/>
+            <field name="description">911</field>
+            <field name="sequence">10</field>
+            <field name="iva_tax_desc">N/A</field>
+            <field name="iva_tax_code">N/A</field>
+    </record>
+
+    <record id="cruz_roja_tax_sale" model="account.tax">
+            <field name="tax_code">02</field>
+            <field name="name">Cruz Roja</field>
+            <field name="amount">1</field>
+            <field name="type_tax_use">sale</field>
+            <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_cruz_roja"/>
+            <field name="description">Cruz Roja</field>
+            <field name="sequence">11</field>
+            <field name="iva_tax_desc">N/A</field>
+            <field name="iva_tax_code">N/A</field>
+        </record>
+
+        <record id="cruz_roja_tax_purchase" model="account.tax">
+            <field name="tax_code">02</field>
+            <field name="name">Cruz Roja</field>
+            <field name="amount">1</field>
+            <field name="type_tax_use">purchase</field>
+            <field name="tax_group_id" ref="cr_electronic_invoice.tax_group_cruz_roja"/>
+            <field name="description">Cruz Roja</field>
+            <field name="sequence">10</field>
+            <field name="iva_tax_desc">N/A</field>
+            <field name="iva_tax_code">N/A</field>
+        </record>
 </odoo>

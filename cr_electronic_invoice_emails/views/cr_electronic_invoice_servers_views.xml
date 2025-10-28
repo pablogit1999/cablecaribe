@@ -14,6 +14,7 @@
                 <field name="date"/>
                 <field name="correos_ids" string="Email Count"/>
                 <field name="state"/>
+                <field name="company_id" groups="base.group_multi_company"/>
             </tree>
         </field>
     </record>
@@ -32,6 +33,7 @@
                 <sheet>
                     <group col="4">
                         <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
                         <field name="server_type"/>
                         <field name="date"/>
                         <field name="log"/>

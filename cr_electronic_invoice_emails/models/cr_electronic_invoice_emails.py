@@ -16,6 +16,9 @@ class ElectronicInvoiceEmails(models.Model):
     _description = 'Importación de facturas de proveedores desde correo electrónico'
 
     name = fields.Char(string='Factura', required=True)
+    company_id = fields.Many2one(
+        'res.company', required=True, default=lambda self: self.env.company
+    )
     fecha = fields.Char(string='Fecha', required=True)
     email = fields.Char(string='Email', required=True)
     email_body = fields.Text(string='Correo')
@@ -67,7 +70,7 @@ class ElectronicInvoiceEmails(models.Model):
     def crear_factura(self):
         account = False
 
-        purchase_journal = self.env['account.journal'].search([('type', '=', 'purchase')], limit=1)
+        purchase_journal = self.env['account.journal'].search([('type', '=', 'purchase'), ('company_id', '=', self.company_id.id)], limit=1)
         default_account_id = purchase_journal.expense_account_id.id
         if default_account_id:
             account = self.env['account.account'].search([('id', '=', default_account_id)], limit=1)
@@ -87,17 +90,35 @@ class ElectronicInvoiceEmails(models.Model):
             namespaces = invoice_xml.nsmap
             inv_xmlns = namespaces.pop(None)
             namespaces['inv'] = inv_xmlns
+            nombre = namespaces['inv'].rstrip('/').rsplit('/', 1)[-1]
+
+            if nombre == 'notaCreditoElectronica':
+                move_type = "in_refund"
+                tipo_documento = "NC"
+            else:
+                move_type = "in_invoice"
+                tipo_documento = "CCE"
 
             number_electronic = invoice_xml.xpath("inv:Clave", namespaces=namespaces)[0].text
             sequence = invoice_xml.xpath("inv:NumeroConsecutivo", namespaces=namespaces)[0].text
 
             total = invoice_xml.xpath("inv:ResumenFactura/inv:TotalComprobante", namespaces=namespaces)[0].text
-            total_impuestos = invoice_xml.xpath("inv:ResumenFactura/inv:TotalImpuesto", namespaces=namespaces)[0].text
+            # total_impuestos = invoice_xml.xpath("inv:ResumenFactura/inv:TotalImpuesto", namespaces=namespaces)[0].text
+            total_impuestos = sum(
+                float(monto) for monto in invoice_xml.xpath(
+                    "inv:ResumenFactura/inv:TotalDesgloseImpuesto/inv:TotalMontoImpuesto/text()",
+                    namespaces=namespaces
+                )
+            )
             moneda = invoice_xml.xpath("inv:ResumenFactura/inv:CodigoTipoMoneda/inv:CodigoMoneda", namespaces=namespaces)[0].text
             currency = self.env['res.currency'].search([('name', '=', moneda)], limit=1)
 
             condicionventa = invoice_xml.xpath("inv:CondicionVenta", namespaces=namespaces)[0].text
-            mediopago = invoice_xml.xpath("inv:MedioPago", namespaces=namespaces)[0].text
+            # mediopago = invoice_xml.xpath("inv:MedioPago", namespaces=namespaces)[0].text
+            mediopago = invoice_xml.xpath(
+                "inv:ResumenFactura/inv:MedioPago/inv:TipoMedioPago",
+                namespaces=namespaces
+            )[0].text
 
         except Exception as e:
             self.log = 'Error crear factura--1--: ' + str(e)
@@ -162,8 +183,8 @@ class ElectronicInvoiceEmails(models.Model):
                     'invoice_date': date_issuance,
                     'currency_id': currency.id,
                     'partner_id': self.partner_id.id,
-                    'move_type': 'in_invoice',
-                    'tipo_documento': 'CCE',
+                    'move_type': move_type,
+                    'tipo_documento': tipo_documento,
                     'number_electronic': number_electronic,
                     'sequence': sequence,
                     'amount_total_electronic_invoice': total,
@@ -171,7 +192,8 @@ class ElectronicInvoiceEmails(models.Model):
                     'invoice_payment_term_id': invoice_payment_term_id,
                     'payment_methods_id': payment_methods_id.id,
                     'state_invoice_partner': '1',
-                    'xml_supplier_approval': self.xml_factura
+                    'xml_supplier_approval': self.xml_factura,
+                    'company_id': self.company_id.id,
                     }
 
             factura_creada = factura.create(vals)
@@ -185,14 +207,7 @@ class ElectronicInvoiceEmails(models.Model):
 
             if cargar:
                 _logger.debug('****CARGAR XML INFO****')
-                factura_creada.load_xml_data()
-                try:
-                    self.invoice_id.invoice_line_ids = new_lines
-                    self.estado = 'procesado'
-                    self.log = 'Importada correctamente'
-                except Exception as e:
-                    self.estado = 'error'
-                    self.log = 'Error al importar: ' + str(e)
+                factura_creada.with_company(self.company_id).load_xml_data()
 
             else:
                 _logger.debug('---IMPORTAR LÍNEAS DE FACTURA---')
@@ -242,7 +257,7 @@ class ElectronicInvoiceEmails(models.Model):
 
                     else:
                         # _logger.debug('****BUSCAR CATEGORÍA GASTOS: %s', categoria_cabys)
-                        category_cabys_code = self.env['product.category'].search([('name', '=', 'GASTOS')], limit=1)
+                        category_cabys_code = self.env['product.category'].search([('name', '=', 'GASTOS'),], limit=1)
                     #    valores_categoria = {'name': categoria_cabys,
                     #                 'parent_id': 3,
                     #                 'property_account_expense_categ_id': analytic_account.id}
@@ -252,7 +267,7 @@ class ElectronicInvoiceEmails(models.Model):
                     _logger.debug('****PRODUCTO NOMBRE: %s', producto)
 
                     product = self.env['product.product'].search([('name', '=', producto),
-                                                                  ('active', '=', True)], limit=1)
+                                                                  ('active', '=', True),('company_id', '=', self.company_id.id)], limit=1)
 
                     product_found = ''
 
@@ -288,13 +303,13 @@ class ElectronicInvoiceEmails(models.Model):
                         _logger.debug('------tax_amount: %s', tax_amount)
 
                         if product and product.non_tax_deductible:
-                            tax = self.env['account.tax'].search([('tax_code', '=', tax_code)], limit=1)
+                            tax = self.env['account.tax'].search([('tax_code', '=', tax_code), ('company_id', '=', self.company_id.id)], limit=1)
                         else:
                             tax = self.env['account.tax'].search([('tax_code', '=', tax_code),
                                                                   ('amount', '=', tax_amount),
                                                                   ('type_tax_use', '=', 'purchase'),
                                                                   ('non_tax_deductible', '=', False),
-                                                                  ('active', '=', True)], limit=1)
+                                                                  ('active', '=', True), ('company_id', '=', self.company_id.id)], limit=1)
 
                         _logger.debug('------TAX ENCONTRADO: %s', tax)
                         if tax:
@@ -312,7 +327,7 @@ class ElectronicInvoiceEmails(models.Model):
                                                                           ('type_tax_use', '=', 'purchase'),
                                                                           ('non_tax_deductible', '=', False),
                                                                           ('has_exoneration', '=', True),
-                                                                          ('active', '=', True)], limit=1)
+                                                                          ('active', '=', True), ('company_id', '=', self.company_id.id)], limit=1)
                                     taxes.append((4, tax.id))
                             else:
                                 taxes.append((4, tax.id))
@@ -388,7 +403,7 @@ class ElectronicInvoiceEmails(models.Model):
                         #             'delay': 7}
 
                         seller_id = {'delay': 1.0, 'currency_id': self.currency_id.id, 'min_qty': 1.0,
-                                     'price': precio_unitario, 'partner_id': self.partner_id.id}
+                                     'price': precio_unitario, 'partner_id': self.partner_id.id, 'company_id': self.company_id.id}
 
                         supplier_info = self.env['product.supplierinfo'].create(seller_id)
 
@@ -405,7 +420,8 @@ class ElectronicInvoiceEmails(models.Model):
                                           'default_code': codigo,
                                           'seller_ids': [(6, 0, [supplier_info.id])],
                                           'standard_price': precio_unitario,
-                                          'code_type_id': 4}
+                                          'code_type_id': 4,
+                                          'company_id': self.company_id.id,}
 
                         _logger.debug('****PRODUCTO nuevo_producto: %s', nuevo_producto)
 
@@ -489,6 +505,7 @@ class ElectronicInvoiceEmails(models.Model):
                 'datas': self.pdf_factura,
                 'res_model': 'account.move',
                 'res_id': account_move.id,
+                'company_id': self.company_id.id,
                 'mimetype': 'application/pdf',  # Cambia esto según el tipo MIME del archivo si lo conoces
             })
             self.invoice_id.message_main_attachment_id = attachment.id

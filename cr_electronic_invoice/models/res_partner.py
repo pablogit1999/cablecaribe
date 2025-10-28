@@ -176,39 +176,78 @@ class PartnerElectronic(models.Model):
     # -------------------------------------------------------------------------
 
     def action_get_economic_activities(self):
-        for record in self:
-            if record.vat:
-                json_response = api_facturae.get_economic_activities(record)
-                _logger.debug('E-INV CR  - Economic Activities: %s', json_response)
-                if json_response["status"] == 200:
-                    activities = json_response["activities"]
-                    # Activity Codes
-                    a_codes = list([])
-                    for activity in activities:
-                        if activity["estado"] == "A":
-                            a_codes.append(activity["codigo"])
-                    economic_activities = self.env['economic.activity'].with_context(active_test=False).search([('code','in', a_codes)])
+        if self.vat:
+            json_response = api_facturae.get_economic_activities(self)
+            _logger.debug('E-INV CR  - Economic Activities: %s', json_response)
+            if json_response["status"] == 200:
+                activities = json_response["activities"]
+                # Activity Codes
+                # a_codes = list([])
+                # a_codes_ciiu3 = list([])
+                # for activity in activities:
+                #     if activity["estado"] == "A":
+                #         a_codes.append(activity["codigo"])
+                #         for activity_ciiu3 in activity['ciiu3']:
+                #             a_codes_ciiu3.append(activity_ciiu3["codigo"])
 
-                    record.economic_activities_ids = economic_activities
-                    record.name = json_response["name"]
-                    record.inscribed = True if json_response['situacion'] == 'Inscrito' or json_response['situacion'] == 'Inscrito de Oficio' else False  # Nota la "I" mayúscula
-                    if record.vat and record.vat != self.company_id.vat:
-                        record.definir_informacion(record.vat)
+                a_codes = [a["codigo"]
+                           for a in activities
+                           if a.get("estado") == "A" and "codigo" in a]
 
-                    if len(a_codes) >= 1:
-                        record.activity_id = economic_activities[:1].id
-                else:
-                    alert = {
-                        'title': json_response["status"],
-                        'message': json_response["text"]
-                    }
-                    return {'value': {'vat': ''}, 'warning': alert}
+                a_description = [a["descripcion"]
+                                 for a in activities
+                                 if a.get("estado") == "A" and "descripcion" in a]
+
+                a_codes_ciiu3 = [c["codigo"]
+                                 for a in activities if a.get("estado") == "A"
+                                 for c in a.get("ciiu3", [])
+                                 if "codigo" in c]
+                economic_activities = False
+                if a_codes:
+                    economic_activities = self.env['economic.activity'].with_context(active_test=False).search(
+                        [('code', 'in', a_codes)])
+                    if not economic_activities:
+                        economic_activities = self.env['economic.activity'].with_context(active_test=False).search(
+                            [('code', 'in', a_codes_ciiu3)])
+                        if economic_activities:
+                            for element in economic_activities:
+                                i, elem = next(((i, e) for i, e in enumerate(a_codes_ciiu3) if e == element.code),
+                                               (None, None))
+                                if elem is not None:
+                                    element.write({
+                                        'code_ciiu3': elem if elem else False,
+                                        'code': a_codes[i] if a_codes else economic_activities.code,
+                                        'name': a_description[i].upper() if a_description else economic_activities.name
+                                    })
+                                _logger.debug('E-INV CR  - Economic Activities by CIIU3: %s',
+                                              economic_activities.mapped('code'))
+
+                if not economic_activities:
+                    if a_codes or a_codes_ciiu3:
+                        economic_activities = self.env['economic.activity'].create([{
+                            'code': a_codes[0] if a_codes else False,
+                            'code_ciiu3': a_codes_ciiu3[0] if a_codes_ciiu3 else False,
+                            'name': a_description[0].upper() if a_description else 'Sin descripción'
+                        }])
+
+                self.economic_activities_ids = economic_activities
+                self.name = json_response["name"]
+                self.inscribed = True if json_response['situacion'] == 'Inscrito' or json_response['situacion'] == 'Inscrito de Oficio' else False  # Nota la "I" mayúscula
+
+                if len(a_codes) >= 1:
+                    self.activity_id = economic_activities[0]
             else:
                 alert = {
-                    'title': 'Atención',
-                    'message': _('Company VAT is invalid')
+                    'title': json_response["status"],
+                    'message': json_response["text"]
                 }
                 return {'value': {'vat': ''}, 'warning': alert}
+        else:
+            alert = {
+                'title': 'Atención',
+                'message': _('Company VAT is invalid')
+            }
+            return {'value': {'vat': ''}, 'warning': alert}
 
     def definir_informacion_exo(self, cedula):
         url_base = self.sudo().env.company.url_base_exo

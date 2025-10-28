@@ -2,6 +2,8 @@
 import requests
 import datetime
 import json
+
+from odoo.loglevels import exception_to_unicode
 from . import fe_enums
 import io
 import re
@@ -185,8 +187,6 @@ def get_token_hacienda(inv, tipo_ambiente):
     global last_tokens_expire
     global last_tokens_refresh
 
-    token_hacienda = False
-
     token = last_tokens.get(inv.company_id.id, False)
     token_time = last_tokens_time.get(inv.company_id.id, False)
     token_expire = last_tokens_expire.get(inv.company_id.id, 0)
@@ -272,10 +272,10 @@ def gen_xml_mr_43(clave, cedula_emisor, fecha_emision, id_mensaje,
 
     # Obtenemos el número de identificación del Emisor y lo validamos númericamente
     mr_cedula_emisor = re.sub('[^0-9]', '', cedula_emisor)
-    if len(mr_cedula_emisor) != 12:
-        mr_cedula_emisor = str(mr_cedula_emisor).zfill(12)
-    elif mr_cedula_emisor is None:
-        raise UserError(_('La cédula del Emisor en el MR es inválida.'))
+    # if len(mr_cedula_emisor) != 12:
+    #     mr_cedula_emisor = str(mr_cedula_emisor).zfill(12)
+    # elif mr_cedula_emisor is None:
+    #     raise UserError(_('La cédula del Emisor en el MR es inválida.'))
 
     mr_fecha_emision = fecha_emision
     if mr_fecha_emision is None:
@@ -409,21 +409,25 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
     sb.append('<Numero>' + str(issuing_company.vat) + '</Numero>')
     sb.append('</Identificacion>')
     sb.append('<NombreComercial>' + escape(str(issuing_company.commercial_name or 'No disponible')) + '</NombreComercial>')
-    sb.append('<Ubicacion>')
-    sb.append('<Provincia>' + str(issuing_company.state_id.code) + '</Provincia>')
-    sb.append('<Canton>' + str(issuing_company.county_id.code) + '</Canton>')
-    sb.append('<Distrito>' + str(issuing_company.district_id.code) + '</Distrito>')
+    if issuing_company.country_id.code == 'CR':
 
-    # --- Issuer ---
-    if issuing_company.neighborhood_id and issuing_company.neighborhood_id.code:
-        neighborhood_value = normalize_neighborhood(
-            issuing_company.neighborhood_id.name
-        )
-        if neighborhood_value:
-            sb.append(f"<Barrio>{neighborhood_value}</Barrio>")
+        sb.append('<Ubicacion>')
+        sb.append('<Provincia>' + str(issuing_company.state_id.code) + '</Provincia>')
+        sb.append('<Canton>' + str(issuing_company.county_id.code) + '</Canton>')
+        sb.append('<Distrito>' + str(issuing_company.district_id.code) + '</Distrito>')
 
-    sb.append('<OtrasSenas>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenas>')
-    sb.append('</Ubicacion>')
+        # --- Issuer ---
+        if issuing_company.neighborhood_id and issuing_company.neighborhood_id.code:
+            neighborhood_value = normalize_neighborhood(
+                issuing_company.neighborhood_id.name
+            )
+            if neighborhood_value:
+                sb.append(f"<Barrio>{neighborhood_value}</Barrio>")
+
+        sb.append('<OtrasSenas>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenas>')
+        sb.append('</Ubicacion>')
+    else:
+        sb.append('<OtrasSenasExtranjero>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenasExtranjero>')
 
     if issuing_company.phone:
         phone = phonenumbers.parse(issuing_company.phone, (issuing_company.country_id.code or 'CR'))
@@ -500,6 +504,7 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
 
     sb.append('<CondicionVenta>' + str(sale_conditions) + '</CondicionVenta>')
     sb.append('<PlazoCredito>' + str(plazo_credito) + '</PlazoCredito>')
+    sum_exoneration = 0
     if lines:
         sb.append('<DetalleServicio>')
 
@@ -537,17 +542,18 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
 
             sb.append('<SubTotal>' + str(v['subtotal']) + '</SubTotal>')
 
+            subtotal_impuesto = 0
             if inv.tipo_documento not in ['FEE', 'REP']:
                 if v['impuesto'][1]['codigo']=='01' and v['subtotal'] > 0:
                     sb.append('<BaseImponible>' + str(v['subtotal']) + '</BaseImponible>')
-                
+                    subtotal_impuesto = v['subtotal']
                 # En caso que el impuesto sea: selectivo de consumo (02),
                 # entonces BaseImponible se obtiene de la suma entre el campo “Subtotal”, más el impuesto selectivo de consumo (02)
                 # o el impuesto al cemento (12)
                 elif v['impuesto'][1]['codigo']=='02' or v['impuesto'][1]['codigo']=='12':
                     sum_baseImponible = v['subtotal'] + v['impuesto'][1]['monto']
+                    subtotal_impuesto = v['subtotal'] + v['impuesto'][1]['monto']
                     sb.append('<BaseImponible>' + str(sum_baseImponible) + '</BaseImponible>')
-
 
             if v.get('impuesto'):
                 for (a, b) in v['impuesto'].items():
@@ -557,39 +563,43 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                         sb.append('<CodigoTarifaIVA>' + str(b['iva_tax_code']) + '</CodigoTarifaIVA>')
                     sb.append('<Tarifa>' + str(b['tarifa']) + '</Tarifa>')
                     sb.append('<Monto>' + str(b['monto']) + '</Monto>')
-
+                    exoneracion = round((receiver_company.percentage_exoneration / 100) * subtotal_impuesto, 4)
                     if inv.tipo_documento != 'FEE':
-                        if b.get('exoneracion'):
+                        if receiver_company.has_exoneration:
                             sb.append('<Exoneracion>')
 
-                            sb.append('<TipoDocumento>' +
+                            sb.append('<TipoDocumentoEX1>' +
                                       str(receiver_company.type_exoneration.code) +
-                                      '</TipoDocumento>')
+                                      '</TipoDocumentoEX1>')
                             sb.append('<NumeroDocumento>' +
                                       str(receiver_company.exoneration_number) +
                                       '</NumeroDocumento>')
+                            sb.append('<Articulo>' +
+                                      str(0) +
+                                      '</Articulo>')
+                            sb.append('<Inciso>' +
+                                      str(0) +
+                                      '</Inciso>')
                             sb.append('<NombreInstitucion>' +
                                       str(receiver_company.institution_name) +
                                       '</NombreInstitucion>')
-                            sb.append('<FechaEmision>' +
+                            sb.append('<FechaEmisionEX>' +
                                       str(receiver_company.date_issue) + 'T00:00:00-06:00' +
-                                      '</FechaEmision>')
-                            sb.append('<PorcentajeExoneracion>' +
+                                      '</FechaEmisionEX>')
+                            sb.append('<TarifaExonerada>' +
                                       str(b['exoneracion']['porcentajeCompra']) +
-                                      '</PorcentajeExoneracion>')
+                                      '</TarifaExonerada>')
                             sb.append('<MontoExoneracion>' +
-                                      str(b['exoneracion']['montoImpuesto']) +
+                                      str(round(b['exoneracion']['montoImpuesto'], 5)) +
                                       '</MontoExoneracion>')
-
                             sb.append('</Exoneracion>')
+                            sum_exoneration += round(b['exoneracion']['montoImpuesto'], 5)
                     sb.append('</Impuesto>')
-
                 if inv.tipo_documento not in ['FEE','FEC','REP']:
                     sb.append('<ImpuestoAsumidoEmisorFabrica>' + str(0) + '</ImpuestoAsumidoEmisorFabrica>')
                 if inv.tipo_documento != 'FEE':
-                    sb.append('<ImpuestoNeto>' + str(v['impuestoNeto']) + '</ImpuestoNeto>')
-
-            sb.append('<MontoTotalLinea>' + str(v['montoTotalLinea']) + '</MontoTotalLinea>')
+                    sb.append('<ImpuestoNeto>' + str(round(v['impuestoNeto'], 5)) + '</ImpuestoNeto>')
+            sb.append('<MontoTotalLinea>' + str(round(v['montoTotalLinea'], 5)) + '</MontoTotalLinea>')
             sb.append('</LineaDetalle>')
         sb.append('</DetalleServicio>')
 
@@ -656,7 +666,7 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
         for iva_tax in total_desgloce_impuesto[tax_code]:
             sb.append('<Codigo>' + str(tax_code) + '</Codigo>')
             sb.append('<CodigoTarifaIVA>' + str(iva_tax) + '</CodigoTarifaIVA>')
-            sb.append('<TotalMontoImpuesto>' + str(round(total_desgloce_impuesto[tax_code][iva_tax], 5)) + '</TotalMontoImpuesto>')
+            sb.append('<TotalMontoImpuesto>' + str(total_desgloce_impuesto[tax_code][iva_tax] - sum_exoneration) + '</TotalMontoImpuesto>')
     sb.append('</TotalDesgloseImpuesto>')
     sb.append('<TotalImpuesto>' + str(round(total_impuestos, 5)) + '</TotalImpuesto>')
 
@@ -1007,8 +1017,8 @@ def consulta_documentos(self, inv, env, token_m_h, date_cr, xml_firmado):
     if (estado_m_h in ['aceptado', 'rechazado']) or (inv.move_type in ['out_invoice', 'out_refund']):
         inv.fname_xml_respuesta_tributacion = 'AHC_' + inv.number_electronic + '.xml'
 
-        # inv.xml_respuesta_tributacion = response_json.get('respuesta-xml')
-        self.env['ir.attachment'].create(
+        inv.xml_respuesta_tributacion = response_json.get('respuesta-xml')
+        attachment_id = self.env['ir.attachment'].create(
             {
                 'name': inv.fname_xml_respuesta_tributacion,
                 'type': 'binary',
@@ -1256,7 +1266,10 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
                         discount_amount_node = discount_node[0].xpath("inv:MontoDescuento", namespaces=namespaces)[0]
                         discount_amount = float(discount_amount_node.text or '0.0')
                         discount_percentage = discount_amount / total_amount * 100
-                        discount_note = discount_node[0].xpath("inv:NaturalezaDescuento", namespaces=namespaces)[0].text
+                        try:
+                            discount_note = discount_node[0].xpath("inv:NaturalezaDescuento", namespaces=namespaces)[0].text
+                        except:
+                            discount_note = ''
                     else:
                         discount_amount_node = line.xpath("inv:MontoDescuento", namespaces=namespaces)
                         if discount_amount_node:
@@ -1280,7 +1293,8 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
                          ('amount', '=', tax_amount),
                          ('type_tax_use', '=', 'purchase'),
                          ('non_tax_deductible', '=', True),
-                         ('active', '=', True)],
+                         ('active', '=', True),
+                         ('company_id', '=', invoice.company_id.id)],
                         limit=1)
                 else:
                     tax = invoice.env['account.tax'].search(
@@ -1288,7 +1302,8 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
                          ('amount', '=', tax_amount),
                          ('type_tax_use', '=', 'purchase'),
                          ('non_tax_deductible', '=', False),
-                         ('active', '=', True)],
+                         ('active', '=', True),
+                         ('company_id', '=', invoice.company_id.id)],
                         limit=1)
 
                 if tax:
@@ -1314,7 +1329,8 @@ def load_xml_data(invoice, load_lines, account_id, product_id=False, analytic_ac
                                  ('type_tax_use', '=', 'purchase'),
                                  ('non_tax_deductible', '=', False),
                                  ('has_exoneration', '=', True),
-                                 ('active', '=', True)],
+                                 ('active', '=', True),
+                                 ('company_id', '=', invoice.company_id.id)],
                                 limit=1)
 
                             if tax:

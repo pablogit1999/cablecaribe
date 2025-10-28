@@ -14,6 +14,7 @@ class EconomicActivity(models.Model):
         default=True
     )
     code = fields.Char()
+    code_ciiu3 = fields.Char(string='Código CIIU3')
     name = fields.Char()
     description = fields.Char()
 

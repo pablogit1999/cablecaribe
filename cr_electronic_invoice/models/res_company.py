@@ -15,7 +15,7 @@ _TIPOS_CONFIRMACION = (
      'Supplier invoice partial acceptance sequence'),
     ('RCE_sequence_id', 'account.invoice.supplier.reject.',
      'Supplier invoice rejection sequence'),
-    ('FEC_sequence_id', 'account.invoice.supplier.reject.',
+    ('FEC_sequence_id', 'account.invoice.supplier.purchase.',
      'Supplier electronic purchase invoice sequence'),
 )
 
