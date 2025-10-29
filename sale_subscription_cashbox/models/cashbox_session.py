@@ -127,13 +127,16 @@ class CashboxSession(models.Model):
             session.state = 'posted'
 
     def action_open_close_wizard(self):
+        self.action_create_totals()
         self.ensure_one()
         if self.state != 'open':
             raise UserError("Solo puede cerrar una sesión abierta.")
         return {
             'name': 'Cierre de Caja',
             'type': 'ir.actions.act_window',
-            'res_model': 'cashbox.close.wizard',
+            'res_model': 'cashbox.session',
+            'view_id' : self.env.ref("sale_subscription_cashbox.cashbox_session_closing_form").id,
+            'res_id': self.id,
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_session_id': self.id},
@@ -192,16 +195,25 @@ class CashboxSession(models.Model):
                 }))
             record.write({'cashbox_totals_ids':new_totals})
 
+    def action_confirm_close(self):
+        for record in self:
+            record.action_close()
+
 
 class CashboxSessionTotals(models.Model):
     _name = "cashbox.session.totals"
 
     cashbox_id = fields.Many2one("cashbox.session", ondelete="cascade")
-    journal_id = fields.Many2one("account.journal")
-    theoretical_total = fields.Monetary()
-    real_total = fields.Monetary()
-    difference = fields.Monetary()
+    journal_id = fields.Many2one("account.journal", string="Forma de pago")
+    theoretical_total = fields.Monetary("Valor teórico")
+    real_total = fields.Monetary("Valor real")
+    difference = fields.Monetary(string="Diferencia" ,compute="compute_difference", store=True)
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company
     )
     currency_id = fields.Many2one("res.currency", related="company_id.currency_id")
+
+    @api.depends('real_total', 'theoretical_total')
+    def compute_difference(self):
+        for record in self:
+            record.difference = record.theoretical_total - record.real_total

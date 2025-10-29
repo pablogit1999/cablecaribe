@@ -28,7 +28,7 @@
                             class="btn-primary"/>
                     <button name="action_open_subscription_wizard" type="object" string="Facturación"
                             invisible="state not in ['open']" class="btn-warning"/>
-                    <button name="action_create_totals" type="object" string="Totales"  class="btn-warning"/>
+                    <!--                    <button name="action_create_totals" type="object" string="Totales"  class="btn-warning"/>-->
                     <button name="action_open_close_wizard" type="object" string="Cerrar Sesión"
                             invisible="state not in ['open']"
                             class="btn-secondary"/>
@@ -63,22 +63,50 @@
                                 </tree>
                             </field>
                         </page>
-                        <page string="Pagos por Método" name="payment_by_method" invisible="0">
-                            <group>
-                                <field name="payments_by_method" widget="cashbox_session_graph" readonly="1"/>
-                            </group>
-                        </page>
-                        <page string="Totales" name="totals" invisible="0">
-                                <field name="cashbox_totals_ids" readonly="1" nolabel="1">
-                                    <tree>
-                                        <field name="journal_id"/>
-                                        <field name="theoretical_total"/>
-                                        <field name="real_total"/>
-                                    </tree>
-                                </field>
+                        <!--                        <page string="Pagos por Método" name="payment_by_method" invisible="0">-->
+                        <!--                            <group>-->
+                        <!--                                <field name="payments_by_method" widget="cashbox_session_graph" readonly="1"/>-->
+                        <!--                            </group>-->
+                        <!--                        </page>-->
+                        <page string="Totales" name="totals" invisible="state in ['draft','open']">
+                            <field name="cashbox_totals_ids" nolabel="1">
+                                <tree create="0" editable="1">
+                                    <field name="journal_id" readonly="1"/>
+                                    <field name="theoretical_total" readonly="1"/>
+                                    <field name="real_total" readonly="0"/>
+                                    <field name="difference" readonly="1"/>
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </tree>
+                            </field>
                         </page>
                     </notebook>
                 </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="cashbox_session_closing_form" model="ir.ui.view">
+        <field name="name">cashbox.session.closing.form</field>
+        <field name="model">cashbox.session</field>
+        <field name="arch" type="xml">
+            <form string="Cierre de Caja">
+                <!--                <group string="Totales">-->
+                <field name="cashbox_totals_ids" nolabel="1">
+                    <tree create="0" editable="1">
+                        <field name="journal_id" readonly="1"/>
+                        <field name="theoretical_total" readonly="1"/>
+                        <field name="real_total" readonly="0"/>
+                        <field name="difference" readonly="1"/>
+                        <field name="company_id" column_invisible="1"/>
+                        <field name="currency_id" column_invisible="1"/>
+                    </tree>
+                </field>
+                <!--                </group>-->
+                <footer>
+                    <button string="Confirmar Cierre" name="action_confirm_close" type="object" class="btn-primary"/>
+                    <button string="Cancelar" special="cancel" class="btn-secondary"/>
+                </footer>
             </form>
         </field>
     </record>
@@ -203,5 +231,6 @@
         <field name="name">Sesiones de Caja</field>
         <field name="res_model">cashbox.session</field>
         <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="sale_subscription_cashbox.view_cashbox_session_form"/>
     </record>
 </odoo>

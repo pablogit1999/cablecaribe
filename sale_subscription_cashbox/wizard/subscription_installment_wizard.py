@@ -383,7 +383,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
         payment = None
         if amount > 0:
-            payment_method_line = self.session_id.cash_journal_id.inbound_payment_method_line_ids[:1]
+            payment_method_line = self.payment_method_id.inbound_payment_method_line_ids[:1]
             if not payment_method_line:
                 raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
 
@@ -393,7 +393,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 'partner_id': partner.id,
                 'amount': amount,
                 'currency_id': invoice.currency_id.id,
-                'journal_id': self.session_id.cash_journal_id.id,
+                'journal_id': self.payment_method_id.id,
                 'payment_method_line_id': payment_method_line.id,
                 'cashbox_session_id': self.session_id.id,
                 'contract': contract_ref,
