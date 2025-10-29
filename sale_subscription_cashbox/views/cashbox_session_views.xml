@@ -28,6 +28,7 @@
                             class="btn-primary"/>
                     <button name="action_open_subscription_wizard" type="object" string="Facturación"
                             invisible="state not in ['open']" class="btn-warning"/>
+                    <button name="action_create_totals" type="object" string="Totales"  class="btn-warning"/>
                     <button name="action_open_close_wizard" type="object" string="Cerrar Sesión"
                             invisible="state not in ['open']"
                             class="btn-secondary"/>
@@ -57,15 +58,24 @@
                                     <field name="date" readonly="1"/>
                                     <field name="partner_id" readonly="1"/>
                                     <field name="amount" readonly="1"/>
-                                    <field name="payment_method_line_id" readonly="1"/>
+                                    <field name="journal_id" readonly="1"/>
                                     <field name="ref" readonly="1"/>
                                 </tree>
                             </field>
                         </page>
-                        <page string="Pagos por Método" name="payment_by_method" invisible="1">
+                        <page string="Pagos por Método" name="payment_by_method" invisible="0">
                             <group>
                                 <field name="payments_by_method" widget="cashbox_session_graph" readonly="1"/>
                             </group>
+                        </page>
+                        <page string="Totales" name="totals" invisible="0">
+                                <field name="cashbox_totals_ids" readonly="1" nolabel="1">
+                                    <tree>
+                                        <field name="journal_id"/>
+                                        <field name="theoretical_total"/>
+                                        <field name="real_total"/>
+                                    </tree>
+                                </field>
                         </page>
                     </notebook>
                 </sheet>

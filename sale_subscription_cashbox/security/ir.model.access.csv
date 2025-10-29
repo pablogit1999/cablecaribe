@@ -1,6 +1,8 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_cashbox_session_cashier,cashbox.session.cashier,model_cashbox_session,group_cashbox_cashier,1,1,1,0
+access_cashbox_session_totals_cashier,cashbox.session.totals.cashier,model_cashbox_session_totals,group_cashbox_cashier,1,1,1,1
 access_cashbox_session_accountant,cashbox.session.accountant,model_cashbox_session,group_cashbox_accountant,1,1,1,1
+access_cashbox_session_totals_accountant,cashbox.session.totals.accountant,model_cashbox_session_totals,group_cashbox_accountant,1,1,1,1
 sale_subscription_cashbox.access_cashbox_cashier_journal,access_cashbox_cashier_journal,sale_subscription_cashbox.model_cashbox_cashier_journal,base.group_user,1,1,1,0
 sale_subscription_cashbox.access_cashbox_close_wizard,access_cashbox_close_wizard,sale_subscription_cashbox.model_cashbox_close_wizard,base.group_user,1,1,1,0
 access_simple_sales_wizard,Simple Sales Wizard,model_simple_sales_wizard,,1,1,1,1

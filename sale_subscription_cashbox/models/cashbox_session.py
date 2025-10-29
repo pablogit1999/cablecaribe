@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, Command
 from odoo.exceptions import UserError
 from collections import defaultdict
 
@@ -44,6 +44,8 @@ class CashboxSession(models.Model):
     )
     expected_balance = fields.Float(string="Saldo Esperado", compute="_compute_payments_by_method")
     cashbox_difference = fields.Float(string="Diferencia de Caja", compute="_compute_payments_by_method")
+    cashbox_totals_ids = fields.One2many('cashbox.session.totals', 'cashbox_id', string="Total por Diario")
+
 
     @api.model
     def create(self, vals):
@@ -137,12 +139,12 @@ class CashboxSession(models.Model):
             'context': {'default_session_id': self.id},
         }
 
-    @api.depends('payment_ids.amount', 'payment_ids.payment_method_line_id', 'start_balance', 'end_balance')
+    @api.depends('payment_ids.amount', 'payment_ids.journal_id', 'start_balance', 'end_balance')
     def _compute_payments_by_method(self):
         for session in self:
             data = defaultdict(float)
             for p in session.payment_ids:
-                data[p.payment_method_line_id.name] += p.amount
+                data[p.journal_id.name] += p.amount
             session.payments_by_method = [{"method": k, "total": v} for k, v in data.items()]
             session.expected_balance = session.start_balance + sum(data.values())
             session.cashbox_difference = session.end_balance - session.expected_balance
@@ -174,3 +176,32 @@ class CashboxSession(models.Model):
                 'default_session_id': self.id,
             }
         }
+
+    def action_create_totals(self):
+        for record in self:
+            totals = defaultdict(float)
+            for p in record.payment_ids:
+                totals[p.journal_id.id] += p.amount
+            # record.cashbox_totals_ids = Command.clear()
+            new_totals = []
+            new_totals.append(Command.clear())
+            for data in totals:
+                new_totals.append(Command.create({
+                    'journal_id': data,
+                    'theoretical_total': totals[data],
+                }))
+            record.write({'cashbox_totals_ids':new_totals})
+
+
+class CashboxSessionTotals(models.Model):
+    _name = "cashbox.session.totals"
+
+    cashbox_id = fields.Many2one("cashbox.session", ondelete="cascade")
+    journal_id = fields.Many2one("account.journal")
+    theoretical_total = fields.Monetary()
+    real_total = fields.Monetary()
+    difference = fields.Monetary()
+    company_id = fields.Many2one(
+        'res.company', required=True, default=lambda self: self.env.company
+    )
+    currency_id = fields.Many2one("res.currency", related="company_id.currency_id")
