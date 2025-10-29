@@ -66,8 +66,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         required=False)
     payment_note = fields.Char(string='Nota')
 
-    balance = fields.Monetary('Saldo', compute='_compute_balance',currency_field='currency_id')
-    advance = fields.Monetary('Abono',currency_field='currency_id')
+    balance = fields.Monetary('Saldo', compute='_compute_balance', currency_field='currency_id')
+    advance = fields.Monetary('Abono', currency_field='currency_id', readonly=True)
 
     @api.depends('advance', 'total_tx', 'total_selected')
     def _compute_balance(self):
@@ -121,6 +121,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         self.subscription_id = contract
         self.currency_id = contract.currency_id
 
+        self.advance = self._get_customer_advance_balance(contract)
+        self._onchange_total_tx()
         domain = [('subscription_id', '=', contract.id)]
         if self.state_filter != 'all':
             domain.append(('state', '=', self.state_filter))
@@ -141,6 +143,28 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             self.installment_ids = lines
         else:
             self.installment_ids = [(5, 0, 0)]
+
+    def _get_customer_advance_balance(self, contract):
+        """Busca pagos del cliente asociados al contrato (por referencia)
+        que no estén conciliados, y devuelve el total como abono disponible."""
+        if not contract or not contract.partner_id:
+            return 0.0
+
+        payments = self.env['account.payment'].search([
+            ('partner_id', '=', contract.partner_id.id),
+            ('state', '=', 'posted'),
+            ('ref', 'ilike', contract.contract_number),
+        ])
+
+        advance_total = 0.0
+        for pay in payments:
+            receivable_lines = pay.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_receivable')
+            for line in receivable_lines:
+                unreconciled = abs(line.amount_residual)
+                if unreconciled > 0:
+                    advance_total += unreconciled
+
+        return advance_total
 
     @api.onchange('state_filter')
     def _onchange_state_filter(self):
@@ -339,30 +363,115 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         invoice.action_post()
         return invoice
 
+    # def _create_payment_from_invoice(self, invoice, amount):
+    #
+    #     payment_method_line = self.session_id.cash_journal_id.inbound_payment_method_line_ids[:1]
+    #     if not payment_method_line:
+    #         raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
+    #
+    #     payment = self.env['account.payment'].create({
+    #         'payment_type': 'inbound',
+    #         'partner_type': 'customer',
+    #         'partner_id': invoice.partner_id.id,
+    #         'amount': amount,
+    #         'currency_id': invoice.currency_id.id,
+    #         'journal_id': self.session_id.cash_journal_id.id,
+    #         'payment_method_line_id': payment_method_line.id,
+    #         'cashbox_session_id': self.session_id.id,
+    #         'contract': self.contract_id.contract_number,
+    #         'ref': f'Pago cuotas contrato {self.contract_id.contract_number if self.contract_id else ""}',
+    #     })
+    #     payment.action_post()
+    #
+    #     # Conciliar pago con factura
+    #     lines_to_reconcile = (payment.line_ids + invoice.line_ids).filtered(
+    #         lambda r: r.account_id.account_type == 'asset_receivable' and not r.reconciled)
+    #     if lines_to_reconcile:
+    #         lines_to_reconcile.reconcile()
+    #
+    #     overpayment = amount - invoice.amount_total
+    #     if overpayment > 0:
+    #         last_line = self.installment_ids.filtered('selected')[-1] if self.installment_ids.filtered(
+    #             'selected') else False
+    #         if last_line:
+    #             last_line.advance += overpayment
+    #
+    #             if last_line.installment_id:
+    #                 last_line.installment_id.advance += overpayment
+    #
+    #         self.payment_note = f"El cliente pagó {overpayment:.2f} {invoice.currency_id.name} de más. Registrado como abono."
+    #
+    #     return payment
+
     def _create_payment_from_invoice(self, invoice, amount):
-        payment_method_line = self.session_id.cash_journal_id.inbound_payment_method_line_ids[:1]
-        if not payment_method_line:
-            raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
+        partner = invoice.partner_id
+        contract_ref = self.contract_id.contract_number
 
-        payment = self.env['account.payment'].create({
-            'payment_type': 'inbound',
-            'partner_type': 'customer',
-            'partner_id': invoice.partner_id.id,
-            'amount': amount,
-            'currency_id': invoice.currency_id.id,
-            'journal_id': self.session_id.cash_journal_id.id,
-            'payment_method_line_id': payment_method_line.id,
-            'cashbox_session_id': self.session_id.id,
-            'contract': '',
-            'ref': f'Pago cuotas contrato {self.subscription_id.name if self.subscription_id else self.contract_number}',
-        })
-        payment.action_post()
+        payment_lines_to_reconcile = self.env['account.move.line']
 
-        # Conciliar pago con factura
-        lines_to_reconcile = (payment.line_ids + invoice.line_ids).filtered(
-            lambda r: r.account_id.account_type == 'asset_receivable' and not r.reconciled)
-        if lines_to_reconcile:
-            lines_to_reconcile.reconcile()
+        prev_payments = self.env['account.payment'].search([
+            ('partner_id', '=', partner.id),
+            ('state', '=', 'posted'),
+            ('ref', 'ilike', contract_ref),
+        ])
+
+        for pay in prev_payments:
+
+            credit_lines = pay.line_ids.filtered(
+                lambda l: l.account_id.account_type == 'asset_receivable'
+                          and not l.reconciled
+            )
+            payment_lines_to_reconcile += credit_lines
+
+        payment = None
+        if amount > 0:
+            payment_method_line = self.session_id.cash_journal_id.inbound_payment_method_line_ids[:1]
+            if not payment_method_line:
+                raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
+
+            payment = self.env['account.payment'].create({
+                'payment_type': 'inbound',
+                'partner_type': 'customer',
+                'partner_id': partner.id,
+                'amount': amount,
+                'currency_id': invoice.currency_id.id,
+                'journal_id': self.session_id.cash_journal_id.id,
+                'payment_method_line_id': payment_method_line.id,
+                'cashbox_session_id': self.session_id.id,
+                'contract': contract_ref,
+                'ref': f'Pago cuotas contrato {contract_ref}',
+            })
+            payment.action_post()
+
+            new_lines = payment.line_ids.filtered(
+                lambda l: l.account_id.account_type == 'asset_receivable' and not l.reconciled
+            )
+            payment_lines_to_reconcile += new_lines
+
+        inv_lines = invoice.line_ids.filtered(
+            lambda r: r.account_id.account_type == 'asset_receivable' and not r.reconciled
+        )
+        all_lines = payment_lines_to_reconcile + inv_lines
+        if all_lines:
+            try:
+                all_lines.reconcile()
+            except Exception as e:
+                raise UserError(f"Error al conciliar pagos con la factura: {str(e)}")
+
+        open_receivable = payment_lines_to_reconcile.filtered(lambda l: not l.reconciled)
+        extra_credit = sum(abs(l.amount_residual) for l in open_receivable)
+        if extra_credit > 0:
+            last_line = self.installment_ids.filtered('selected')[-1] if self.installment_ids.filtered(
+                'selected') else False
+            if last_line:
+                inst = last_line.installment_id
+                if inst:
+                    inst.advance = (inst.advance or 0.0) + extra_credit
+                last_line.advance = inst.advance
+            self.payment_note = (
+                f"El cliente pagó {extra_credit:.2f} {invoice.currency_id.name} de más. Registrado como abono."
+            )
+
         return payment
 
     def _reactivate_services_if_no_overdue(self, subscriptions):
@@ -375,9 +484,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
     @staticmethod
     def _mark_installments_as_paid(installments, invoice, payment):
+        state = 'paid' if invoice.payment_state == 'paid' else 'pending'
         for installment in installments:
             installment.write({
-                'state': 'paid',
+                'state': state,
                 'payment_date': fields.Date.today(),
                 'invoice_id': invoice.id,
                 'payment_ref': payment.name
@@ -442,7 +552,7 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     sale_state = fields.Selection(related='installment_id.subscription_id.state', string='Estado Venta')
 
     balance = fields.Float('Saldo')
-    advance = fields.Float('Abono')
+    advance = fields.Float('Abono', related="installment_id.advance")
 
     # Campos adicionales para identificación
     is_installation_fee = fields.Boolean(related='installment_id.is_installation_fee', string='Es Instalación')
