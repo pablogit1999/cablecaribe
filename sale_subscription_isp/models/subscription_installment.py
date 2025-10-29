@@ -67,9 +67,6 @@ class SubscriptionInstallment(models.Model):
     installment_observation = fields.Char(string="Observación", compute="_compute_installment_observation",
                                           store=True, help="Descripción automática del tipo de cuota")
 
-    balance = fields.Float('Saldo')
-    advance = fields.Float('Abono')
-
 
     @api.depends('name', 'is_installation_fee', 'is_overdue_fee')
     def _compute_installment_observation(self):
