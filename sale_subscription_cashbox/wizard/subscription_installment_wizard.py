@@ -243,9 +243,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             raise UserError("Todas las cuotas seleccionadas deben ser del mismo cliente")
 
         try:
+            advance_value = self._get_customer_advance_balance(self.contract_id)
             invoice = self._create_invoice_from_installments(selected_installments)
             payment = self._create_payment_from_invoice(invoice, self.total_tx)
-            self._mark_installments_as_paid(selected_installments, invoice, payment)
+            self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
 
             # Contar tipos de cuotas procesadas
             installation_count = len(selected_installments.filtered('is_installation_fee'))
@@ -466,19 +467,136 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 subscription.subscription_state = '3_progress'
 
     @staticmethod
-    def _mark_installments_as_paid(installments, invoice, payment):
-        for installment in installments:
-            installment.write({
-                'state': 'paid',
-                'payment_date': fields.Date.today(),
-                'invoice_id': invoice.id,
-                'payment_ref': payment.name
-            })
-            # Si es cuota de instalación, se creará automáticamente el servicio por el hook en mark_as_paid
-            if (installment.name == '100000' and
-                    not installment.service_task_created):
-                installment._create_installation_service()
-            installment.quintil_tax_verificate()
+    def _mark_installments_as_paid(installments, invoice, payment, advance=0.0):
+        """
+        Distribuye payment.amount sobre installments en orden:
+
+        - Totalmente cubierta => state='paid', amount_total=0
+        - Primera parcialmente cubierta => state='pending', amount_total=faltante y se detiene
+        - Overpayment => todas 'paid' (amount_total=0)
+        - Cuotas con amount_total=0 nunca quedan 'pending'
+        - Ejecuta hooks solo para las que quedan 'paid'
+        """
+        if not installments:
+            return
+
+        currency = invoice.currency_id
+        company = invoice.company_id
+        pay_currency = getattr(payment, 'currency_id', currency) or currency
+        pay_date = getattr(payment, 'date', fields.Date.context_today(invoice))
+
+        # Obtener monto del pago en la moneda de la factura
+        pay_amount = (getattr(payment, 'amount', 0.0) or 0.0) + advance
+        if pay_currency.id != currency.id:
+            pay_amount_in_invoice_cur = pay_currency._convert(pay_amount, currency, company, pay_date)
+        else:
+            pay_amount_in_invoice_cur = pay_amount
+
+        # Total debido en este lote (sólo > 0)
+        totals = [currency.round(inst.amount_total or 0.0) for inst in installments]
+        batch_due = sum(a for a in totals if a > 0)
+
+        # Si pagas de más o igual (considerando redondeo) => pagado
+        if pay_amount_in_invoice_cur >= batch_due or currency.is_zero(batch_due - pay_amount_in_invoice_cur):
+            for inst in installments:
+                # Si la cuota ya es 0, igual marcamos como pagada (idempotente)
+                vals = {
+                    'state': 'paid',
+                    'payment_date': fields.Date.today(),
+                    'invoice_id': invoice.id,
+                    'payment_ref': payment.name,
+                    'amount_total': 0.0,
+                }
+                inst.write(vals)
+                if inst.name == '100000' and not getattr(inst, 'service_task_created', False):
+                    inst._create_installation_service()
+                inst.quintil_tax_verificate()
+            return
+
+        # Pago parcial: distribuir y parar en la primera parcial
+        remaining = max(0.0, pay_amount_in_invoice_cur)
+
+        for inst in installments:
+            due = currency.round(inst.amount_total or 0.0)
+
+            # Cuotas ya en cero: siempre pagadas
+            if currency.is_zero(due):
+                vals = {
+                    'state': 'paid',
+                    'payment_date': fields.Date.today(),
+                    'invoice_id': invoice.id,
+                    'payment_ref': payment.name,
+                    'amount_total': 0.0,
+                }
+                inst.write(vals)
+                if inst.name == '100000' and not getattr(inst, 'service_task_created', False):
+                    inst._create_installation_service()
+                inst.quintil_tax_verificate()
+                continue
+
+            # ¿Alcanza para cubrirla completa?
+            if remaining >= due or currency.is_zero(remaining - due):
+                vals = {
+                    'state': 'paid',
+                    'payment_date': fields.Date.today(),
+                    'invoice_id': invoice.id,
+                    'payment_ref': payment.name,
+                    'amount_total': 0.0,
+                }
+                inst.write(vals)
+                if inst.name == '100000' and not getattr(inst, 'service_task_created', False):
+                    inst._create_installation_service()
+                inst.quintil_tax_verificate()
+
+                remaining -= due
+                if remaining < 0:
+                    remaining = 0.0
+                continue
+
+            # No alcanza del esta es la ÚNICA que queda pendiente con el faltante
+            if remaining > 0:
+                faltante = currency.round(due - remaining)
+                # Si el faltante son sólo decimales, consideramos pagada
+                if currency.is_zero(faltante):
+                    vals = {
+                        'state': 'paid',
+                        'payment_date': fields.Date.today(),
+                        'invoice_id': invoice.id,
+                        'payment_ref': payment.name,
+                        'amount_total': 0.0,
+                    }
+                    inst.write(vals)
+                    if inst.name == '100000' and not getattr(inst, 'service_task_created', False):
+                        inst._create_installation_service()
+                    inst.quintil_tax_verificate()
+                else:
+                    vals = {
+                        'state': 'pending',
+                        'payment_date': fields.Date.today(),
+                        'invoice_id': invoice.id,
+                        'payment_ref': payment.name,
+                        'amount_total': faltante,
+                    }
+                    inst.write(vals)
+                # Ya no hay más monto para distribuir; NO tocar cuotas siguientes
+                break
+
+            # remaining == 0: no tocar cuotas siguientes (se pagarán en otro movimiento)
+            break
+
+    # def _mark_installments_as_paid(installments, invoice, payment):
+    #     for installment in installments:
+    #         installment.write({
+    #             'state': 'paid',
+    #             'payment_date': fields.Date.today(),
+    #             'invoice_id': invoice.id,
+    #             'payment_ref': payment.name
+    #         })
+    #         # Si es cuota de instalación, se creará automáticamente el servicio por el hook en mark_as_paid
+    #         if (installment.name == '100000' and
+    #                 not installment.service_task_created):
+    #             installment._create_installation_service()
+    #         installment.quintil_tax_verificate()
 
     def _get_income_account(self):
         account = self.env['account.account'].search(
