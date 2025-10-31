@@ -18,8 +18,8 @@
             <form>
                 <group>
                     <field name="user_id"/>
-                    <field name="journal_id"/>
-                    <field name="deposit_journal_id"/>
+                    <field name="journal_id" domain="[('type', '=', 'cash')]"/>
+                    <field name="deposit_journal_id" domain="[('type', '=', 'cash')]"/>
                 </group>
             </form>
         </field>

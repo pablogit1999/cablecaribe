@@ -20,6 +20,7 @@
         'reports/cashbox_session_template.xml',
         'views/cashbox_session_views.xml',
         'views/cashier_journal_views.xml',
+        'views/account_move_views.xml',
         'views/menus.xml',
     ],
     'assets': {

@@ -53,21 +53,19 @@
 
                     <notebook>
                         <page string="Pagos">
-                            <field name="payment_ids">
-                                <tree>
-                                    <field name="date" readonly="1"/>
-                                    <field name="partner_id" readonly="1"/>
-                                    <field name="amount" readonly="1"/>
-                                    <field name="journal_id" readonly="1"/>
-                                    <field name="ref" readonly="1"/>
-                                </tree>
-                            </field>
+                          <field name="payment_ids"
+                                 readonly="1"
+                                 options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}">
+                            <tree create="false" edit="false" delete="false" editable="button">
+                              <field name="date" readonly="1"/>
+                              <field name="partner_id" readonly="1"/>
+                              <field name="amount" readonly="1"/>
+                              <field name="journal_id" readonly="1"/>
+                              <field name="ref" readonly="1"/>
+                            </tree>
+                          </field>
                         </page>
-                        <!--                        <page string="Pagos por Método" name="payment_by_method" invisible="0">-->
-                        <!--                            <group>-->
-                        <!--                                <field name="payments_by_method" widget="cashbox_session_graph" readonly="1"/>-->
-                        <!--                            </group>-->
-                        <!--                        </page>-->
+
                         <page string="Totales" name="totals" invisible="state in ['draft','open']">
                             <field name="cashbox_totals_ids" nolabel="1">
                                 <tree create="0" editable="1">

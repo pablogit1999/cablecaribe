@@ -69,6 +69,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     balance = fields.Monetary('Saldo', compute='_compute_balance',currency_field='currency_id')
     advance = fields.Monetary('Abono',currency_field='currency_id', readonly=True)
 
+
     @api.depends('advance', 'total_tx', 'total_selected')
     def _compute_balance(self):
         for wizard in self:
