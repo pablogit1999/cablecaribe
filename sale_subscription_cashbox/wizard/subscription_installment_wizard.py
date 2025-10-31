@@ -69,6 +69,30 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     balance = fields.Monetary('Saldo', compute='_compute_balance',currency_field='currency_id')
     advance = fields.Monetary('Abono',currency_field='currency_id', readonly=True)
 
+    allowed_payment_journal_ids = fields.Many2many(
+        'account.journal',
+        compute='_compute_allowed_payment_journal_ids',
+        string='Diarios permitidos',
+        store=False,
+    )
+
+    @api.depends('session_id')
+    def _compute_allowed_payment_journal_ids(self):
+        Journal = self.env['account.journal']
+        for rec in self:
+            company = getattr(rec, 'company_id', self.env.company)
+            bank_domain = [('type', '=', 'bank')]
+            if 'company_id' in Journal._fields:
+                bank_domain.append(('company_id', 'in', [False, company.id]))
+            bank_ids = Journal.search(bank_domain).ids
+
+            allowed = set(bank_ids)
+            cash = rec.session_id.cash_journal_id
+            if cash and cash.type == 'cash':
+                allowed.add(cash.id)
+
+            rec.allowed_payment_journal_ids = [(6, 0, list(allowed))]
+
 
     @api.depends('advance', 'total_tx', 'total_selected')
     def _compute_balance(self):
