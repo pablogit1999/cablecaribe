@@ -171,10 +171,11 @@
                             class="btn-danger"
                             string="Crear Quotas"
                             context="{'tipo': 'DELETE'}"
-                            invisible="not quintil_flag"/>
+                            invisible="not quintil_flag"
+                    options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
                     <field name="installment_ids">
                         <tree readonly="1" decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
-                              decoration-danger="state == 'cancelled'">
+                              decoration-danger="state == 'cancelled'" create="false" edit="false" delete="false" editable="button">
                             <field name="name"/>
                             <field name="installment_observation"/>
                             <field name="subscription_id" optional="hide"/>

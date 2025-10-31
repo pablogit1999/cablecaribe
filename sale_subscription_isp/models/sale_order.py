@@ -359,6 +359,8 @@ class SaleOrder(models.Model):
                     installment_code = f"2{sequential_number:05d}"
                 current_subsidy = quintil_amount if (sub.quintil_flag and month_index <= sub.subsidy_months) else 0.0
                 # Calcular valores según tipo de cuota
+                currency = sub.currency_id or sub.company_id.currency_id
+                order_total_rounded = sub.amount_total
                 if month_index == 1 and not self.was_imported:
                     # Cuota de instalación (PASUB)
                     if sub.promotion_id and sub.promotion_id.promo_type == 'cort':
@@ -379,7 +381,7 @@ class SaleOrder(models.Model):
                         'end': end,
                         'due': due,
                         'month_index': month_index,
-                        'currency_id': sub.company_id.currency_id.id,
+                        'currency_id': currency.id,
                         'amount_internet': 0.0,
                         'amount_tv': 0.0,
                         'amount_subsidy': 0.0,
@@ -387,7 +389,7 @@ class SaleOrder(models.Model):
                         'tax_iva': tax_final,
                         'tax_911': 0.0,
                         'tax_red_cross': 0.0,
-                        'amount_total': float_round(int(final_total),2),
+                        'amount_total': order_total_rounded,
                         'promotion_applied': False,  # Instalación no tiene promoción
                     }
                     if sub.promotion_id and self.promotion_id.promo_type == 'cort' and self.promotion_id.subs_discount == 100:
@@ -422,7 +424,7 @@ class SaleOrder(models.Model):
                         'tax_iva': service_iva,
                         'tax_911': tax_911_amount,
                         'tax_red_cross': tax_red_cross_amount,
-                        'amount_total': float_round(int(final_total),2),
+                        'amount_total': order_total_rounded,
                         'promotion_applied': has_promotion,
                     }
                     if sub.promotion_id and self.promotion_id.promo_type == 'disc' and self.final_total == 0:
