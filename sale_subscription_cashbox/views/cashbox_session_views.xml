@@ -224,11 +224,26 @@
         <field name="view_mode">pivot,graph</field>
     </record>
 
-    <!-- Acción -->
-    <record id="action_cashbox_session" model="ir.actions.act_window">
-        <field name="name">Sesiones de Caja</field>
-        <field name="res_model">cashbox.session</field>
-        <field name="view_mode">tree,form</field>
-        <field name="view_id" ref="sale_subscription_cashbox.view_cashbox_session_form"/>
-    </record>
+    <!-- Acción principal -->
+<record id="action_cashbox_session" model="ir.actions.act_window">
+    <field name="name">Sesiones de Caja</field>
+    <field name="res_model">cashbox.session</field>
+    <field name="view_mode">tree,form</field>
+</record>
+
+<!-- Vista tipo tree asociada -->
+<record id="action_cashbox_session_tree_view" model="ir.actions.act_window.view">
+    <field name="sequence" eval="1"/>
+    <field name="view_mode">tree</field>
+    <field name="view_id" ref="sale_subscription_cashbox.view_cashbox_session_tree"/>
+    <field name="act_window_id" ref="action_cashbox_session"/>
+</record>
+
+<!-- Vista tipo form asociada -->
+<record id="action_cashbox_session_form_view" model="ir.actions.act_window.view">
+    <field name="sequence" eval="2"/>
+    <field name="view_mode">form</field>
+    <field name="view_id" ref="sale_subscription_cashbox.view_cashbox_session_form"/>
+    <field name="act_window_id" ref="action_cashbox_session"/>
+</record>
 </odoo>
