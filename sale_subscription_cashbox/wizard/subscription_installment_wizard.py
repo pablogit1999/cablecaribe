@@ -76,6 +76,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         store=False,
     )
 
+    amount_product = fields.Float('Monto PASUB')
+
     @api.depends('session_id')
     def _compute_allowed_payment_journal_ids(self):
         Journal = self.env['account.journal']
@@ -99,10 +101,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         for wizard in self:
             wizard.balance = wizard.total_tx + wizard.advance - wizard.total_selected
 
-    @api.onchange('total_selected', 'advance')
+    @api.onchange('total_selected', 'advance', 'amount_product')
     def _onchange_total_tx(self):
         for wizard in self:
-            wizard.total_tx = wizard.total_selected - wizard.advance
+            wizard.total_tx = wizard.total_selected - wizard.advance + wizard.amount_product
 
     @api.model
     def default_get(self, fields_list):
@@ -318,10 +320,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             elif installment.is_installation_fee:
                 # Cuota de instalación - usar producto PASUB
                 invoice_vals['invoice_line_ids'].append((0, 0, {
-                    'name': f'Instalación de Servicio - Cuota {installment.name} - Contrato: {installment.contract_number}',
+                    'name': f'Cuota {installment.name} - Contrato: {installment.contract_number}',
                     'product_id': pasub_product.id if pasub_product else False,
                     'quantity': 1,
-                    'price_unit': installment.amount_sop,
+                    'price_unit': self.amount_product,
                     'account_id': income_account.id,
                     'tax_ids': [(6, 0, pasub_product.taxes_id.ids)] if pasub_product else [],
                 }))
@@ -329,7 +331,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 # Cuotas de servicio normal - descomponer en componentes
                 if installment.amount_internet > 0 or installment.amount_tv > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
-                        'name': f'Servicio - Cuota {installment.name} - Período: {installment.start.strftime("%m/%Y")}',
+                        'name': f'Cuota {installment.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
                         'product_id': internet_product.id if internet_product else False,
                         'quantity': 1,
                         'price_unit': installment.amount_internet + installment.amount_tv,
@@ -339,19 +341,9 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                         'discount_code_id': code_discount.id,
                     }))
 
-                # if installment.amount_tv > 0:
-                #     invoice_vals['invoice_line_ids'].append((0, 0, {
-                #         'name': f'Servicio TV - Cuota {installment.name} - Período: {installment.start.strftime("%m/%Y")}',
-                #         'product_id': tv_product.id if tv_product else False,
-                #         'quantity': 1,
-                #         'price_unit': installment.amount_tv,
-                #         'account_id': income_account.id,
-                #         'tax_ids': [(6, 0, tv_product.taxes_id.ids)] if tv_product else [],
-                #     }))
-
                 if installment.amount_sop > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
-                        'name': f'Soporte Técnico - Cuota: {installment.name}',
+                        'name': f'Cuota {installment.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
                         'product_id': sop_product.id if sop_product else False,
                         'quantity': 1,
                         'price_unit': installment.amount_sop,
@@ -365,7 +357,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         service_installments = installments.filtered(lambda x: not x.is_installation_fee)
         if service_installments and total_911 > 0:
             invoice_vals['invoice_line_ids'].append((0, 0, {
-                'name': f'Impuesto 911 - Cuotas: {", ".join(service_installments.mapped("name"))}',
+                'name': f'Cuotas: {", ".join(service_installments.mapped("name"))}',
                 'product_id': tax_911_product.id if tax_911_product else False,
                 'quantity': 1,
                 'price_unit': total_911,
@@ -375,7 +367,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
         if service_installments and total_red_cross > 0:
             invoice_vals['invoice_line_ids'].append((0, 0, {
-                'name': f'Cruz Roja - Cuotas: {", ".join(service_installments.mapped("name"))}',
+                'name': f'Cuotas: {", ".join(service_installments.mapped("name"))}',
                 'product_id': tax_red_cross_product.id if tax_red_cross_product else False,
                 'quantity': 1,
                 'price_unit': total_red_cross,

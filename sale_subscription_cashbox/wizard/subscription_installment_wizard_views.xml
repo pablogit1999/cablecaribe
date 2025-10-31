@@ -100,8 +100,9 @@
                             <field name="payment_method_id"
                                    class="cashbox_big_field"
                                    required="1"
-                                   domain="[('id', 'in', allowed_payment_journal_ids)]"/>
+                                   domain="[('id', 'in', allowed_payment_journal_ids)]"
                                    options="{'no_create': True, 'no_open': True}"/>
+                            <field name="amount_product"/>
                             <field name="advance"/>
                             <field name="total_tx" widget="monetary" class="cashbox_big_field"/>
                             <field name="balance" widget="monetary" class="cashbox_big_field_red"/>
