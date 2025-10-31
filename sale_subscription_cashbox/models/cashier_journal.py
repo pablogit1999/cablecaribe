@@ -8,8 +8,7 @@ class CashierJournal(models.Model):
     user_id = fields.Many2one(
         comodel_name='res.users',
         string='Cajero',
-        required=True,
-        unique=True)
+        required=True)
     journal_id = fields.Many2one(
         comodel_name='account.journal',
         string='Diario de Caja',

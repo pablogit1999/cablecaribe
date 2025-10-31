@@ -66,7 +66,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         required=False)
     payment_note = fields.Char(string='Nota')
 
-    balance = fields.Monetary('Saldo', compute='_compute_balance',currency_field='currency_id')
+    balance = fields.Monetary('Saldo', compute='_compute_balance',currency_field='currency_id', store=True)
+
+    balance_box = fields.Html(string=' ', compute='_compute_balance_box', sanitize=False)
+
     advance = fields.Monetary('Abono',currency_field='currency_id', readonly=True)
 
     allowed_payment_journal_ids = fields.Many2many(
@@ -93,6 +96,33 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
             rec.allowed_payment_journal_ids = [(6, 0, list(allowed))]
 
+    @api.depends('advance', 'total_tx', 'total_selected', 'currency_id')
+    def _compute_balance_box(self):
+        for w in self:
+            bal = (w.total_tx or 0.0) + (w.advance or 0.0) - (w.total_selected or 0.0)
+            w.balance = bal
+
+            if not bal:
+                # vacío => visualmente no se ve nada, sin usar attrs
+                w.balance_box = ''
+                continue
+
+            currency = w.currency_id or w.env.company.currency_id
+            amount = f"{currency.symbol} {abs(bal):,.2f}"
+
+            if bal > 0:
+                title = "Monto a Abonar"
+                color = "#28a745"  # verde
+            else:
+                title = "Monto Pendiente"
+                color = "#d9534f"  # rojo
+
+            w.balance_box = f"""
+                    <div style="margin-top:8px;border-top:1px solid #ddd;padding-top:10px;text-align:center;">
+                        <div style="font-weight:bold;color:{color};">{title}</div>
+                        <div style="font-size:18px;font-weight:bold;color:{color};margin-top:4px;">{amount}</div>
+                    </div>
+                """
 
     @api.depends('advance', 'total_tx', 'total_selected')
     def _compute_balance(self):
@@ -641,10 +671,16 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     invoice_id = fields.Many2one(related='installment_id.invoice_id', string='Factura')
     sale_state = fields.Selection(related='installment_id.subscription_id.state', string='Estado Venta')
 
-    balance = fields.Float('Saldo')
+    balance = fields.Float('Saldo', compute='_compute_balance')
     advance = fields.Float('Abono', related="installment_id.advance")
 
     # Campos adicionales para identificación
     is_installation_fee = fields.Boolean(related='installment_id.is_installation_fee', string='Es Instalación')
     is_overdue_fee = fields.Boolean(related='installment_id.is_overdue_fee', string='Es Mora')
     promotion_applied = fields.Boolean(related='installment_id.promotion_applied', string='Con Promoción')
+
+
+    @api.depends('advance', 'amount_total')
+    def _compute_balance(self):
+        for wizard in self:
+            wizard.balance = wizard.amount_total - wizard.advance

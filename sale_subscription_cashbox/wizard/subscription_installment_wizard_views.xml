@@ -103,10 +103,15 @@
                                    domain="[('id', 'in', allowed_payment_journal_ids)]"
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="advance"/>
-                            <field name="total_tx" widget="monetary" class="cashbox_big_field"/>
-                            <field name="balance" widget="monetary" class="cashbox_big_field_red"/>
+                            <field name="total_tx" widget="monetary" class="cashbox_big_field_red"/>
+
+                            <field name="balance" widget="monetary" class="cashbox_big_field_red" invisible="1"/>
                             <field name="payment_note"/>
+                            <div>
+                                <field name="balance_box" widget="html" nolabel="1" readonly="1"/>
+                            </div>
                         </group>
+
                     </group>
 
                 </sheet>
