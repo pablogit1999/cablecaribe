@@ -76,8 +76,6 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         store=False,
     )
 
-    amount_product = fields.Float('Monto PASUB')
-
     @api.depends('session_id')
     def _compute_allowed_payment_journal_ids(self):
         Journal = self.env['account.journal']
@@ -101,10 +99,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         for wizard in self:
             wizard.balance = wizard.total_tx + wizard.advance - wizard.total_selected
 
-    @api.onchange('total_selected', 'advance', 'amount_product')
+    @api.onchange('total_selected', 'advance')
     def _onchange_total_tx(self):
         for wizard in self:
-            wizard.total_tx = wizard.total_selected - wizard.advance + wizard.amount_product
+            wizard.total_tx = wizard.total_selected - wizard.advance
 
     @api.model
     def default_get(self, fields_list):
@@ -323,7 +321,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                     'name': f'Cuota {installment.name} - Contrato: {installment.contract_number}',
                     'product_id': pasub_product.id if pasub_product else False,
                     'quantity': 1,
-                    'price_unit': self.amount_product,
+                    'price_unit': installment.amount_sop,
                     'account_id': income_account.id,
                     'tax_ids': [(6, 0, pasub_product.taxes_id.ids)] if pasub_product else [],
                 }))

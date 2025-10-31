@@ -389,7 +389,7 @@ class SaleOrder(models.Model):
                         'tax_iva': tax_final,
                         'tax_911': 0.0,
                         'tax_red_cross': 0.0,
-                        'amount_total': order_total_rounded,
+                        'amount_total': float_round(int(final_total),2),
                         'promotion_applied': False,  # Instalación no tiene promoción
                     }
                     if sub.promotion_id and self.promotion_id.promo_type == 'cort' and self.promotion_id.subs_discount == 100:
@@ -424,7 +424,7 @@ class SaleOrder(models.Model):
                         'tax_iva': service_iva,
                         'tax_911': tax_911_amount,
                         'tax_red_cross': tax_red_cross_amount,
-                        'amount_total': order_total_rounded,
+                        'amount_total': float_round(int(final_total),2),
                         'promotion_applied': has_promotion,
                     }
                     if sub.promotion_id and self.promotion_id.promo_type == 'disc' and self.final_total == 0:
