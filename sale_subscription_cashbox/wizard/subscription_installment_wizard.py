@@ -96,43 +96,46 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
             rec.allowed_payment_journal_ids = [(6, 0, list(allowed))]
 
-    @api.depends('advance', 'total_tx', 'total_selected', 'currency_id')
-    def _compute_balance_box(self):
-        for w in self:
-            bal = (w.total_tx or 0.0) + (w.advance or 0.0) - (w.total_selected or 0.0)
-            w.balance = bal
-
-            if not bal:
-                # vacío => visualmente no se ve nada, sin usar attrs
-                w.balance_box = ''
-                continue
-
-            currency = w.currency_id or w.env.company.currency_id
-            amount = f"{currency.symbol} {abs(bal):,.2f}"
-
-            if bal > 0:
-                title = "Monto a Abonar"
-                color = "#28a745"  # verde
-            else:
-                title = "Monto Pendiente"
-                color = "#d9534f"  # rojo
-
-            w.balance_box = f"""
-                    <div style="margin-top:8px;border-top:1px solid #ddd;padding-top:10px;text-align:center;">
-                        <div style="font-weight:bold;color:{color};">{title}</div>
-                        <div style="font-size:18px;font-weight:bold;color:{color};margin-top:4px;">{amount}</div>
-                    </div>
-                """
 
     @api.depends('advance', 'total_tx', 'total_selected')
     def _compute_balance(self):
         for wizard in self:
             wizard.balance = wizard.total_tx + wizard.advance - wizard.total_selected
 
+    @api.depends('advance', 'total_tx', 'total_selected', 'currency_id')
+    def _compute_balance_box(self):
+        for w in self:
+            bal = (w.total_tx or 0.0) + (w.advance or 0.0) - (w.total_selected or 0.0)
+            w.balance = bal
+
+            currency = w.currency_id or w.env.company.currency_id
+            decimals = getattr(currency, 'decimal_places', 2)
+            rounded_bal = round(bal, decimals)
+
+            if abs(rounded_bal) < 10 ** (-decimals):
+                w.balance_box = ''
+                continue
+
+            amount = f"{currency.symbol} {abs(rounded_bal):,.{decimals}f}"
+
+            if rounded_bal > 0:
+                title = "Monto a Abonar"
+                color = "#28a745"
+            else:
+                title = "Monto Pendiente"
+                color = "#d9534f"
+
+            w.balance_box = f"""
+                <div style="margin-top:8px; border-top:1px solid #ddd; padding-top:10px; text-align:center;">
+                    <div style="font-weight:bold; color:{color};">{title}</div>
+                    <div style="font-size:18px; font-weight:bold; color:{color}; margin-top:4px;">{amount}</div>
+                </div>
+            """
+
     @api.onchange('total_selected', 'advance')
     def _onchange_total_tx(self):
         for wizard in self:
-            wizard.total_tx = wizard.total_selected - wizard.advance
+            wizard.total_tx = (wizard.total_selected - wizard.advance)
 
     @api.model
     def default_get(self, fields_list):
@@ -525,7 +528,6 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                     'payment_date': fields.Date.today(),
                     'invoice_id': invoice.id,
                     'payment_ref': payment.name,
-                    'amount_total': 0.0,
                 }
                 inst.write(vals)
                 if inst.name == '100000' and not getattr(inst, 'service_task_created', False):
@@ -546,7 +548,6 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                     'payment_date': fields.Date.today(),
                     'invoice_id': invoice.id,
                     'payment_ref': payment.name,
-                    'amount_total': 0.0,
                 }
                 inst.write(vals)
                 if inst.name == '100000' and not getattr(inst, 'service_task_created', False):
@@ -561,7 +562,6 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                     'payment_date': fields.Date.today(),
                     'invoice_id': invoice.id,
                     'payment_ref': payment.name,
-                    'amount_total': 0.0,
                 }
                 inst.write(vals)
                 if inst.name == '100000' and not getattr(inst, 'service_task_created', False):
@@ -583,7 +583,6 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                         'payment_date': fields.Date.today(),
                         'invoice_id': invoice.id,
                         'payment_ref': payment.name,
-                        'amount_total': 0.0,
                     }
                     inst.write(vals)
                     if inst.name == '100000' and not getattr(inst, 'service_task_created', False):
@@ -595,13 +594,9 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                         'payment_date': fields.Date.today(),
                         'invoice_id': invoice.id,
                         'payment_ref': payment.name,
-                        'amount_total': faltante,
                     }
                     inst.write(vals)
-                # Ya no hay más monto para distribuir; NO tocar cuotas siguientes
                 break
-
-            # remaining == 0: no tocar cuotas siguientes (se pagarán en otro movimiento)
             break
 
     # def _mark_installments_as_paid(installments, invoice, payment):
