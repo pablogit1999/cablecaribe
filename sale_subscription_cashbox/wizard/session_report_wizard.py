@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models, _
+from odoo import  fields, models, _
 from odoo.exceptions import UserError
 import base64
 from io import BytesIO
 
-class MwCashboxSessionReportWizard(models.TransientModel):
-    _name = "mw.cashbox.session.report.wizard"
+class CashboxSessionReportWizard(models.TransientModel):
+    _name = "cashbox.session.report.wizard"
     _description = "Reporte de cierre de caja ISP"
 
-    session_id = fields.Many2one("mw.cashbox.session", required=True, ondelete="cascade")
+    session_id = fields.Many2one("cashbox.session", required=True, ondelete="cascade")
     export_format = fields.Selection([("pdf","PDF"),("xlsx","XLSX")], default="pdf", required=True)
 
     def action_export(self):
@@ -18,7 +18,7 @@ class MwCashboxSessionReportWizard(models.TransientModel):
         return self._export_xlsx()
 
     def _export_pdf(self):
-        return self.env.ref("mw_subscription_cashbox_isp.report_cashbox_session").report_action(self.session_id)
+        return self.env.ref("sale_subscription_cashbox.report_cashbox_session").report_action(self.session_id)
 
     def _export_xlsx(self):
         try:
@@ -30,7 +30,7 @@ class MwCashboxSessionReportWizard(models.TransientModel):
         output = BytesIO()
         import xlsxwriter
         wb = xlsxwriter.Workbook(output, {"in_memory": True})
-        ws = wb.add_worksheet("Cierre ISP")
+        ws = wb.add_worksheet("Cierre Caja")
         headers = ["Cliente","Contrato","Concepto","Producto","Cantidad","Precio","Total","Factura","Pago","FSM/Task","SmartOLT"]
         for c,h in enumerate(headers):
             ws.write(0,c,h)
@@ -62,10 +62,10 @@ class MwCashboxSessionReportWizard(models.TransientModel):
         output.seek(0)
         data = output.read()
         attachment = self.env["ir.attachment"].create({
-            "name": f"Cierre_ISP_{self.session_id.name}.xlsx",
+            "name": f"Cierre_caja_{self.session_id.name}.xlsx",
             "type": "binary",
             "datas": base64.b64encode(data),
-            "res_model": "mw.cashbox.session",
+            "res_model": "cashbox.session",
             "res_id": self.session_id.id,
             "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         })

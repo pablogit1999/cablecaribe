@@ -132,10 +132,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 </div>
             """
 
-    @api.onchange('total_selected', 'advance')
-    def _onchange_total_tx(self):
-        for wizard in self:
-            wizard.total_tx = (wizard.total_selected - wizard.advance)
+    # @api.onchange('total_selected', 'advance')
+    # def _onchange_total_tx(self):
+    #     for wizard in self:
+    #         wizard.total_tx = (wizard.total_selected - wizard.advance)
 
     @api.model
     def default_get(self, fields_list):
@@ -179,7 +179,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         self.subscription_id = contract
         self.currency_id = contract.currency_id
         self.advance = self._get_customer_advance_balance(contract)
-        self._onchange_total_tx()
+        # self._onchange_total_tx()
         domain = [('subscription_id', '=', contract.id)]
         if self.state_filter != 'all':
             domain.append(('state', '=', self.state_filter))
