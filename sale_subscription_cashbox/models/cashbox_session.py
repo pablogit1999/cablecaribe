@@ -199,6 +199,17 @@ class CashboxSession(models.Model):
         for record in self:
             record.action_close()
 
+    def action_open_isp_report_wizard(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Reporte de Cierre ISP"),
+            "res_model": "mw.cashbox.session.report.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_session_id": self.id},
+        }
+
 
 class CashboxSessionTotals(models.Model):
     _name = "cashbox.session.totals"

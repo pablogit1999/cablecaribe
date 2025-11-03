@@ -1,0 +1,10 @@
+<odoo>
+  <report
+    id="report_cashbox_session"
+    model="mw.cashbox.session"
+    string="Reporte de Cierre ISP"
+    report_type="qweb-pdf"
+    name="mw_subscription_cashbox_isp.report_cashbox_session_document"
+    file="mw_subscription_cashbox_isp.report_cashbox_session_document"
+  />
+</odoo>

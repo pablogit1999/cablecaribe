@@ -34,6 +34,7 @@
                             class="btn-secondary"/>
                     <button name="action_post" type="object" string="Contabilizar" invisible="state not in ['closed']"
                             class="btn-success"/>
+                     <button name="action_open_isp_report_wizard" type="object" string="Reporte de Cierre ISP" class="btn-secondary"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,open,closed,posted"/>
                 </header>
                 <sheet>

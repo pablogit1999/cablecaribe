@@ -8,3 +8,4 @@ sale_subscription_cashbox.access_cashbox_close_wizard,access_cashbox_close_wizar
 access_simple_sales_wizard,Simple Sales Wizard,model_simple_sales_wizard,,1,1,1,1
 access_subscription_installment_wizard,subscription.installment.wizard,model_subscription_installment_wizard,base.group_user,1,1,1,1
 access_subscription_installment_wizard_line,subscription.installment.wizard.line,model_subscription_installment_wizard_line,base.group_user,1,1,1,1
+access_mw_cashbox_session_report_wizard,report wizard,model_mw_cashbox_session_report_wizard,base.group_user,1,0,1,0
