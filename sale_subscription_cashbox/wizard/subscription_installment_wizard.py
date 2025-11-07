@@ -55,8 +55,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         'subscription.installment.wizard.line', 'wizard_id', string='Cuotas')
     total_selected = fields.Monetary(
         string='Total Seleccionado', compute='_compute_totals', currency_field='currency_id')
-    total_tx = fields.Monetary(
+    total_selected_final = fields.Monetary(
         string='Monto a cobrar', currency_field='currency_id')
+    total_tx = fields.Monetary(
+        string='Monto recibido', currency_field='currency_id')
     count_selected = fields.Integer(
         string='Cuotas Seleccionadas', compute='_compute_totals')
     currency_id = fields.Many2one(
@@ -132,10 +134,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 </div>
             """
 
-    # @api.onchange('total_selected', 'advance')
-    # def _onchange_total_tx(self):
-    #     for wizard in self:
-    #         wizard.total_tx = (wizard.total_selected - wizard.advance)
+    @api.onchange('total_selected', 'advance')
+    def _onchange_total_selected_final(self):
+        for wizard in self:
+            wizard.total_selected_final = round((wizard.total_selected - wizard.advance),2)
 
     @api.model
     def default_get(self, fields_list):
@@ -179,7 +181,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         self.subscription_id = contract
         self.currency_id = contract.currency_id
         self.advance = self._get_customer_advance_balance(contract)
-        # self._onchange_total_tx()
+        self._onchange_total_selected_final()
         domain = [('subscription_id', '=', contract.id)]
         if self.state_filter != 'all':
             domain.append(('state', '=', self.state_filter))
@@ -221,7 +223,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 if unreconciled > 0:
                     advance_total += unreconciled
 
-        return advance_total
+        return round(advance_total,2)
 
     @api.onchange('state_filter')
     def _onchange_state_filter(self):
@@ -237,7 +239,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     def _compute_totals(self):
         for wizard in self:
             selected_lines = wizard.installment_ids.filtered('selected')
-            wizard.total_selected = sum(selected_lines.mapped('amount_total'))
+            wizard.total_selected = round(sum(selected_lines.mapped('amount_total')),2)
             wizard.count_selected = len(selected_lines)
 
     def action_process_installments(self):
