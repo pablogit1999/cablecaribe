@@ -10,7 +10,7 @@
     'author': 'Manexware S.A.',
     'category': 'Subscription',
     'website': 'www.manexware.com',
-    'depends': ['sale', 'sale_subscription', 'smartolt_connector', 'account','base_geolocalize'],
+    'depends': ['sale_subscription', 'smartolt_connector', 'cr_electronic_invoice','industry_fsm'],
     'data': [
         'security/ir.model.access.csv',
         'data/cable_caribe_quintil_data.xml',

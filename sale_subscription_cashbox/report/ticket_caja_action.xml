@@ -1,10 +1,9 @@
 <odoo>
-  <report
-      id="action_ticket_caja_report"
-      model="ir.actions.report"
-      string="Ticket de Caja"
-      report_type="qweb-pdf"
-      name="sale_subscription_cashbox.report_ticket_caja_document"
-      file="sale_subscription_cashbox.report_ticket_caja_document"
-  />
+    <record id="action_ticket_caja_report" model="ir.actions.report">
+        <field name="name">Ticket de Caja</field>
+        <field name="model">subscription.installment.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_subscription_cashbox.report_ticket_caja_document</field>
+        <field name="report_file">sale_subscription_cashbox.report_ticket_caja_document</field>
+    </record>
 </odoo>

@@ -7,7 +7,7 @@
     'author': 'Manexware S.A.',
     'website': 'www.manexware.com',
     'license': 'GPL-3',
-    'depends': ['base', 'payment', 'account', 'sale_subscription_isp'],
+    'depends': ['cr_electronic_invoice', 'sale_subscription_isp'],
     'data': [
         'data/ir_sequence.xml',
         'security/security.xml',
@@ -20,6 +20,7 @@
         "report/cashbox_session_report_actions.xml",
         "report/ticket_caja_template.xml",
         "report/ticket_caja_action.xml",
+        'views/account_payment_views.xml',
         'views/cashbox_session_views.xml',
         'views/cashier_journal_views.xml',
         'views/account_move_views.xml',
@@ -28,8 +29,8 @@
     'assets': {
         'web.assets_backend': [
             'sale_subscription_cashbox/static/src/css/cashbox.css',
-            'cashbox_service/static/src/js/cashbox_session_graph.js',
-            'cashbox_service/static/src/xml/cashbox_session_graph_widget.xml',
+            'sale_subscription_cashbox/static/src/js/cashbox_session_graph.js',
+            'sale_subscription_cashbox/static/src/xml/cashbox_session_graph_widget.xml',
         ],
     },
     'demo': [''],

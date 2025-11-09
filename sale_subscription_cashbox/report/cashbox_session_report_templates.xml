@@ -5,12 +5,12 @@
         <div class="page">
           <h2>Reporte de Cierre ISP - <t t-esc="session.name"/></h2>
           <p>Usuario: <t t-esc="session.user_id.display_name"/></p>
-          <p>Diario: <t t-esc="session.journal_id.display_name"/></p>
+          <p>Diario: <t t-esc="session.cash_journal_id.display_name"/></p>
           <p>Estado: <t t-esc="session.state"/></p>
-          <p>Saldo inicial: <t t-esc="session.opening_balance"/></p>
-          <p>Total cobrado: <t t-esc="session.amount_total"/></p>
-          <p>Saldo contado: <t t-esc="session.closing_balance"/></p>
-          <p>Diferencia: <t t-esc="session.amount_counted_diff"/></p>
+          <p>Saldo inicial: <t t-esc="session.start_balance"/></p>
+          <p>Total cobrado: <t t-esc="session.expected_balance"/></p>
+          <p>Saldo contado: <t t-esc="session.end_balance"/></p>
+          <p>Diferencia: <t t-esc="session.difference"/></p>
           <h3>Cobros</h3>
           <table class="table table-sm">
             <thead>
@@ -32,16 +32,16 @@
               <t t-foreach="session.payment_ids" t-as="p">
                 <tr>
                   <td><t t-esc="p.partner_id.display_name"/></td>
-                  <td><t t-esc="(p.contract_id.code or p.contract_id.name) if p.contract_id else ''"/></td>
-                  <td><t t-esc="dict(p._fields['concept'].selection).get(p.concept, '')"/></td>
-                  <td><t t-esc="p.product_id.display_name"/></td>
-                  <td class="text-right"><t t-esc="p.quantity"/></td>
-                  <td class="text-right"><t t-esc="p.price_unit"/></td>
-                  <td class="text-right"><t t-esc="p.amount_total"/></td>
-                  <td><t t-esc="p.move_id.name or ''"/></td>
-                  <td><t t-esc="p.payment_id.name or ''"/></td>
-                  <td><t t-esc="p.fsm_order_ref or ''"/></td>
-                  <td><t t-esc="(p.smartolt_response or '')[:80]"/></td>
+                  <td><t t-esc="(p.contract_id.contract_number or p.contract_id.name) if p.contract_id else ''"/></td>
+                  <td><!--<t t-esc="dict(p._fields['concept'].selection).get(p.concept, '')"/>--></td>
+                  <td><!--<t t-esc="p.product_id.display_name"/>--></td>
+                  <td class="text-right"><!--<t t-esc="p.quantity"/>--></td>
+                  <td class="text-right"><!--<t t-esc="p.price_unit"/>--></td>
+                  <td class="text-right"><!--<t t-esc="p.amount_total"/>--></td>
+                  <td><!--<t t-esc="p.move_id.name or ''"/>--></td>
+                  <td><!--<t t-esc="p.payment_id.name or ''"/>--></td>
+                  <td><!--<t t-esc="p.fsm_order_ref or ''"/>--></td>
+                  <td><!--<t t-esc="(p.smartolt_response or '')[:80]"/>--></td>
                 </tr>
               </t>
             </tbody>

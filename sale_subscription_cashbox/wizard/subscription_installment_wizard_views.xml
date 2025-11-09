@@ -116,6 +116,7 @@
                 </sheet>
 
                 <footer>
+                    <button string="Imprimir" name="print_ticket" type="object"/>
                     <button string="Cancelar" special="cancel" class="btn-secondary"/>
                     <button name="action_process_installments"
                             string="Procesar"

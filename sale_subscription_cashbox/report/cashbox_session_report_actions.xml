@@ -1,10 +1,11 @@
 <odoo>
-  <report
-    id="report_cashbox_session"
-    model="mw.cashbox.session"
-    string="Reporte de Cierre ISP"
-    report_type="qweb-pdf"
-    name="mw_subscription_cashbox_isp.report_cashbox_session_document"
-    file="mw_subscription_cashbox_isp.report_cashbox_session_document"
-  />
+    <record id="report_cashbox_session" model="ir.actions.report">
+        <field name="name">Cierre ISP</field>
+        <field name="model">cashbox.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_subscription_cashbox.report_cashbox_session_document</field>
+        <field name="report_file">sale_subscription_cashbox.report_cashbox_session_document</field>
+        <field name="binding_model_id" ref="sale_subscription_cashbox.model_cashbox_session"/>
+        <field name="binding_type">report</field>
+    </record>
 </odoo>

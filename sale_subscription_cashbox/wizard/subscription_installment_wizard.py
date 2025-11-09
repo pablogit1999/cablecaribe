@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, Command
 from odoo.exceptions import UserError
 
 
@@ -39,7 +39,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         comodel_name='sale.order',
         string='Suscripción',
         readonly=True,
-        context={"form_view_ref": "sale_subscription_isp.cc_isp_sale_form_view"}
+        # context={"form_view_ref": "sale_subscription_isp.cc_isp_sale_form_view"}
     )
     state_filter = fields.Selection([
         ('all', 'Todas'), ('pending', 'Pendientes'),
@@ -438,6 +438,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             if not payment_method_line:
                 raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
 
+            installment_ids = []
+            for installment in self.installment_ids.filtered(lambda x:x.selected):
+                installment_ids.append(Command.link(installment.installment_id.id))
+
             payment = self.env['account.payment'].create({
                 'payment_type': 'inbound',
                 'partner_type': 'customer',
@@ -449,6 +453,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 'cashbox_session_id': self.session_id.id,
                 'contract': contract_ref,
                 'ref': f'Pago cuotas contrato {contract_ref}',
+                'contract_id': self.contract_id.id,
+                'installment_ids': installment_ids
             })
             payment.action_post()
 
@@ -641,6 +647,17 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             immediate_term = self.env.ref('account.account_payment_term_immediate', raise_if_not_found=False)
             if immediate_term:
                 invoice.invoice_payment_term_id = immediate_term.id
+
+    def print_ticket(self):
+        return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report').report_action(self)
+        # return {
+        #     'type': 'ir.actions.act_window',
+        #     'res_model': self._name,
+        #     'res_id': self.id,
+        #     'view_mode': 'form',
+        #     'target': 'new',
+        #     'context': self.env.context,
+        # }
 
 
 class SubscriptionInstallmentWizardLine(models.TransientModel):

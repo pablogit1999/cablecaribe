@@ -1,4 +1,4 @@
-from odoo import models, fields, api, Command
+from odoo import models, fields, api, Command, _
 from odoo.exceptions import UserError
 from collections import defaultdict
 
@@ -204,7 +204,7 @@ class CashboxSession(models.Model):
         return {
             "type": "ir.actions.act_window",
             "name": _("Reporte de Cierre ISP"),
-            "res_model": "mw.cashbox.session.report.wizard",
+            "res_model": "cashbox.session.report.wizard",
             "view_mode": "form",
             "target": "new",
             "context": {"default_session_id": self.id},
