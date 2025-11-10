@@ -116,6 +116,15 @@ class SubscriptionInstallment(models.Model):
             #         old_state != 'paid'):  # Solo si cambió de estado
             #     rec.subscription_id.update_subsidy_months_count()
 
+    @api.constrains('invoice_id')
+    def set_quote_state(self):
+        for rec in self:
+            if rec.invoice_id.payment_state == 'paid':
+                rec.state = 'paid'
+                rec.payment_date = fields.Date.today()
+                if rec.name == '100000' and not rec.service_task_created:
+                    rec._create_installation_service()
+
     def quintil_tax_verificate(self):
         for rec in self:
             # old_state = rec.state
@@ -123,7 +132,6 @@ class SubscriptionInstallment(models.Model):
                     not rec.is_installation_fee and
                     not rec.is_overdue_fee):
                 rec.subscription_id.update_subsidy_months_count()
-
 
     def _create_installation_service(self):
         """Crear tarea de servicio cuando se paga la instalación"""
@@ -310,3 +318,139 @@ class SubscriptionInstallment(models.Model):
             if record.invoice_id:
                 html_preview = record.invoice_id.preview_invoice()
                 return html_preview
+
+    def _create_invoice_from_installments(self, installments, payment_method_id=False):
+        if not payment_method_id:
+            payment_method_id = self.env.ref("cr_electronic_invoice.PaymentMethods_1").id
+        partner = installments[0].partner_id
+        invoice_vals = {
+            'partner_id': partner.id, 'move_type': 'out_invoice',
+            'invoice_date': fields.Date.today(), 'invoice_line_ids': [],
+            'payment_methods_id': payment_method_id,
+        }
+
+        # Agrupar por tipo de componente
+        total_911 = sum(installments.mapped('tax_911'))
+        total_red_cross = sum(installments.mapped('tax_red_cross'))
+
+        # Obtener cuentas contables
+        income_account = self._get_income_account()
+        tax_account = self._get_tax_account()
+
+        # Buscar productos
+
+        internet_product = self.env['product.product'].search(
+            [('name', 'ilike', installments.subscription_id.sale_plan_id.name)], limit=1)
+        sop_product = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
+        pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
+        mora_product = self.env['product.product'].search([('default_code', '=', 'MORA')], limit=1)
+        tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+        tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+
+        sale_iva = self.env['account.tax'].search(
+            [('tax_code', '=', '01'), ('name', '=', 'IVA'), ('type_tax_use', '=', 'sale')])
+        sale_iva_0 = self.env['account.tax'].search(
+            [('tax_code', '=', '01'), ('name', '=', 'IVA 0%'), ('type_tax_use', '=', 'sale')])
+        code_discount = self.env['discount.code'].search([('code', '=', '07')])
+
+        for installment in installments:
+            # Determinar tipo de cuota y facturar apropiadamente
+            if installment.is_overdue_fee:
+                # Cuota de mora - usar producto MORA
+                invoice_vals['invoice_line_ids'].append((0, 0, {
+                    'name': f'{mora_product.name} - Mora por Cuota Vencida - {installment.name} - Contrato: {installment.contract_number}',
+                    'product_id': mora_product.id if mora_product else False,
+                    'quantity': 1,
+                    'price_unit': installment.amount_sop,
+                    'account_id': income_account.id,
+                    'tax_ids': [(6, 0, mora_product.taxes_id.ids)] if mora_product else [],
+                }))
+            elif installment.is_installation_fee:
+                # Cuota de instalación - usar producto PASUB
+                invoice_vals['invoice_line_ids'].append((0, 0, {
+                    'name': f'{pasub_product.name} - Cuota {installment.name} - Contrato: {installment.contract_number}',
+                    'product_id': pasub_product.id if pasub_product else False,
+                    'quantity': 1,
+                    'price_unit': installment.amount_sop,
+                    'account_id': income_account.id,
+                    'tax_ids': [(6, 0, pasub_product.taxes_id.ids)] if pasub_product else [],
+                }))
+            else:
+                # Cuotas de servicio normal - descomponer en componentes
+                if installment.amount_internet > 0 or installment.amount_tv > 0:
+                    invoice_vals['invoice_line_ids'].append((0, 0, {
+                        'name': f'{internet_product.name} Cuota {installment.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
+                        'product_id': internet_product.id if internet_product else False,
+                        'quantity': 1,
+                        'price_unit': installment.amount_internet + installment.amount_tv,
+                        'account_id': income_account.id,
+                        'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
+                        'discount': installment.promotion_discount_percent,
+                        'discount_code_id': code_discount.id,
+                    }))
+
+                if installment.amount_sop > 0:
+                    invoice_vals['invoice_line_ids'].append((0, 0, {
+                        'name': f'{sop_product.name} - Cuota {installment.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
+                        'product_id': sop_product.id if sop_product else False,
+                        'quantity': 1,
+                        'price_unit': installment.amount_sop,
+                        'account_id': income_account.id,
+                        'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
+                        'discount': installment.promotion_discount_percent,
+                        'discount_code_id': code_discount.id,
+                    }))
+
+        # Agregar impuestos adicionales solo para cuotas de servicio
+        service_installments = installments.filtered(lambda x: not x.is_installation_fee)
+        if service_installments and total_911 > 0:
+            invoice_vals['invoice_line_ids'].append((0, 0, {
+                'name': f'{tax_911_product.name} - Cuotas: {", ".join(service_installments.mapped("name"))}',
+                'product_id': tax_911_product.id if tax_911_product else False,
+                'quantity': 1,
+                'price_unit': total_911,
+                'account_id': tax_account.id,
+                'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
+            }))
+
+        if service_installments and total_red_cross > 0:
+            invoice_vals['invoice_line_ids'].append((0, 0, {
+                'name': f'{tax_red_cross_product.name} - Cuotas: {", ".join(service_installments.mapped("name"))}',
+                'product_id': tax_red_cross_product.id if tax_red_cross_product else False,
+                'quantity': 1,
+                'price_unit': total_red_cross,
+                'account_id': tax_account.id,
+                'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
+            }))
+
+        invoice = self.env['account.move'].create(invoice_vals)
+        self._ensure_payment_terms(invoice)
+        invoice.action_post()
+        return invoice
+
+    def _get_income_account(self):
+        account = self.env['account.account'].search(
+            [('account_type', '=', 'income'), ('company_id', '=', self.env.company.id)], limit=1)
+        if not account:
+            account = self.env['account.account'].search(
+                [('code', '=like', '4%'), ('company_id', '=', self.env.company.id)], limit=1)
+        if not account:
+            raise UserError("No se encontró una cuenta de ingresos configurada.")
+        return account
+
+    def _get_tax_account(self):
+        account = self.env['account.account'].search(
+            [('account_type', '=', 'liability_current'), ('name', 'ilike', 'impuesto'),
+             ('company_id', '=', self.env.company.id)], limit=1)
+        if not account:
+            account = self.env['account.account'].search(
+                [('code', '=like', '2%'), ('company_id', '=', self.env.company.id)], limit=1)
+        if not account:
+            account = self._get_income_account()
+        return account
+
+    def _ensure_payment_terms(self, invoice):
+        if not invoice.invoice_payment_term_id:
+            immediate_term = self.env.ref('account.account_payment_term_immediate', raise_if_not_found=False)
+            if immediate_term:
+                invoice.invoice_payment_term_id = immediate_term.id

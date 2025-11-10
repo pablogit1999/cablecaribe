@@ -12,8 +12,8 @@
         'static/description/icon.png',
     ],
 
-    'depends': ['mail', 'product', 'cr_electronic_invoice',
-                'sale_subscription', 'account', 'smartolt_connector',
+    'depends': ['cr_electronic_invoice',
+                'smartolt_connector',
                 'sale_subscription_isp'],
 
     'data': [

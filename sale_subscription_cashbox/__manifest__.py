@@ -7,7 +7,7 @@
     'author': 'Manexware S.A.',
     'website': 'www.manexware.com',
     'license': 'GPL-3',
-    'depends': ['cr_electronic_invoice', 'sale_subscription_isp'],
+    'depends': ['sale_subscription_isp'],
     'data': [
         'data/ir_sequence.xml',
         'security/security.xml',

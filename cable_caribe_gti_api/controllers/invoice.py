@@ -22,10 +22,10 @@ class InvoiceImpl:
                         for sale_order in sale_order_ids:
                             quote_ids = env['subscription.installment'].sudo().search(
                                 [('partner_id', '=', client_id.id), ('contract_number', '=', sale_order.contract_number),
-                                 ('state', '=', 'pending')], order='date asc')
+                                 ('state', '=', 'pending')], order='end asc')
                             if quote_ids:
                                 for quote in quote_ids:
-                                    amount = round(quote.amount_total, 2)
+                                    amount = int(round(quote.amount_total, 2))
                                     period = self.get_period(quote)
                                     response_data.append({
                                         "CODIGO": 0,
@@ -131,7 +131,7 @@ class InvoiceImpl:
                     quote_id = env['subscription.installment'].sudo().search(
                         [('partner_id', '=', client_id.id), ('name', '=', invoice)])
                     if quote_id:
-                        amount = round(quote_id.amount_total, 2)
+                        amount = int(round(quote_id.amount_total, 2))
                         response_data.append({
                             "CODIGO": 0,
                             "CODIGORUBRO": 1,
@@ -175,29 +175,29 @@ class InvoiceImpl:
                     quote_id = env['subscription.installment'].sudo().search(
                         [('partner_id', '=', client_id.id), ('name', '=', invoice)])
                     quote_ids_old = env['subscription.installment'].sudo().search(
-                            [('partner_id', '=', client_id.id), ('state', '=', 'paid')],  order='date asc', limit=1)
+                            [('partner_id', '=', client_id.id), ('state', '=', 'paid')],  order='end asc', limit=1)
 
-                    if quote_id and len(quote_ids_old)==1:
-                        if quote_id.start == quote_ids_old.start:
-                            if amount == round(quote_id.amount_total, 2):
-                                invoice_id = quote_id.create_invoice()
-                                param_data = {
-                                    'invoice_id': invoice_id.id,
-                                    'payment_date': datetime.datetime.today(),
-                                    'amount': amount,
-                                    'currency': 'CRC',
-                                    'communication': '%s %s %s' % (bank, branch, str(note)),
-                                    'journal': 'GTI'
-                                }
-                                invoice_id.api_create_payments(None, None, param_data=param_data)
-                                quote_id.state = 'paid'
-                                response_data = 0
-                            else:
-                                response_data = 8
-                        else:
-                            response_data = 7
+                    # if quote_id and len(quote_ids_old)==1:
+                    # if quote_id.start == quote_ids_old.start:
+                    if amount == int(round(quote_id.amount_total, 2)):
+                        invoice_id = quote_id.create_invoice()
+                        param_data = {
+                            'invoice_id': invoice_id.id,
+                            'payment_date': datetime.datetime.today(),
+                            'amount': amount,
+                            'currency': 'CRC',
+                            'communication': '%s %s %s' % (bank, branch, str(note)),
+                            'journal': 'GTI'
+                        }
+                        invoice_id.api_create_payments(None, None, param_data=param_data)
+                        quote_id.state = 'paid'
+                        response_data = 0
                     else:
-                        response_data = 3
+                        response_data = 8
+                    # else:
+                    #     response_data = 7
+                    # else:
+                    #     response_data = 3
                 else:
                     response_data = 5
                     _logger.info("Error datos de entrada")
@@ -275,8 +275,8 @@ class InvoiceImpl:
         if not isinstance(period, str) or len(period) > 8:
             response_data = 5
         # Monto	Es el monto total de las facturas a pagar.	18	Decimal (16, 2)
-        amount = params.get('Monto')
-        if not isinstance(amount, float) or len(str(amount)) > 19:
+        amount = int(params.get('Monto'))
+        if not isinstance(amount, int) or len(str(amount)) > 21:
             response_data = 5
         # Banco	Código de banco donde se realizó el pago.	5	String
         bank = params.get('Banco')
@@ -288,7 +288,7 @@ class InvoiceImpl:
             response_data = 5
         # NotaCredito	Es la nota de crédito 	20	Decimal (18, 2)
         note = params.get('NotaCredito')
-        if not isinstance(note, float) or len(str(note)) > 21:
+        if not isinstance(note, str) or len(str(note)) > 21:
             response_data = 5
         return amount, bank, branch, invoice, note, response_data, vat
 
@@ -326,7 +326,7 @@ class InvoiceImpl:
 
     @api.model
     def get_period(self, quote):
-        period = '00%s%s' % (quote.start.year, quote.month_index.zfill(2))
+        period = '00%s%s' % (quote.start.year, str(quote.month_index).zfill(2))
         return period
 
     @api.model
