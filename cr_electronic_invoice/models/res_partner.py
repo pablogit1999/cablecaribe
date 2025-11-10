@@ -26,7 +26,8 @@ class PartnerElectronic(models.Model):
     )
     payment_methods_id = fields.Many2one(
         comodel_name="payment.methods",
-        string="Payment Method"
+        string="Payment Method",
+        default=lambda self: self.env.ref("cr_electronic_invoice.PaymentMethods_1").id
     )
     export = fields.Boolean(
         string="It's export",
