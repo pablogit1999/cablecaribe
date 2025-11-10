@@ -23,6 +23,7 @@ class SaleOrder(models.Model):
         string='Quintil',
         store=True)
     subsidy_months = fields.Integer(string="Meses de subsidio")
+    subsidy_months_old = fields.Integer(string="Meses de subsidio anterior")
     alert_flag = fields.Boolean(
         string='seleccionar quintil?',
         required=False)
@@ -131,6 +132,7 @@ class SaleOrder(models.Model):
     was_imported = fields.Boolean(
         string='Fue importado',
         required=False)
+    advance_balance = fields.Monetary("Abonos", compute='compute_advance_balance')
 
     @api.depends('quote_due')
     def _compute_quote_due_flag(self):
@@ -511,7 +513,7 @@ class SaleOrder(models.Model):
             ])
 
             # Actualizar contador
-            record.subsidy_months = paid_service_installments
+            record.subsidy_months = paid_service_installments + record.subsidy_months
 
             _logger.info(
                 f"Suscripción {record.contract_number}: {paid_service_installments} cuotas pagadas de subsidio")
@@ -546,6 +548,24 @@ class SaleOrder(models.Model):
                 'type': 'success',
             }
         )
+
+    def compute_advance_balance(self):
+        """Busca pagos del cliente asociados al contrato (por referencia)
+        que no estén conciliados, y devuelve el total como abono disponible."""
+        for record in self:
+            payments = self.env['account.payment'].search([
+                ('partner_id', '=', record.partner_id.id),
+                ('state', '=', 'posted'),
+                ('contract_id', '=', record.id),
+            ])
+            advance_total = 0.0
+            for pay in payments:
+                receivable_lines = pay.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_receivable')
+                for line in receivable_lines:
+                    unreconciled = abs(line.amount_residual)
+                    if unreconciled > 0:
+                        advance_total += unreconciled
+            record.advance_balance =  round(advance_total,2)
 
     # def _after_payment_automations(self):
     #     for rec in self:
@@ -590,24 +610,17 @@ class SaleOrder(models.Model):
         env = self.env
         ref = False
         try:
-            if "fsm.order" in env.registry.models:
-                order = env["fsm.order"].create({
-                    "name": _("Traslado por cobro %s") % (rec.id,),
-                    "customer_id": rec.partner_id.id,
-                    "description": _("Servicio de traslado de equipo"),
-                })
-                ref = f"fsm.order:{order.id}"
-            else:
-                Task = env["project.task"]
-                vals = {
-                    "name": _("Traslado por cobro %s") % (rec.id,),
-                    "partner_id": rec.partner_id.id,
-                    "description": _("Servicio de traslado de equipo"),
-                }
-                if "is_fsm" in Task._fields:
-                    vals["is_fsm"] = True
-                task = Task.create(vals)
-                ref = f"project.task:{task.id}"
+
+            Task = env["project.task"]
+            vals = {
+                "name": _("Traslado por cobro %s") % (rec.id,),
+                "partner_id": rec.partner_id.id,
+                "description": _("Servicio de traslado de equipo"),
+            }
+            if "is_fsm" in Task._fields:
+                vals["is_fsm"] = True
+            task = Task.create(vals)
+            ref = f"project.task:{task.id}"
         except Exception as e:
             raise UserError(_("No se pudo crear la orden de traslado: %s") % e)
         rec.fsm_order_ref = ref

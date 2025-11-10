@@ -52,24 +52,6 @@ class ProjectTask(models.Model):
             # fallback obligatorio
             task.onu_serial_domain = [('id', '=', False)]
 
-    def action_create_device_delivery(self):
-        picking = self.env['stock.picking'].create({
-            'partner_id': self.partner_id.id,
-            'picking_type_id': self.env.ref('stock.picking_type_out').id,
-            'location_id': self.env.ref('stock.stock_location_cuadrilla').id,
-            'location_dest_id': self.env.ref('stock.stock_location_customers').id,
-            'origin': f'Entrega dispositivos - {fields.Date.today()}',
-            'move_ids_without_package': [(0, 0, {
-                'name': 'Dispositivo para instalación',
-                'product_id': self.subscription_device_id.product_id.id if self.subscription_device_id else False,
-                'product_uom_qty': 1,
-                'product_uom': self.subscription_device_id.product_id.uom_id.id if self.subscription_device_id else False,
-            })]
-        })
-        self.subscription_device_id.state = 'assigned'
-        self.device_delivery_picking_id = picking.id
-        return True
-
     def action_authorize_device(self):
         self.ensure_one()
         messages = []
@@ -100,8 +82,8 @@ class ProjectTask(models.Model):
                                 # _logger.info("vlan_dict: %s", vlan_dict)
                                 vlan = vlan_dict['vlan']
                                 # _logger.info("vlan: %s", vlan)
-                                upload_speed_profile_name = self.sale_order_id.sale_plan_id.upload_speed_profile_name
-                                download_speed_profile_name = self.sale_order_id.sale_plan_id.download_speed_profile_name
+                                upload_speed_profile_name = self.sale_order_id.sale_plan_id.speed_profile_up
+                                download_speed_profile_name = self.sale_order_id.sale_plan_id.speed_profile_down
                                 payload_authorize = {
                                     'olt_id': olt_id,
                                     'pon_type': onu_id['pon_type'],
@@ -221,16 +203,16 @@ class ProjectTask(models.Model):
         res = super().action_fsm_validate(stop_running_timers=stop_running_timers)
         # Si es instalación y hay ONUS
         if self.it_is_an_installation and self.onu_serial_ids:
-            tech_location = task.user_id.stock_location_id
-            client_location = task.partner_id.property_stock_customer
+            tech_location = self.user_ids[0].stock_location_id
+            client_location = self.partner_id.property_stock_customer
             picking = self.env['stock.picking'].create({
                 'picking_type_id': self.env.ref('stock.picking_type_internal').id,
                 'location_id': tech_location.id,
                 'location_dest_id': client_location.id,
-                'partner_id': task.partner_id.id,
-                'origin': task.name,
+                'partner_id': self.partner_id.id,
+                'origin': self.name,
             })
-            for lot in task.onu_serial_ids:
+            for lot in self.onu_serial_ids:
                 move = self.env['stock.move'].create({
                     'name': lot.product_id.display_name,
                     'product_id': lot.product_id.id,
@@ -244,13 +226,13 @@ class ProjectTask(models.Model):
                     'move_id': move.id,
                     'product_id': lot.product_id.id,
                     'lot_id': lot.id,
-                    'qty_done': 1,
+                    'quantity': 1,
                     'product_uom_id': lot.product_id.uom_id.id,
                     'location_id': tech_location.id,
                     'location_dest_id': client_location.id,
                 })
                 # Actualizar contrato en el lote
-                lot.write({'subscription_id': task.sale_order_id.id})
+                lot.write({'subscription_id': self.sale_order_id.id})
             picking.action_confirm()
             picking.action_assign()
             picking.button_validate()

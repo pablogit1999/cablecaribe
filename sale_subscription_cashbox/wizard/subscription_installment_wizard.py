@@ -180,7 +180,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         self.partner_longitude = contract.partner_longitude
         self.subscription_id = contract
         self.currency_id = contract.currency_id
-        self.advance = self._get_customer_advance_balance(contract)
+        self.advance = contract.advance_balance
         self._onchange_total_selected_final()
         domain = [('subscription_id', '=', contract.id)]
         if self.state_filter != 'all':
@@ -276,10 +276,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
         try:
             subscription_installment = self.env['subscription.installment']
-            advance_value = self._get_customer_advance_balance(self.contract_id)
+            advance_value = self.contract_id.advance_balance
             invoice = subscription_installment._create_invoice_from_installments(selected_installments, self.payment_method_id.payment_methods_id.id)
             payment = self._create_payment_from_invoice(invoice, self.total_tx)
-            self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
+            # self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
 
             # Contar tipos de cuotas procesadas
             installation_count = len(selected_installments.filtered('is_installation_fee'))
@@ -304,7 +304,6 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         except Exception as e:
             raise UserError(f"Error al procesar cuotas: {str(e)}")
 
-
     def _create_payment_from_invoice(self, invoice, amount):
         partner = invoice.partner_id
         contract_ref = self.contract_id.contract_number
@@ -312,9 +311,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         prev_payments = self.env['account.payment'].search([
             ('partner_id', '=', partner.id),
             ('state', '=', 'posted'),
-            ('ref', 'ilike', contract_ref),
+            ('contract_id', '=', self.contract_id.id),
         ])
 
+        # se usa para buscar abonos previos
         for pay in prev_payments:
             credit_lines = pay.line_ids.filtered(
                 lambda l: l.account_id.account_type == 'asset_receivable'

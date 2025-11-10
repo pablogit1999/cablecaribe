@@ -68,6 +68,11 @@ class SubscriptionInstallment(models.Model):
                                           store=True, help="Descripción automática del tipo de cuota")
     balance = fields.Float('Saldo')
     advance = fields.Float('Abono')
+    invoice_payment_state = fields.Selection(
+        related='invoice_id.payment_state',
+        store=True,
+        string="Estado de pago"
+    )
 
 
     @api.depends('name', 'is_installation_fee', 'is_overdue_fee')
@@ -116,12 +121,13 @@ class SubscriptionInstallment(models.Model):
             #         old_state != 'paid'):  # Solo si cambió de estado
             #     rec.subscription_id.update_subsidy_months_count()
 
-    @api.constrains('invoice_id')
+    @api.constrains('invoice_payment_state')
     def set_quote_state(self):
         for rec in self:
-            if rec.invoice_id.payment_state == 'paid':
+            if rec.invoice_payment_state == 'paid':
                 rec.state = 'paid'
                 rec.payment_date = fields.Date.today()
+                rec.quintil_tax_verificate()
                 if rec.name == '100000' and not rec.service_task_created:
                     rec._create_installation_service()
 
@@ -426,6 +432,8 @@ class SubscriptionInstallment(models.Model):
         invoice = self.env['account.move'].create(invoice_vals)
         self._ensure_payment_terms(invoice)
         invoice.action_post()
+        for installment in installments:
+            installment.write({'invoice_id': invoice.id})
         return invoice
 
     def _get_income_account(self):

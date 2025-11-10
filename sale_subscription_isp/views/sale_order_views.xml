@@ -57,6 +57,7 @@
                 <field name="price_internet"/>
                 <field name="price_tv"/>
                 <field name="penalidad"/>
+                <field name="advance_balance"/>
                 <field name="type_contract"/>
                 <span class="o_form_label o_td_label" name="address_name">
                     Dirección

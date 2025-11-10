@@ -11,13 +11,10 @@
  - Al terminar el servicio, trasladar ONUs a bodega del cliente y registrar el contrato.
     """,
     "author": "Manexware S.A.",
-    "website": "http://www.manexware.com",
+    "website": "https://www.manexware.com",
     "license": "LGPL-3",
     "depends": [
-        'base', 'project',
         'industry_fsm',
-        "account",
-        "contacts",
         "incrementing_sequence_mixin",
         'sale_subscription_isp',
         "smartolt_connector",

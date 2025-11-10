@@ -141,14 +141,10 @@ class SmartOLTOnu(models.Model):
                 if not isinstance(data, list):
                     raise UserError(_("La respuesta de SmartOLT no contiene una lista válida."))
                 onu = self.create(self.create_onu_vals(data[0]))
-                ethernet_ports = item.get('ethernet_ports')
-                service_ports = item.get('service_ports')
-                voip_service = item.get('voip_service')
-                voip_ports = item.get('voip_ports')
-                onu.write({
+                ethernet_ports = data.get('ethernet_ports')
+                voip_ports = data.get('voip_ports')
+                onu.onu_type_id.write({
                     'ethernet_ports': ethernet_ports,
-                    'service_ports': service_ports,
-                    'voip_service': voip_service,
                     'voip_ports': voip_ports,
                 })
             except Exception as e:
@@ -166,14 +162,10 @@ class SmartOLTOnu(models.Model):
             if not isinstance(data, list):
                 raise UserError(_("La respuesta de SmartOLT no contiene una lista válida."))
             onu = self.write(self.create_onu_vals(data[0]))
-            ethernet_ports = item.get('ethernet_ports')
-            service_ports = item.get('service_ports')
-            voip_service = item.get('voip_service')
-            voip_ports = item.get('voip_ports')
-            onu.write({
+            ethernet_ports = data.get('ethernet_ports')
+            voip_ports = data.get('voip_ports')
+            onu.onu_type_id.write({
                 'ethernet_ports': ethernet_ports,
-                'service_ports': service_ports,
-                'voip_service': voip_service,
                 'voip_ports': voip_ports,
             })
         except Exception as e:
@@ -281,7 +273,7 @@ class SmartOLTOnu(models.Model):
             for item in data:
                 record = self.search([('unique_external_id', '=', item.get('unique_external_id'))], limit=1)
                 if record:
-                    write(self.create_onu_vals(item))
+                    record.write(self.create_onu_vals(item))
                 else:
                     self.create(self.create_onu_vals(item))
             return {
