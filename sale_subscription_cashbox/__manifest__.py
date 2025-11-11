@@ -18,7 +18,7 @@
         'wizard/subscription_installment_wizard_views.xml',
         "report/cashbox_session_report_templates.xml",
         "report/cashbox_session_report_actions.xml",
-        "report/ticket_caja_template.xml",
+        "report/ticket_caja_template2.xml",
         "report/ticket_caja_action.xml",
         'views/account_payment_views.xml',
         'views/cashbox_session_views.xml',

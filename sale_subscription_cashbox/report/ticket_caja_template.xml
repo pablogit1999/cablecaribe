@@ -1,58 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-  <template id="report_ticket_caja_document">
-    <t t-call="web.html_container">
-      <div class="page">
-        <div style="text-align:center;">
-          <strong>Cable Caribe</strong><br/>
-          Calle Rojitas #<br/>
-          C.P. 14500, Siquirres, Limón<br/>
-          Tel. 2768767600<br/>
-          <strong>Sucursal:</strong> Pago en Línea GTI
-        </div>
-        <hr style="margin:4px 0;"/>
-        <div>
-          <strong>Recibo:</strong> <!--<t t-esc="data['values'].get('recibo')"/>--><br/>
-          <strong>Fecha:</strong><!-- <t t-esc="data['values'].get('fecha')"/>--><br/>
-          <strong>Contrato:</strong><!-- <t t-esc="data['values'].get('contrato')"/>--><br/>
-          <strong>Cliente:</strong> <!--<t t-esc="data['values'].get('cliente')"/>--><br/>
-          <strong>Ciudad:</strong> <!--<t t-esc="data['values'].get('ciudad')"/>--><br/>
-          <strong>Cajero:</strong> <!--<t t-esc="data['values'].get('cajero')"/>-->
-        </div>
-        <hr style="margin:4px 0;"/>
-        <table style="width:100%;">
-          <tbody>
-            <tr>
-              <td><!--<t t-esc="data['values'].get('descripcion')"/>--></td>
-              <td style="text-align:right;">¢<!--<t t-esc="format(data['values'].get('subtotal', 0), ',.3f')"/>--></td>
-            </tr>
-            <tr>
-              <td>I.V.A.</td>
-              <td style="text-align:right;">¢<!--<t t-esc="format(data['values'].get('iva', 0), ',.3f')"/>--></td>
-            </tr>
-            <tr>
-              <td><strong>TOTAL</strong></td>
-              <td style="text-align:right;"><strong>¢<!--<t t-esc="format(data['values'].get('total', 0), ',.3f')"/>--></strong></td>
-            </tr>
-          </tbody>
-        </table>
-        <br/>
-        <strong>Cantidad con Letra:</strong><br/>
-        <!--<t t-esc="data['values'].get('cantidad_letras')"/>-->
-        <hr style="margin:4px 0;"/>
-        <div>
-          <strong>Periodo Pagado:</strong> <!--<t t-esc="data['values'].get('periodo')"/>--><br/>
-          <strong>Próximo pago antes del:</strong> <!--<t t-esc="data['values'].get('proximo_pago')"/>--><br/>
-          <strong>Referencia nueva:</strong> <!--<t t-esc="data['values'].get('ref_nueva')"/>--><br/>
-          <strong>Referencia anterior:</strong> <!--<t t-esc="data['values'].get('ref_anterior')"/>--><br/>
-          <strong>Hora:</strong> <!--<t t-esc="data['values'].get('hora')"/>-->
-        </div>
-        <br/>
-        <div style="text-align:center;">
-          Gracias por su preferencia<br/>
-          Es un gusto atenderle 😊
-        </div>
-      </div>
-    </t>
-  </template>
+    <template id="report_ticket_caja_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <div class="page" style="width:300px;">
+                    <div style="text-align:center;">
+                        <strong>Cable Caribe</strong><br/>
+                        Calle Rojitas #<br/>
+                        C.P. 14500, Siquirres, Limón<br/>
+                        Tel. 2768767600<br/>
+                        <strong>Sucursal:</strong> Pago en Línea GTI
+                    </div>
+                    <hr style="margin:4px 0;"/>
+                    <div>
+                        <strong>Recibo:</strong> <!--<t t-esc="data['values'].get('recibo')"/>--><br/>
+                        <strong>Fecha:</strong><!-- <t t-esc="data['values'].get('fecha')"/>--><br/>
+                        <strong>Contrato:</strong><!-- <t t-esc="data['values'].get('contrato')"/>--><br/>
+                        <strong>Cliente:</strong><span t-field="doc.partner_id"/><br/>
+                        <strong>Ciudad:</strong> <!--<t t-esc="data['values'].get('ciudad')"/>--><br/>
+                        <strong>Cajero:</strong> <!--<t t-esc="data['values'].get('cajero')"/>-->
+                    </div>
+                    <hr style="margin:4px 0;"/>
+                    <table style="width:100%;">
+                        <tbody>
+                            <tr>
+                                <td><!--<t t-esc="data['values'].get('descripcion')"/>--></td>
+                                <td style="text-align:right;">₡<!--<t t-esc="format(data['values'].get('subtotal', 0), ',.3f')"/>--></td>
+                            </tr>
+                            <tr>
+                                <td>I.V.A.</td>
+                                <td style="text-align:right;">₡<!--<t t-esc="format(data['values'].get('iva', 0), ',.3f')"/>--></td>
+                            </tr>
+                            <tr>
+                                <td><strong>TOTAL</strong></td>
+                                <td style="text-align:right;"><strong>₡<!--<t t-esc="format(data['values'].get('total', 0), ',.3f')"/>--></strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <br/>
+                    <strong>Cantidad con Letra:</strong><br/>
+                    <!--<t t-esc="data['values'].get('cantidad_letras')"/>-->
+                    <hr style="margin:4px 0;"/>
+                    <div>
+                        <strong>Periodo Pagado:</strong> <!--<t t-esc="data['values'].get('periodo')"/>--><br/>
+                        <strong>Próximo pago antes del:</strong> <!--<t t-esc="data['values'].get('proximo_pago')"/>--><br/>
+                        <strong>Referencia nueva:</strong> <!--<t t-esc="data['values'].get('ref_nueva')"/>--><br/>
+                        <strong>Referencia anterior:</strong> <!--<t t-esc="data['values'].get('ref_anterior')"/>--><br/>
+                        <strong>Hora:</strong> <!--<t t-esc="data['values'].get('hora')"/>-->
+                    </div>
+                    <br/>
+                    <div style="text-align:center;">
+                        Gracias por su preferencia<br/>
+                        Es un gusto atenderle
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
 </odoo>
