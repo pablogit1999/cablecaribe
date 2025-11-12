@@ -538,8 +538,9 @@ class SubscriptionQuickCreate(models.TransientModel):
         if result is None:
             search = geo_obj.geo_query_address(city=city, state=state, country=country)
             result = geo_obj.geo_find(search, force_country=country)
-            self.partner_latitude = float(result[0])
-            self.partner_longitude = float(result[1])
+            if result:
+                self.partner_latitude = float(result[0])
+                self.partner_longitude = float(result[1])
         else:
             self.partner_latitude = float(result[0])
             self.partner_longitude = float(result[1])

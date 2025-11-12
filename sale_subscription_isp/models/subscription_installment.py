@@ -167,11 +167,20 @@ class SubscriptionInstallment(models.Model):
                 'it_is_an_installation': True,
                 'planned_date_begin': fields.Date.today(),
                 'date_deadline': fields.Date.today() + timedelta(days=2),
-                'subscription_service_address': self.partner_id.contact_address,
                 'sale_order_id': record.subscription_id.id,
+                'subs_street': self.subscription_id.street,
+                'subs_street2': self.subscription_id.street2,
+                'subs_city': self.subscription_id.city,
+                'subs_zip': self.subscription_id.zip,
+                'subs_country_id': self.subscription_id.country_id.id,
+                'subs_state_id': self.subscription_id.state_id.id,
+                'subs_county_id': self.subscription_id.county_id.id,
+                'subs_neighborhood_id': self.subscription_id.neighborhood_id.id,
+                'subs_district_id': self.subscription_id.district_id.id,
+                'subs_partner_latitude': self.subscription_id.partner_latitude,
+                'subs_partner_longitude': self.subscription_id.partner_longitude,
             })
             record.service_task_created = True
-
             return service_task
         return None
 

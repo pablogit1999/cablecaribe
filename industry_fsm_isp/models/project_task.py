@@ -24,6 +24,7 @@ class ProjectTask(models.Model):
     )
     zone = fields.Char(string='Zona')
     odb = fields.Char(string='ODB', default='Splitter325')
+    nap = fields.Char(string='NAP')
     authorize_state = fields.Boolean(
         string='Autorizada',
         readonly=False,
@@ -132,19 +133,6 @@ class ProjectTask(models.Model):
                 }
             }
         return notification
-        # for onu in self.onu_serial_ids:
-        #     result_msg = self.sale_order_id.action_authorize_service(onu.name, self.zone, self.odb, self.onu_mode)
-        #     messages.append(result_msg)
-        # if messages:
-        #     self.smartolt_message = "\n".join(messages)
-        # return {
-        #     'type': 'ir.actions.act_window',
-        #     'res_model': 'project.task',
-        #     'view_mode': 'form',
-        #     'views': [(self.env.ref('project.view_task_form2').id, 'form')],
-        #     'res_id': self.id,
-        #     'target': 'main',  # abre en el marco principal y limpia las migas
-        # }
 
     def action_activate_device(self):
         self.ensure_one()

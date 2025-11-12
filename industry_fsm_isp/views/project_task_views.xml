@@ -21,7 +21,7 @@
                                 icon="fa-bolt"/>
                         <button name="action_activate_device"
                                 type="object"
-                                string="Activar TR069"
+                                string="Activar"
                                 title="Activar dispositivos"
                                 class="oe_stat_button btn-primary"
                                 invisible="not authorize_state or onu_activated"
@@ -48,11 +48,48 @@
                             <field name="zone" invisible="1"/>
                             <field name="odb" invisible="1"/>
                             <field name="onu_mode"/>
-                            <field name="authorize_state" readonly="False"/>
+                            <field name="nap"/>
+                            <field name="authorize_state" readonly="True"/>
                             <field name="onu_activated" readonly="True"/>
                         </group>
-                        <group string="Dirección de la instalación">
-                            <field name="subscription_service_address"/>
+                        <group string="Dirección de la instalación" readonly="True">
+                            <field name="subs_street"/>
+                            <field name="subs_street2"/>
+                            <field name="subs_country_id" options='{"no_open": True, "no_create": True}'/>
+                            <field name="subs_state_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('country_id', '=', subs_country_id)]"/>
+                            <field name="subs_city" invisible="subs_country_id == %(base.cr)d"/>
+                            <field name="subs_county_id"
+                                   class="o_address_state"
+                                   placeholder="Canton"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="subs_country_id != %(base.cr)d"
+                                   domain="[('state_id', '=', subs_state_id)]"
+                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'zip': subs_zip}"/>
+                            <field name="subs_district_id"
+                                   class="o_address_state"
+                                   placeholder="District"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="subs_country_id != %(base.cr)d"
+                                   domain="[('county_id', '=', subs_county_id)]"
+                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'county_id': subs_county_id, 'zip': subs_zip}"/>
+                            <field name="subs_neighborhood_id"
+                                   class="o_address_state"
+                                   placeholder="Neighborhood"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="subs_country_id != %(base.cr)d"
+                                   domain="[('district_id', '=', subs_district_id)]"
+                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'county_id': subs_county_id, 'district_id': subs_district_id, 'zip': subs_zip}"/>
+                            <field name="subs_zip" placeholder="ZIP" class="o_address_zip"/>
+
+                            <label for="subs_partner_latitude" string="Geo Location"/>
+                            <div>
+                                <span>Lat : <field name="subs_partner_latitude" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                                <span>Long: <field name="subs_partner_longitude" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                            </div>
                             <field name="task_checklist_ok"/>
                         </group>
                     </group>
