@@ -373,7 +373,7 @@ class SubscriptionInstallment(models.Model):
             if installment.is_overdue_fee:
                 # Cuota de mora - usar producto MORA
                 invoice_vals['invoice_line_ids'].append((0, 0, {
-                    'name': f'{mora_product.name} - Mora por Cuota Vencida - {installment.name} - Contrato: {installment.contract_number}',
+                    'name': f'{mora_product.name} - Contrato: {installment.contract_number}',
                     'product_id': mora_product.id if mora_product else False,
                     'quantity': 1,
                     'price_unit': installment.amount_sop,
@@ -383,7 +383,7 @@ class SubscriptionInstallment(models.Model):
             elif installment.is_installation_fee:
                 # Cuota de instalación - usar producto PASUB
                 invoice_vals['invoice_line_ids'].append((0, 0, {
-                    'name': f'{pasub_product.name} - Cuota {installment.name} - Contrato: {installment.contract_number}',
+                    'name': f'{pasub_product.name} - Contrato: {installment.contract_number}',
                     'product_id': pasub_product.id if pasub_product else False,
                     'quantity': 1,
                     'price_unit': installment.amount_sop,
@@ -394,7 +394,7 @@ class SubscriptionInstallment(models.Model):
                 # Cuotas de servicio normal - descomponer en componentes
                 if installment.amount_internet > 0 or installment.amount_tv > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
-                        'name': f'{internet_product.name} Cuota {installment.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
+                        'name': f'{internet_product.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
                         'product_id': internet_product.id if internet_product else False,
                         'quantity': 1,
                         'price_unit': installment.amount_internet + installment.amount_tv,
@@ -406,7 +406,7 @@ class SubscriptionInstallment(models.Model):
 
                 if installment.amount_sop > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
-                        'name': f'{sop_product.name} - Cuota {installment.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
+                        'name': f'{sop_product.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
                         'product_id': sop_product.id if sop_product else False,
                         'quantity': 1,
                         'price_unit': installment.amount_sop,
@@ -420,22 +420,22 @@ class SubscriptionInstallment(models.Model):
         service_installments = installments.filtered(lambda x: not x.is_installation_fee)
         if service_installments and total_911 > 0:
             invoice_vals['invoice_line_ids'].append((0, 0, {
-                'name': f'{tax_911_product.name} - Cuotas: {", ".join(service_installments.mapped("name"))}',
+                'name': f'{tax_911_product.name}',
                 'product_id': tax_911_product.id if tax_911_product else False,
                 'quantity': 1,
                 'price_unit': total_911,
                 'account_id': tax_account.id,
-                'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
+                # 'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
             }))
 
         if service_installments and total_red_cross > 0:
             invoice_vals['invoice_line_ids'].append((0, 0, {
-                'name': f'{tax_red_cross_product.name} - Cuotas: {", ".join(service_installments.mapped("name"))}',
+                'name': f'{tax_red_cross_product.name}',
                 'product_id': tax_red_cross_product.id if tax_red_cross_product else False,
                 'quantity': 1,
                 'price_unit': total_red_cross,
                 'account_id': tax_account.id,
-                'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
+                # 'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
             }))
 
         invoice = self.env['account.move'].create(invoice_vals)

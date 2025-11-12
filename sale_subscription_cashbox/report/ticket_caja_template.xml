@@ -2,58 +2,88 @@
 <odoo>
     <template id="report_ticket_caja_document">
         <t t-call="web.html_container">
-            <t t-foreach="docs" t-as="doc">
-                <div class="page" style="width:300px;">
-                    <div style="text-align:center;">
-                        <strong>Cable Caribe</strong><br/>
-                        Calle Rojitas #<br/>
-                        C.P. 14500, Siquirres, Limón<br/>
-                        Tel. 2768767600<br/>
-                        <strong>Sucursal:</strong> Pago en Línea GTI
+            <t t-call="web.basic_layout">
+                <t t-foreach="docs" t-as="doc">
+                    <div class="page" style="width:80mm;">
+                        <t t-set="values" t-value="doc._get_ticket_values()"/>
+                        <br></br>
+                        <div style="text-align:center;">
+                            <strong>Cable Caribe</strong><br/>
+                            Calle Rojitas #<br/>
+                            C.P. 14500, Siquirres, Limón<br/>
+                            Tel. 2768767600<br/>
+                            <strong>Sucursal:</strong> Pago en Línea GTI
+                        </div>
+                        <hr style="margin:4px 0;"/>
+                        <div>
+                            <strong>Recibo:</strong><span t-field="doc.name"/><br/>
+                            <strong>Fecha:</strong><span t-field="doc.date"/><br/>
+                            <strong>Contrato:</strong><span t-field="doc.contract_id.contract_number"/><br/>
+                            <strong>Cliente:</strong><span t-field="doc.partner_id"/><br/>
+                            <strong>Ciudad:</strong> <span t-field="doc.partner_id.city"/><br/>
+                            <strong>Cajero:</strong><span t-field="doc.create_uid"/>
+                        </div>
+                        <hr style="margin:4px 0; border-top: 2px solid black;"/>
+                        <hr style="margin:4px 0; border-top: 2px solid black;"/>
+                        <table style="width:100%;">
+                            <tbody>
+                                <t t-foreach="values['lines']" t-as="line">
+                                    <tr>
+                                        <td><t t-esc="line['description']"/></td>
+                                        <td style="text-align:right;">₡ <t t-esc="line['amount']"/></td>
+                                    </tr>
+                                    <tr t-if="line['period']">
+                                        <td><t t-esc="line['period']"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <hr style="margin:4px 0; border-top: 2px solid black;"/>
+                        <hr style="margin:4px 0; border-top: 2px solid black;"/>
+                        <span>Cantidad con Letra:</span><br/>
+                        <strong><t t-esc="values['amount_in_text']"/></strong>
+                        <table style="width:100%;">
+                            <tbody>
+                                <tr>
+                                    <td style="text-align:right;">SUBTOTAL:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['subtotal']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;">911:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['911']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;">CRUZ ROJA:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['cruz_roja']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;">I.V.A.:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['iva']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;"><strong>TOTAL:</strong></td>
+                                    <td style="text-align:right;"><strong>₡ <t t-esc="values['total']"/></strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <br/>
+                        <!--                    <strong>Cantidad con Letra:</strong><br/>-->
+                        <!--<t t-esc="data['values'].get('cantidad_letras')"/>-->
+                        <hr style="margin:4px 0;"/>
+                        <div>
+                            <!--<strong>Periodo Pagado:</strong>--> <!--<t t-esc="data['values'].get('periodo')"/>--><br/>
+                            <!--<strong>Próximo pago antes del:</strong>--> <!--<t t-esc="data['values'].get('proximo_pago')"/>--><br/>
+                            <!--<strong>Referencia nueva:</strong>--> <!--<t t-esc="data['values'].get('ref_nueva')"/>--><br/>
+                            <!--<strong>Referencia anterior:</strong>--> <!--<t t-esc="data['values'].get('ref_anterior')"/>--><br/>
+                            <strong>Hora:</strong> <t t-esc="values['create_time']"/>
+                        </div>
+                        <br/>
+                        <div style="text-align:center;">
+                            Gracias por su preferencia<br/>
+                            Es un gusto atenderle
+                        </div>
                     </div>
-                    <hr style="margin:4px 0;"/>
-                    <div>
-                        <strong>Recibo:</strong> <!--<t t-esc="data['values'].get('recibo')"/>--><br/>
-                        <strong>Fecha:</strong><!-- <t t-esc="data['values'].get('fecha')"/>--><br/>
-                        <strong>Contrato:</strong><!-- <t t-esc="data['values'].get('contrato')"/>--><br/>
-                        <strong>Cliente:</strong><span t-field="doc.partner_id"/><br/>
-                        <strong>Ciudad:</strong> <!--<t t-esc="data['values'].get('ciudad')"/>--><br/>
-                        <strong>Cajero:</strong> <!--<t t-esc="data['values'].get('cajero')"/>-->
-                    </div>
-                    <hr style="margin:4px 0;"/>
-                    <table style="width:100%;">
-                        <tbody>
-                            <tr>
-                                <td><!--<t t-esc="data['values'].get('descripcion')"/>--></td>
-                                <td style="text-align:right;">₡<!--<t t-esc="format(data['values'].get('subtotal', 0), ',.3f')"/>--></td>
-                            </tr>
-                            <tr>
-                                <td>I.V.A.</td>
-                                <td style="text-align:right;">₡<!--<t t-esc="format(data['values'].get('iva', 0), ',.3f')"/>--></td>
-                            </tr>
-                            <tr>
-                                <td><strong>TOTAL</strong></td>
-                                <td style="text-align:right;"><strong>₡<!--<t t-esc="format(data['values'].get('total', 0), ',.3f')"/>--></strong></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <br/>
-                    <strong>Cantidad con Letra:</strong><br/>
-                    <!--<t t-esc="data['values'].get('cantidad_letras')"/>-->
-                    <hr style="margin:4px 0;"/>
-                    <div>
-                        <strong>Periodo Pagado:</strong> <!--<t t-esc="data['values'].get('periodo')"/>--><br/>
-                        <strong>Próximo pago antes del:</strong> <!--<t t-esc="data['values'].get('proximo_pago')"/>--><br/>
-                        <strong>Referencia nueva:</strong> <!--<t t-esc="data['values'].get('ref_nueva')"/>--><br/>
-                        <strong>Referencia anterior:</strong> <!--<t t-esc="data['values'].get('ref_anterior')"/>--><br/>
-                        <strong>Hora:</strong> <!--<t t-esc="data['values'].get('hora')"/>-->
-                    </div>
-                    <br/>
-                    <div style="text-align:center;">
-                        Gracias por su preferencia<br/>
-                        Es un gusto atenderle
-                    </div>
-                </div>
+                </t>
             </t>
         </t>
     </template>

@@ -80,7 +80,7 @@ else:
             partner = PARTNER.search([('vat', '=', identificacion)], limit=1)
             if partner:
                 partner.write({
-                    'subsidy_months': numero_cuota,  # Número de Cuota
+                    'subsidy_months_old': numero_cuota,  # Número de Cuota
                     'quintil_id': quintil_obj.id  # Quintil encontrado en la base de datos
                 })
                 print(f"  Contacto actualizado: {identificacion}")
