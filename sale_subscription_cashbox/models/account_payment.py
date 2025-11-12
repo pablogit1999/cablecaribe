@@ -1,10 +1,63 @@
+
+from num2words import num2words
+
 from odoo import models, fields
+
 
 
 class AccountPayment(models.Model):
     _inherit = 'account.payment'
 
     cashbox_session_id = fields.Many2one('cashbox.session', string="Sesión de Caja")
+
+    def _get_ticket_values(self):
+
+        hora_local = self.create_date.astimezone().strftime("%I:%M:%S %p")
+        create_time = hora_local.replace("AM", "a. m.").replace("PM", "p. m.")
+        lines = []
+        subtotal = 0
+        tax_911 = 0.0
+        cruz_roja = 0.0
+        iva = 0.0
+        total = 0.0
+        for invoice in self.reconciled_invoice_ids:
+            for invoice_line in invoice.invoice_line_ids:
+                if invoice_line.product_id.default_code not in ['02', '99']:
+                    if len(invoice_line.name.split("-")) > 0:
+                        description = invoice_line.name.split("-")[0]
+                        period = invoice_line.name.split("-")[1]
+                    else:
+                        description = invoice_line.name
+                        period = ""
+                    lines.append({'description': description,"period": period,'amount': '%.3f' % invoice_line.price_subtotal})
+                    subtotal += invoice_line.price_subtotal
+                if invoice_line.product_id.default_code == '02':
+                    cruz_roja += invoice_line.price_subtotal
+                if invoice_line.product_id.default_code == '99':
+                    tax_911 += invoice_line.price_subtotal
+            for tax in invoice.tax_totals['groups_by_subtotal']['Subtotal']:
+                if tax['tax_group_name'] == 'IVA 13%':
+                    iva += tax['tax_group_amount']
+            total += invoice.amount_total
+
+        entero = int(total)
+        decimal = int(round((total - entero) * 100))
+
+        # Convertir número a texto en español
+        letras = num2words(entero, lang='es').upper()
+
+        # Armar texto final
+        amount_in_text = f"{letras} {decimal:02d}/100 COLONES"
+        values = {'lines': lines,
+                  'amount_in_text': amount_in_text,
+                  'subtotal': '%.3f' % subtotal,
+                  '911': '%.3f' % tax_911,
+                  'cruz_roja': '%.3f' % cruz_roja,
+                  'iva': '%.3f' % iva,
+                  'total':'%.3f' % total,
+                  'create_time': create_time}
+
+        return values
 
     def print_ticket(self):
         return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report_payment').report_action(self)

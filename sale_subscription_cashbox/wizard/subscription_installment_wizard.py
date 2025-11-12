@@ -275,32 +275,59 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             raise UserError("Todas las cuotas seleccionadas deben ser del mismo cliente")
 
         try:
-            subscription_installment = self.env['subscription.installment']
-            advance_value = self.contract_id.advance_balance
-            invoice = subscription_installment._create_invoice_from_installments(selected_installments, self.payment_method_id.payment_methods_id.id)
-            payment = self._create_payment_from_invoice(invoice, self.total_tx)
-            # self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
+            if self.total_tx > 0:
+                subscription_installment = self.env['subscription.installment']
+                advance_value = self.contract_id.advance_balance
+                invoice = subscription_installment._create_invoice_from_installments(selected_installments, self.payment_method_id.payment_methods_id.id)
+                payment = self._create_payment_from_invoice(invoice, self.total_tx)
+                # self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
 
-            # Contar tipos de cuotas procesadas
-            installation_count = len(selected_installments.filtered('is_installation_fee'))
-            overdue_count = len(selected_installments.filtered('is_overdue_fee'))
+                # Contar tipos de cuotas procesadas
+                installation_count = len(selected_installments.filtered('is_installation_fee'))
+                overdue_count = len(selected_installments.filtered('is_overdue_fee'))
 
-            service_message = ""
-            if installation_count > 0:
-                service_message += f" Se crearon {installation_count} servicios de instalación."
-            if overdue_count > 0:
-                service_message += f" Se pagaron {overdue_count} cuotas de mora."
-                # Reactivar servicios cortados si se pagaron todas las moras
-                self._reactivate_services_if_no_overdue(subscriptions_with_installments)
+                service_message = ""
+                if installation_count > 0:
+                    service_message += f" Se crearon {installation_count} servicios de instalación."
+                if overdue_count > 0:
+                    service_message += f" Se pagaron {overdue_count} cuotas de mora."
+                    # Reactivar servicios cortados si se pagaron todas las moras
+                    self._reactivate_services_if_no_overdue(subscriptions_with_installments)
+                    # ✅ Luego limpiar el wizard, pero sin tocar campos requeridos
+                vals = {}
+                for name, field in self._fields.items():
+                    if name in ('id', 'create_uid', 'create_date', 'write_uid',
+                                'write_date' ,'state_filter', 'session_id', 'currency_id'):
+                        continue
+                    if field.required:
+                        continue  # 👈 mantenemos session_id y otros requeridos
+                    if field.type in ('one2many', 'many2many'):
+                        vals[name] = [(5, 0, 0)]
+                    elif field.type in ('many2one', 'char', 'text', 'selection', 'html'):
+                        vals[name] = False
+                    elif field.type in ('float', 'integer', 'monetary'):
+                        vals[name] = 0
+                    elif field.type == 'boolean':
+                        vals[name] = False
+                self.write(vals)
+                return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report_payment').report_action(payment)
 
             return {
-                'type': 'ir.actions.client', 'tag': 'display_notification',
-                'params': {
-                    'title': 'Éxito',
-                    'message': f'Se procesaron {len(selected_installments)} cuotas. Factura: {invoice.name}{service_message}',
-                    'sticky': False, 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
-                }
+                'type': 'ir.actions.act_window',
+                'res_model': 'subscription.installment.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {'default_session_id': self.session_id.id},
             }
+
+            # return {
+            #     'type': 'ir.actions.client', 'tag': 'display_notification',
+            #     'params': {
+            #         'title': 'Éxito',
+            #         'message': f'Se procesaron {len(selected_installments)} cuotas. Factura: {invoice.name}{service_message}',
+            #         'sticky': False, 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
+            #     }
+            # }
         except Exception as e:
             raise UserError(f"Error al procesar cuotas: {str(e)}")
 
@@ -495,16 +522,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 break
             break
 
-    def print_ticket(self):
-        return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report').report_action(self)
-        # return {
-        #     'type': 'ir.actions.act_window',
-        #     'res_model': self._name,
-        #     'res_id': self.id,
-        #     'view_mode': 'form',
-        #     'target': 'new',
-        #     'context': self.env.context,
-        # }
+
 
 
 class SubscriptionInstallmentWizardLine(models.TransientModel):

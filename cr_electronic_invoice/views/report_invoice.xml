@@ -1,65 +1,188 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <template id="custom_header">
+        <t t-set="report_date" t-value="o.invoice_date"/>
+        <t t-set="report_number" t-value="int(o.name)"/>
+        <t t-set="pre_printed_report" t-value="report_type == 'pdf'"/>
+        <t t-set="report_name" t-value="o.tipo_documento"/>
+        <t t-set="header_address" t-value="o.company_id.partner_id"/>
+        <div>
+        </div>
+    </template>
+
+    <template id="custom_footer">
+        <span>test</span>
+        <!--        <div name="footer_left_column" class="col-8 text-center"/>-->
+    </template>
     <template id="report_invoice_document" inherit_id="account.report_invoice_document">
-<!--        <xpath expr="//div[hasclass('mt-5')]" position="attributes">-->
-<!--            <attribute name="class">mt-2</attribute>-->
-<!--        </xpath>-->
+        <t t-set="o" position="after">
+            <t t-set="custom_header" t-value="'cr_electronic_invoice.custom_header'"/>
+            <t t-set="custom_footer" t-value="'-'"/>
+        </t>
+
+        <!--        remover espacio de inicio-->
+        <xpath expr="//t/div[@class='mt-5 clearfix']" position="attributes">
+            <attribute name="class">clearfix</attribute>
+        </xpath>
+
+        <!--        se reemplaza el numero de factura que venia con el texto "Factura", se deja solo el numero-->
+        <xpath expr="//h2" position="replace">
+            <h2>
+                <span t-if="not proforma"></span>
+                <span t-else="">PROFORMA</span>
+                <span t-if="o.move_type == 'out_invoice' and o.state == 'posted' and o.tipo_documento == 'FE'">Factura</span>
+                <span t-if="o.move_type == 'out_invoice' and o.state == 'posted' and o.tipo_documento == 'TE'">Tiq. Electrónico</span>
+                <span t-elif="o.move_type == 'out_invoice' and o.state == 'draft'">Draft Invoice</span>
+                <span t-elif="o.move_type == 'out_invoice' and o.state == 'cancel'">Cancelled Invoice</span>
+                <span t-elif="o.move_type == 'out_refund' and o.state == 'posted'">Credit Note</span>
+                <span t-elif="o.move_type == 'out_refund' and o.state == 'draft'">Draft Credit Note</span>
+                <span t-elif="o.move_type == 'out_refund' and o.state == 'cancel'">Cancelled Credit Note</span>
+                <span t-elif="o.move_type == 'in_refund'">Vendor Credit Note</span>
+                <span t-elif="o.move_type == 'in_invoice'">Vendor Bill</span>
+                <span t-if="o.name != '/'" t-field="o.name">INV/2023/0001</span>
+            </h2>
+        </xpath>
+
+        <!-- Remove the partner address -->
+        <xpath expr="//div[@name='address_not_same_as_shipping']" position="replace">
+            <div name="address_not_same_as_shipping"/>
+        </xpath>
+        <xpath expr="//div[@name='address_same_as_shipping']" position="replace">
+            <div name="address_same_as_shipping"/>
+        </xpath>
+        <xpath expr="//div[@name='no_shipping']" position="replace">
+            <div name="no_shipping"/>
+        </xpath>
 
         <xpath expr="//div[@id='informations']" position="replace">
-            <div id="electronic_data_number_electronic" class="row m-0">
-                <div class="col-8" t-if="o.number_electronic" name="number_electronic">
-                    <strong>Electronic Number:</strong>
-                    <p class="m-0" t-field="o.number_electronic"/>
+            <div id="informations">
+                <div class="row">
+                    <div name="left-upper-side" class="col-8">
+                        <strong>
+                            <span t-field="o.company_id.partner_id.name"/>
+                        </strong>
+                        <br/>
+                        <span name="company_activity" class="fst-italic" t-field="o.company_id.report_header"/>
+                        <div/>
+                        <div class="row">
+                            <div class="col-auto col-6">
+                                <strong>Ident. Jurídica:.</strong>
+                                <span t-field="o.company_id.partner_id.vat"/>
+                            </div>
+                            <div class="col-auto col-4">
+                                <strong>Teléfono: </strong>
+                                <span t-out="o.company_id.phone"/>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-auto col-12">
+                                <strong>Dirección: </strong>
+                                <span t-out="o.company_id.partner_id._display_address(True)"/>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-auto col-6">
+                                <strong>Email: </strong>
+                                <span t-out="o.company_id.email"/>
+                            </div>
+                            <div class="col-auto col-6">
+                                <strong>Actividad Económica: </strong>
+                                <span t-out="o.company_id.activity_id.code"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div name="right-upper-side" class="col-4">
+                        <div class="row">
+                            <div name="right-upper-side" class="col-12">
+                                <img t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)"
+                                     style="max-height: 150px;max-width: 200px;" alt="Logo"/>
+                                <br/>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-4" t-if="o.sequence" name="sequence">
-                    <strong>Electronic consecutive:</strong>
-                    <p class="m-0" t-field="o.sequence"/>
+                <div class="row">
+                    <div class="col-auto col-4" t-if="o.sequence" name="sequence">
+                        <strong>Receptor:</strong>
+                        <p class="m-0" t-field="o.partner_id"/>
+                    </div>
+                    <div class="col-auto col-8" t-if="o.number_electronic" name="number_electronic">
+                        <strong>Electronic Number:</strong>
+                        <p class="m-0" t-field="o.number_electronic"/>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-auto col-4" t-if="o.sequence" name="vat">
+                        <strong>Identificación:</strong>
+                        <p class="m-0" t-field="o.partner_id.vat"/>
+                    </div>
+                    <div class="col-auto col-4"  name="phone">
+                        <strong>Teléfono:</strong>
+                        <p class="m-0" t-field="o.partner_id.phone"/>
+                    </div>
+                    <div class="col-auto col-4" name="email">
+                        <strong>Correo:</strong>
+                        <p class="m-0" t-field="o.partner_id.email"/>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-auto col-12" name="address">
+                        <strong>Dirección:</strong>
+                        <p class="m-0" t-out="o.partner_id._display_address(True)"/>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-auto col-3" t-if="o.invoice_date" name="invoice_date">
+                        <t t-if="o.move_type == 'out_invoice'"><strong>Invoice Date:</strong></t>
+                        <t t-elif="o.move_type == 'out_refund'"><strong>Credit Note Date:</strong></t>
+                        <t t-elif="o.move_type == 'out_receipt'"><strong>Receipt Date:</strong></t>
+                        <t t-else=""><strong>Date:</strong></t>
+                        <p class="m-0" t-field="o.invoice_date"/>
+                    </div>
+                    <div class="col-auto col-3" t-if="o.invoice_date_due and o.move_type == 'out_invoice' and o.state == 'posted'" name="due_date">
+                        <strong>Fecha vencimiento:</strong>
+                        <p class="m-0" t-field="o.invoice_date_due"/>
+                    </div>
+                    <div class="col-auto col-3" t-if="o.invoice_origin" name="origin">
+                        <strong>Source:</strong>
+                        <p class="m-0" t-field="o.invoice_origin"/>
+                    </div>
+                    <div class="col-auto col-3" t-if="o.partner_id.ref" name="customer_code">
+                        <strong>Customer Code:</strong>
+                        <p class="m-0" t-field="o.partner_id.ref"/>
+                    </div>
+                    <div class="col-auto col-3" t-if="o.ref" name="reference">
+                        <strong>Reference:</strong>
+                        <p class="m-0" t-field="o.ref"/>
+                    </div>
+                    <div class="col-auto col-3" t-if="o.invoice_payment_term_id" name="invoice_payment_term_id_div">
+                        <strong>Payment Term:</strong>
+                        <p class="m-0" t-field="o.invoice_payment_term_id"/>
+                    </div>
+                    <div class="col-auto col-3" t-if="o.payment_methods_id" name="invoice_payment_methods_id">
+                        <strong>Medio de pago:</strong>
+                        <p class="m-0" t-field="o.payment_methods_id"/>
+                    </div>
                 </div>
             </div>
-            <div id="informations" class="row m-0">
-                <div class="col-auto col-3" t-if="o.invoice_date" name="invoice_date">
-                    <t t-if="o.move_type == 'out_invoice'"><strong>Invoice Date:</strong></t>
-                    <t t-elif="o.move_type == 'out_refund'"><strong>Credit Note Date:</strong></t>
-                    <t t-elif="o.move_type == 'out_receipt'"><strong>Receipt Date:</strong></t>
-                    <t t-else=""><strong>Date:</strong></t>
-                    <p class="m-0" t-field="o.invoice_date"/>
-                </div>
-                <div class="col-auto col-3" t-if="o.invoice_date_due and o.move_type == 'out_invoice' and o.state == 'posted'" name="due_date">
-                    <strong>Due Date:</strong>
-                    <p class="m-0" t-field="o.invoice_date_due"/>
-                </div>
-                <div class="col-auto col-3" t-if="o.invoice_origin" name="origin">
-                    <strong>Source:</strong>
-                    <p class="m-0" t-field="o.invoice_origin"/>
-                </div>
-                <div class="col-auto col-3" t-if="o.partner_id.ref" name="customer_code">
-                    <strong>Customer Code:</strong>
-                    <p class="m-0" t-field="o.partner_id.ref"/>
-                </div>
-                <div class="col-auto col-3" t-if="o.ref" name="reference">
-                    <strong>Reference:</strong>
-                    <p class="m-0" t-field="o.ref"/>
-                </div>
-                <div class="col-auto col-3" t-if="o.tipo_documento" name="tipo_documento">
-                    <strong>Document Type:</strong>
-                    <p class="m-0" t-field="o.tipo_documento"/>
-                </div>
-                <div class="col-auto col-3" t-if="o.invoice_payment_term_id" name="invoice_payment_term_id_div">
-                    <strong>Payment Term:</strong>
-                    <p class="m-0" t-field="o.invoice_payment_term_id"/>
-                </div>
-            </div>
-            <br/>
         </xpath>
         <xpath expr="//t[@t-call='account.document_tax_totals']" position="before">
             <t t-if="o.amount_discount_electronic_invoice"> <tr class="o_total_row o_subtotal">
-                    <td name="td_amount_discount_electronic_invoice_label">Discount Amount</td>
-                    <td class="text-end" name="td_amount_discount_electronic_invoice">
-                        <span t-field="o.amount_discount_electronic_invoice" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
-                    </td>
-                </tr>
+                <td name="td_amount_discount_electronic_invoice_label">Discount Amount</td>
+                <td class="text-end" name="td_amount_discount_electronic_invoice">
+                    <span t-field="o.amount_discount_electronic_invoice" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                </td>
+            </tr>
             </t>
         </xpath>
+
+        <xpath expr="//td[@name='td_quantity']" position="replace">
+            <td name="td_quantity" class="text-end">
+                <span t-field="line.quantity">3.00</span>
+                <span t-field="line.product_uom_id.code"  groups="uom.group_uom">units</span>
+            </td>
+        </xpath>
+
         <xpath expr="//div[@id='qrcode']" position="after">
             <p>
                 <span>Autorizada mediante resolución N° MH-DGT-RES-0027-2024 del 13 de noviembre de 2024. <br/>Versión 4.4</span>
