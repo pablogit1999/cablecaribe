@@ -1,6 +1,7 @@
 import logging
 
 from odoo import fields, models, api
+from odoo.exceptions import UserError
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
 _logger = logging.getLogger(__name__)
@@ -40,7 +41,7 @@ class ProjectTask(models.Model):
         for task in self:
             if task.user_ids:
                 location = task.user_ids[0].stock_location_id if task.user_ids else False
-                if location:
+                if location and not task.fsm_done:
                     quants = self.env['stock.quant'].search([
                         ('location_id', '=', location.ids),
                         ('quantity', '>', 0)
@@ -50,6 +51,19 @@ class ProjectTask(models.Model):
                     task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
                     task.onu_serial_domain = [('id', 'in', lot_ids)]
                     continue
+                else:
+                    if task.fsm_done:
+                        location = task.company_id.customer_location_id
+                        quants = self.env['stock.quant'].search([
+                            ('location_id', '=', location.id),
+                            ('quantity', '>', 0)
+                        ])
+                        lot_ids = quants.mapped('lot_id').ids
+                        # Quitar ONU's que ya no estén en la bodega
+                        task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
+                        task.onu_serial_domain = [('id', 'in', lot_ids)]
+                        continue
+
             # fallback obligatorio
             task.onu_serial_domain = [('id', '=', False)]
 
@@ -190,9 +204,11 @@ class ProjectTask(models.Model):
         # Ejecutar validación base
         res = super().action_fsm_validate(stop_running_timers=stop_running_timers)
         # Si es instalación y hay ONUS
+        if self.it_is_an_installation and not self.onu_serial_ids:
+            raise UserError("Debe seleccionar una ONU")
         if self.it_is_an_installation and self.onu_serial_ids:
             tech_location = self.user_ids[0].stock_location_id
-            client_location = self.partner_id.property_stock_customer
+            client_location = self.company_id.customer_location_id
             picking = self.env['stock.picking'].create({
                 'picking_type_id': self.env.ref('stock.picking_type_internal').id,
                 'location_id': tech_location.id,

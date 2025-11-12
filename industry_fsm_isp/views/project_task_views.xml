@@ -44,7 +44,7 @@
                     <group>
                         <group string="Equipos instalados">
                             <field name="onu_serial_domain" invisible="1"/>
-                            <field name="onu_serial_ids" widget="many2many_tags"/>
+                            <field name="onu_serial_ids" widget="many2many_tags" readonly="fsm_done"/>
                             <field name="zone" invisible="1"/>
                             <field name="odb" invisible="1"/>
                             <field name="onu_mode"/>

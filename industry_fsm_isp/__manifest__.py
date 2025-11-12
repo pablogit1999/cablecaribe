@@ -24,6 +24,7 @@
         "security/ir.model.access.csv",
         'wizards/fsm_add_material.xml',
         "views/project_task_views.xml",
+        "views/res_config_settings_views.xml",
     ],
     "assets": {},
     "installable": True,

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.industry.fsm.isp</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="industry_fsm.res_config_settings_view_form"/>
+        <field name="priority" eval="75"/>  <!-- below project -->
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@name='module_industry_fsm_report']" position="after">
+                <setting name="client_location" help="Bodega donde están los dispositivos instalados">
+                    <field name="customer_location_id"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

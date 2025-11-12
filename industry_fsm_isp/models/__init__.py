@@ -5,3 +5,5 @@ from . import sale_order
 from . import stock_lot
 from . import fsm_checklist
 from . import fsm_sla_rule
+from . import res_company
+from . import res_config_settings
