@@ -70,7 +70,7 @@
 
                         <page string="Totales" name="totals" invisible="state in ['draft','open']">
                             <field name="cashbox_totals_ids" nolabel="1">
-                                <tree create="0" editable="1">
+                                <tree create="0" delete="0" editable="1">
                                     <field name="journal_id" readonly="1"/>
                                     <field name="theoretical_total" readonly="1"/>
                                     <field name="real_total" readonly="0"/>

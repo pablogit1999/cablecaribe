@@ -31,6 +31,7 @@
         <field name="name">sale.subscription.primary.form.view.inherit</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale_subscription.sale_subscription_primary_form_view"/>
+        <field name="priority">0</field>
         <field name="arch" type="xml">
             <xpath expr="//form" position="attributes">
                 <attribute name="default_order">name desc</attribute>
@@ -173,10 +174,10 @@
                             string="Crear Quotas"
                             context="{'tipo': 'DELETE'}"
                             invisible="not quintil_flag"
-                    options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
-                    <field name="installment_ids">
-                        <tree readonly="1" decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
-                              decoration-danger="state == 'cancelled'" create="false" edit="false" delete="false" editable="button">
+                            options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
+                    <field name="installment_ids" readonly="1">
+                        <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
+                              decoration-danger="state == 'cancelled'" create="false" edit="false" delete="false">
                             <field name="name"/>
                             <field name="installment_observation"/>
                             <field name="subscription_id" optional="hide"/>
@@ -190,6 +191,12 @@
                             <field name="amount_total"/>
                             <field name="payment_date"/>
                             <field name="state"/>
+                            <field name="invoice_id"/>
+                            <button name="get_invoice_preview" type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-file-text-o"
+                                    invisible="not invoice_id">
+                            </button>
                             <field name="advance" optional="hide"/>
                         </tree>
                     </field>

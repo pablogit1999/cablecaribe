@@ -20,6 +20,7 @@
         'views/cable_caribe_quintil_views.xml',
         'views/smartolt_plan_views.xml',
         'views/sale_order_views.xml',
+        'views/account_move_views.xml',
         'views/subscription_installment_views.xml',
         'views/subscription_promotion_view.xml',
         'views/res_partner.xml',

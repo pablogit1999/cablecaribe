@@ -1,4 +1,13 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cashbox_session_cashier_account_payment,cashbox.session.cashier.account.payment,account.model_account_payment,group_cashbox_cashier,1,1,1,0
+access_cashbox_session_cashier_account_journal,cashbox.session.cashier.account.journal,account.model_account_journal,group_cashbox_cashier,1,0,0,0
+access_cashbox_session_cashier_account_move,cashbox.session.cashier.account.move,account.model_account_move,group_cashbox_cashier,1,1,1,0
+access_cashbox_session_cashier_account_move_line,cashbox.session.cashier.account.move.line,account.model_account_move_line,group_cashbox_cashier,1,1,1,0
+access_cashbox_session_cashier_sale_order,cashbox.session.cashier.sale.order,sale.model_sale_order,group_cashbox_cashier,1,0,0,0
+access_cashbox_session_cashier_discount_code,cashbox.session.cashier.discount.code,cr_electronic_invoice.model_discount_code,group_cashbox_cashier,1,0,0,0
+access_cashbox_session_cashier_identification_type,cashbox.session.cashier.identification.type,cr_electronic_invoice.model_identification_type,group_cashbox_cashier,1,0,0,0
+
+
 access_cashbox_session_cashier,cashbox.session.cashier,model_cashbox_session,group_cashbox_cashier,1,1,1,0
 access_cashbox_session_totals_cashier,cashbox.session.totals.cashier,model_cashbox_session_totals,group_cashbox_cashier,1,1,1,1
 access_cashbox_session_accountant,cashbox.session.accountant,model_cashbox_session,group_cashbox_accountant,1,1,1,1

@@ -183,6 +183,7 @@ class CashboxSession(models.Model):
     def action_create_totals(self):
         for record in self:
             totals = defaultdict(float)
+            totals[record.cash_journal_id.id] = record.start_balance
             for p in record.payment_ids:
                 totals[p.journal_id.id] += p.amount
             # record.cashbox_totals_ids = Command.clear()

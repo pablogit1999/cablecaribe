@@ -329,10 +329,16 @@ class SubscriptionInstallment(models.Model):
 
     # MÉTODO PARA PREVIEW DE FACTURAS
     def get_invoice_preview(self):
-        for record in self:
-            if record.invoice_id:
-                html_preview = record.invoice_id.preview_invoice()
-                return html_preview
+        self.ensure_one()
+        if self.invoice_id:
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move',
+                'view_mode': 'form',
+                'res_id': self.invoice_id.id,
+                'target': 'current',
+            }
+        return False
 
     def _create_invoice_from_installments(self, installments, payment_method_id=False):
         if not payment_method_id:
@@ -342,6 +348,7 @@ class SubscriptionInstallment(models.Model):
             'partner_id': partner.id, 'move_type': 'out_invoice',
             'invoice_date': fields.Date.today(), 'invoice_line_ids': [],
             'payment_methods_id': payment_method_id,
+            'contract_id': installments[0].subscription_id.id,
         }
 
         # Agrupar por tipo de componente

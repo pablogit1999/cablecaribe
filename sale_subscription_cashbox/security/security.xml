@@ -8,6 +8,7 @@
         <field name="name">Cajero Caja Chica</field>
         <field name="category_id"
                ref="sale_subscription_cashbox.module_category_cashbox"/>
+        <field name="implied_ids" eval="[(4, ref('account.group_account_invoice'))]"/>
     </record>
 
     <!-- Grupo de contadores -->

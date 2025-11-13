@@ -171,6 +171,13 @@ class SaleOrder(models.Model):
         records = self.search(domain, limit=limit)
         return records.name_get()
 
+    def get_formview_id(self, access_uid=None):
+        """Forzar siempre una vista específica al abrir el formulario."""
+        view = self.env.ref('sale_subscription.sale_subscription_primary_form_view', raise_if_not_found=False)
+        if view:
+            return view.id
+        return super().get_formview_id(access_uid=access_uid)
+
     def action_create_order_line(self):
         self.order_line.unlink()
         tipo = self.env.context.get('tipo')

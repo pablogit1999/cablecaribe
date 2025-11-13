@@ -10,6 +10,7 @@ class AccountMove(models.Model):
     _inherit = "account.move"
 
     decimal_move_id = fields.Many2one('account.move')
+    contract_id = fields.Many2one('sale.order', string="Contrato")
 
     def _post(self, soft=True):
         vals = super(AccountMove, self)._post(soft=soft)

@@ -43,7 +43,7 @@ class ProjectTask(models.Model):
                 location = task.user_ids[0].stock_location_id if task.user_ids else False
                 if location and not task.fsm_done:
                     quants = self.env['stock.quant'].search([
-                        ('location_id', '=', location.ids),
+                        ('location_id', 'in', location.ids),
                         ('quantity', '>', 0)
                     ])
                     lot_ids = quants.mapped('lot_id').ids
@@ -126,16 +126,17 @@ class ProjectTask(models.Model):
                 except Exception as e:
                     raise ValueError(f"Error al invocar API SmartOLT: {str(e)}")
 
-            # Retornar notificación en Odoo
-            notification = {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'title': "SmartOLT",
-                    'message': f"ONU autorizada correctamente: {state}",
-                    'sticky': False,
-                }
-            }
+            # # Retornar notificación en Odoo
+            # notification = {
+            #     'type': 'ir.actions.client',
+            #     'tag': 'display_notification',
+            #     'params': {
+            #         'title': "SmartOLT",
+            #         'message': f"ONU autorizada correctamente: {state}",
+            #         'sticky': False,
+            #     }
+            # }
+            return True
         else:
             notification = {
                 'type': 'ir.actions.client',
@@ -152,8 +153,9 @@ class ProjectTask(models.Model):
         self.ensure_one()
         messages = []
         for onu in self.onu_serial_ids:
-            result_msg = self.sale_order_id.action_activate_service(onu.name)
+            result_msg, is_activate = self.sale_order_id.action_activate_service(onu.name)
             messages.append(result_msg)
+            self.onu_activated = is_activate
         if messages:
             self.smartolt_message = "\n".join(messages)
         return {
@@ -206,6 +208,8 @@ class ProjectTask(models.Model):
         # Si es instalación y hay ONUS
         if self.it_is_an_installation and not self.onu_serial_ids:
             raise UserError("Debe seleccionar una ONU")
+        if self.it_is_an_installation and not self.nap:
+            raise UserError("Debe ingresar un nap")
         if self.it_is_an_installation and self.onu_serial_ids:
             tech_location = self.user_ids[0].stock_location_id
             client_location = self.company_id.customer_location_id
@@ -237,8 +241,10 @@ class ProjectTask(models.Model):
                 })
                 # Actualizar contrato en el lote
                 lot.write({'subscription_id': self.sale_order_id.id})
+                self.sale_order_id.serial_no = lot.name
             picking.action_confirm()
             picking.action_assign()
             picking.button_validate()
+            self.sale_order_id.nap = self.nap
 
         return res

@@ -72,7 +72,7 @@ class Subscription(models.Model):
             ('subscription_id', '=', self.id),
             ('name', '=', '100000')
         ], limit=1)
-
+        is_activate = False
         if self.subscription_state == '3_progress' and installment and installment.state == 'paid':
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(
@@ -85,6 +85,7 @@ class Subscription(models.Model):
                     message += _('🟢 ONU habilitada correctamente.\n\n')
                     message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
                     self.activated = True
+                    is_activate = True
                     self.task_id.onu_activated = True
                 else:
                     message += _('⚠️ Error al habilitar ONU:\n\n')
@@ -96,7 +97,7 @@ class Subscription(models.Model):
             message = _("La suscripción no está en progreso o la cuota inicial aún no está pagada.")
 
         self.display_message('Habilitar ONU', message)
-        return message
+        return message, is_activate
 
     def action_inactivate_service(self, external_id):
         self.ensure_one()
