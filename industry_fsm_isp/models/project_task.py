@@ -15,8 +15,9 @@ class ProjectTask(models.Model):
     onu_serial_ids = fields.Many2many(
         comodel_name='stock.lot',
         domain='onu_serial_domain',
-        string="ONUs Instaladas",
+        string="ONU",
     )
+    onu_serial_no = fields.Char(string='ONU Serial No')
     smartolt_message = fields.Text('Mensaje')
     onu_mode = fields.Selection(
         string='Modelo de onu',
@@ -34,6 +35,13 @@ class ProjectTask(models.Model):
         string='ONU Activa',
         readonly=False,
         required=False)
+    service_type = fields.Selection(
+        string='Tipo Servicio',
+        selection=[
+            ('removal', 'Traslado' ),
+            ('support', 'Soporte'),
+        ]
+    )
 
     @api.depends('user_ids')
     def _compute_onus_domain(self):
@@ -246,5 +254,27 @@ class ProjectTask(models.Model):
             picking.action_assign()
             picking.button_validate()
             self.sale_order_id.nap = self.nap
-
+            self.sale_order_id.serial_no = self.onu_serial_no
         return res
+
+    @api.onchange('sale_order_id')
+    def _onchange_sale_order_id(self):
+        if self.sale_order_id:
+            self.subs_street = self.sale_order_id.street
+            self.subs_street2 = self.sale_order_id.street2
+            self.subs_country_id = self.sale_order_id.country_id.id
+            self.subs_state_id = self.sale_order_id.state_id.id
+            self.subs_county_id = self.sale_order_id.county_id.id
+            self.subs_district_id = self.sale_order_id.district_id.id
+            self.subs_city = self.sale_order_id.city
+            self.subs_neighborhood_id = self.sale_order_id.neighborhood_id.id
+            self.subs_partner_latitude = self.sale_order_id.partner_latitude
+            self.subs_partner_longitude = self.sale_order_id.partner_longitude
+            self.onu_serial_no = self.sale_order_id.serial_no
+            self.nap = self.sale_order_id.nap
+
+    @api.onchange('onu_serial_ids')
+    def _onchange_onu_serial_ids(self):
+        if self.onu_serial_ids:
+            self.onu_serial_no = self.onu_serial_ids[0].name
+

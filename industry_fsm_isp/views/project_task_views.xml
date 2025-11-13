@@ -7,7 +7,9 @@
         <field name="inherit_id" ref="project.view_task_form2"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='tag_ids']" position="after">
-                <field name="sale_order_id" readonly="1"/>
+                <field name="it_is_an_installation" string="Instalación" readonly="1"/>
+                <field name="service_type" invisible="it_is_an_installation"/>
+                <field name="sale_order_id" readonly="it_is_an_installation" string="Contrato / Pedido de Venta"/>
             </xpath>
             <xpath expr="//notebook/page[@name='description_page']" position="after">
                 <page name="installation_tasks_page" string="Instalación Equipos">
@@ -45,6 +47,7 @@
                         <group string="Equipos instalados">
                             <field name="onu_serial_domain" invisible="1"/>
                             <field name="onu_serial_ids" widget="many2many_tags" readonly="fsm_done"/>
+                            <field name="onu_serial_no" readonly="1"/>
                             <field name="zone" invisible="1"/>
                             <field name="odb" invisible="1"/>
                             <field name="onu_mode"/>
@@ -52,7 +55,7 @@
                             <field name="authorize_state" readonly="True"/>
                             <field name="onu_activated" readonly="True"/>
                         </group>
-                        <group string="Dirección de la instalación" readonly="True">
+                        <group string="Dirección del servicio" readonly="True">
                             <field name="subs_street"/>
                             <field name="subs_street2"/>
                             <field name="subs_country_id" options='{"no_open": True, "no_create": True}'/>
