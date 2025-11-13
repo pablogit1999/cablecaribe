@@ -2,6 +2,12 @@
 python odoo-bin shell -d manexware -c "E:\PycharmProjects\odoo17\config\manex.conf"
 python odoo-bin shell -d cablecaribe_pruebas -c "E:\PycharmProjects\odoo17\config\cablecaribe.conf"
 
+sudo su odoo
+cd /opt/odoo/odoo17
+python3 odoo-bin shell -d cablecaribe_pruebas -c "/etc/odoo17.conf"
+/opt/odoo/odoo17-venv/bin/python3 /opt/odoo/odoo17/odoo-bin shell -d cablecaribe_pruebas -c /etc/odoo17.conf
+
+
 exec(open('E:\PycharmProjects\odoo17\shoestatiana\import_data\partner\import_clientes.py',encoding='utf-8').read())
 
 __file__ = 'E:\\PycharmProjects\\odoo17\\shoestatiana\\import_data\\partner\\import_clientes.py'

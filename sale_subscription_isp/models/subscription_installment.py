@@ -229,7 +229,7 @@ class SubscriptionInstallment(models.Model):
             ('state', '=', 'pending'),
             ('start', '<=', cutoff_date),  # Cuotas que ya deberían estar pagadas según la fecha de corte
             ('is_installation_fee', '=', False),  # No aplicar mora a instalaciones
-            ('id', '=', self.id)
+            # ('id', '=', self.id)
         ])
 
         processed_count = 0
