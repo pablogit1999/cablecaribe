@@ -1,7 +1,7 @@
 import datetime
 import logging
 
-from odoo import api
+from odoo import api, fields
 from odoo.api import Environment
 
 _logger = logging.getLogger(__name__)
@@ -128,10 +128,15 @@ class InvoiceImpl:
                 code, invoice, vat = self.get_params_rubros(params)
                 if code == 0:
                     client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
-                    quote_id = env['subscription.installment'].sudo().search(
-                        [('partner_id', '=', client_id.id), ('name', '=', invoice)])
-                    if quote_id:
-                        amount = int(round(quote_id.amount_total, 2))
+                    sale_order_id = env['sale.order'].sudo().search([('contract_number', '=', invoice)])
+                    quotes = env['subscription.installment'].sudo().search(
+                        [('partner_id', '=', client_id.id), ('subscription_id', '=', sale_order_id.id),
+                         ('start', '<=' ,fields.Date.today()), ('state', 'in', ['mora', 'pending'])])
+                    if quotes:
+                        amount = 0
+                        for quote in quotes:
+                            amount += quote.amount_total
+                        amount = int(round(amount, 2))
                         response_data.append({
                             "CODIGO": 0,
                             "CODIGORUBRO": 1,
@@ -172,25 +177,20 @@ class InvoiceImpl:
                 amount, bank, branch, invoice, note, response_data, vat = self.get_params_pagar(params, response_data)
                 if response_data != 5:
                     client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
-                    quote_id = env['subscription.installment'].sudo().search(
-                        [('partner_id', '=', client_id.id), ('name', '=', invoice)])
-                    quote_ids_old = env['subscription.installment'].sudo().search(
-                            [('partner_id', '=', client_id.id), ('state', '=', 'paid')],  order='end asc', limit=1)
+                    sale_order_id = env['sale.order'].sudo().search([('contract_number', '=', invoice)])
+                    quotes = env['subscription.installment'].sudo().search(
+                        [('partner_id', '=', client_id.id), ('subscription_id', '=', sale_order_id.id),
+                         ('start', '<=', fields.Date.today()), ('state', 'in', ['mora', 'pending'])])
 
                     # if quote_id and len(quote_ids_old)==1:
                     # if quote_id.start == quote_ids_old.start:
-                    if amount == int(round(quote_id.amount_total, 2)):
-                        invoice_id = quote_id.create_invoice()
-                        param_data = {
-                            'invoice_id': invoice_id.id,
-                            'payment_date': datetime.datetime.today(),
-                            'amount': amount,
-                            'currency': 'CRC',
-                            'communication': '%s %s %s' % (bank, branch, str(note)),
-                            'journal': 'GTI'
-                        }
-                        invoice_id.api_create_payments(None, None, param_data=param_data)
-                        quote_id.state = 'paid'
+                    if quotes:
+                        quote_amount = 0
+                        for quote in quotes:
+                            quote_amount += quote.amount_total
+                    if int(amount) == int(round(quote_amount, 2)):
+                        invoice_id = quotes._create_invoice_from_installments(quotes)
+                        quotes._create_payment_from_invoice(invoice_id, amount, "GTI")
                         response_data = 0
                     else:
                         response_data = 8
@@ -267,7 +267,7 @@ class InvoiceImpl:
             response_data = 5
         # Factura	Identificador de la factura que se desea pagar	20	String
         invoice = params.get('Factura')
-        invoice = invoice.rjust(20, '0')
+        # invoice = invoice.rjust(20, '0')
         if not isinstance(invoice, str) or len(invoice) > 20:
             response_data = 5
         # Periodo	de la factura que se desea pagar.	8	String
@@ -275,8 +275,8 @@ class InvoiceImpl:
         if not isinstance(period, str) or len(period) > 8:
             response_data = 5
         # Monto	Es el monto total de las facturas a pagar.	18	Decimal (16, 2)
-        amount = int(params.get('Monto'))
-        if not isinstance(amount, int) or len(str(amount)) > 21:
+        amount = params.get('Monto')
+        if not isinstance(amount, float) or len(str(amount)) > 19:
             response_data = 5
         # Banco	Código de banco donde se realizó el pago.	5	String
         bank = params.get('Banco')
@@ -288,7 +288,7 @@ class InvoiceImpl:
             response_data = 5
         # NotaCredito	Es la nota de crédito 	20	Decimal (18, 2)
         note = params.get('NotaCredito')
-        if not isinstance(note, str) or len(str(note)) > 21:
+        if not isinstance(note, float) or len(str(note)) > 21:
             response_data = 5
         return amount, bank, branch, invoice, note, response_data, vat
 
@@ -346,7 +346,7 @@ class InvoiceImpl:
             code = 5
         # Factura	Identificador de la factura que se desea consultar.	20	String
         invoice = params.get('Factura')
-        invoice = invoice.rjust(20, '0')
+        # invoice = invoice.rjust(20, '0')
         if not isinstance(invoice, str) or len(invoice) > 20:
             code = 5
         # Periodo	de la factura que se desea consultar.	8	String

@@ -452,6 +452,60 @@ class SubscriptionInstallment(models.Model):
             installment.write({'invoice_id': invoice.id})
         return invoice
 
+    def _create_payment_from_invoice(self, invoice, amount, journal_code):
+        journal_id = self.env['account.journal'].search([('code', '=', journal_code)], limit=1)
+        if not journal_id:
+            raise UserError("No se encontró método de pago configurado para el código {}".format(journal_code))
+        partner = invoice.partner_id
+        contract_ref = invoice.contract_id.contract_number
+        payment_lines_to_reconcile = self.env['account.move.line']
+        prev_payments = self.env['account.payment'].search([
+            ('partner_id', '=', partner.id),
+            ('state', '=', 'posted'),
+            ('contract_id', '=', invoice.contract_id.id),
+        ])
+
+        # se usa para buscar abonos previos
+        for pay in prev_payments:
+            credit_lines = pay.line_ids.filtered(
+                lambda l: l.account_id.account_type == 'asset_receivable'
+                          and not l.reconciled
+            )
+            payment_lines_to_reconcile += credit_lines
+        payment = None
+        if amount > 0:
+            payment_method_line = journal_id.inbound_payment_method_line_ids[:1]
+            if not payment_method_line:
+                raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
+
+            payment = self.env['account.payment'].create({
+                'payment_type': 'inbound',
+                'partner_type': 'customer',
+                'partner_id': partner.id,
+                'amount': amount,
+                'currency_id': invoice.currency_id.id,
+                'journal_id': journal_id.id,
+                'payment_method_line_id': payment_method_line.id,
+                'contract': contract_ref,
+                'ref': f'Pago cuotas contrato {contract_ref}',
+                'contract_id': invoice.contract_id.id,
+            })
+            payment.action_post()
+            new_lines = payment.line_ids.filtered(
+                lambda l: l.account_id.account_type == 'asset_receivable' and not l.reconciled
+            )
+            payment_lines_to_reconcile += new_lines
+        inv_lines = invoice.line_ids.filtered(
+            lambda r: r.account_id.account_type == 'asset_receivable' and not r.reconciled
+        )
+        all_lines = payment_lines_to_reconcile + inv_lines
+        if all_lines:
+            try:
+                all_lines.reconcile()
+            except Exception as e:
+                raise UserError(f"Error al conciliar pagos con la factura: {str(e)}")
+        return payment
+
     def _get_income_account(self):
         account = self.env['account.account'].search(
             [('account_type', '=', 'income'), ('company_id', '=', self.env.company.id)], limit=1)

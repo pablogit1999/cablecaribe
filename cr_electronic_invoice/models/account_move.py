@@ -1309,7 +1309,7 @@ class AccountInvoiceElectronic(models.Model):
                             otros_cargos[otros_cargos_id] = {
                                 'TipoDocumento': inv_line.product_id.default_code,
                                 'Detalle': escape(inv_line.name[:150]),
-                                'MontoCargo': inv_line.price_total
+                                'MontoCargo': round(inv_line.price_total,5)
                             }
                             if inv_line.third_party_id:
                                 otros_cargos[otros_cargos_id]['NombreTercero'] = inv_line.third_party_id.name
@@ -1527,7 +1527,7 @@ class AccountInvoiceElectronic(models.Model):
                         otros_cargos[otros_cargos_id] = {
                             'TipoDocumento': '06',
                             'Detalle': escape('Servicio salon 10%'),
-                            'MontoCargo': total_servicio_salon
+                            'MontoCargo': round(total_servicio_salon,5)
                         }
 
                     # TODO: CORREGIR BUG NUMERO DE FACTURA NO SE
@@ -1802,7 +1802,7 @@ class AccountInvoiceElectronic(models.Model):
                     self.env['account.move.line'].create(
                         {
                             'name': 'IVA Devuelto',
-                            'invoice_id': inv.id,
+                            'move_id': inv.id,
                             'product_id': prod_iva_devuelto.id,
                             'account_id': prod_iva_devuelto.property_account_income_id.id,
                             'price_unit': -iva_devuelto,
