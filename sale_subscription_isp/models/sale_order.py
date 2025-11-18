@@ -85,7 +85,7 @@ class SaleOrder(models.Model):
         string='Historial de Pago / cuotas',
         required=False)
     description = fields.Text(string="Descripción")
-    contract_date = fields.Date(string="Fecha de Contrato")
+    contract_date = fields.Date(string="Fecha de Contrato", tracking=True)
 
     olt = fields.Char(string="OLT")
     router = fields.Char(string="Router")
@@ -127,8 +127,8 @@ class SaleOrder(models.Model):
     county_id = fields.Many2one("res.country.county", string="Canton")
     district_id = fields.Many2one("res.country.district", string="District")
     neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood")
-    partner_latitude = fields.Float(string='Latitud', digits=(10, 7))
-    partner_longitude = fields.Float(string='Longitud', digits=(10, 7))
+    partner_latitude = fields.Float(string='Latitud', digits=(10, 7), tracking=True)
+    partner_longitude = fields.Float(string='Longitud', digits=(10, 7), tracking=True)
     was_imported = fields.Boolean(
         string='Fue importado',
         required=False)

@@ -27,6 +27,7 @@ class ProjectTask(models.Model):
     zone = fields.Char(string='Zona')
     odb = fields.Char(string='ODB', default='Splitter325')
     nap = fields.Char(string='NAP')
+    precinto = fields.Char(string='Precinto')
     authorize_state = fields.Boolean(
         string='Autorizada',
         readonly=False,
@@ -218,6 +219,8 @@ class ProjectTask(models.Model):
             raise UserError("Debe seleccionar una ONU")
         if self.it_is_an_installation and not self.nap:
             raise UserError("Debe ingresar un nap")
+        if self.it_is_an_installation and not self.precinto:
+            raise UserError("Debe ingresar un precinto")
         if self.it_is_an_installation and self.onu_serial_ids:
             tech_location = self.user_ids[0].stock_location_id
             client_location = self.company_id.customer_location_id
@@ -253,8 +256,11 @@ class ProjectTask(models.Model):
             picking.action_confirm()
             picking.action_assign()
             picking.button_validate()
+            # self.sale_order_id.serial_no = self.onu_serial_no
             self.sale_order_id.nap = self.nap
-            self.sale_order_id.serial_no = self.onu_serial_no
+            self.sale_order_id.precinto = self.precinto
+        self.sale_order_id.partner_latitude = self.subs_partner_latitude
+        self.sale_order_id.partner_longitude = self.subs_partner_longitude
         return res
 
     @api.onchange('sale_order_id')

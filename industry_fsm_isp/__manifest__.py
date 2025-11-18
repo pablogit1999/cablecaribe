@@ -4,12 +4,12 @@
     "summary": "Gestiona ONUs instaladas en FSM y movimientos de stock",
     "category": "Services/Field Service",
     'description':"""
- Extiende FSM (Field Service) para:
- - Seleccionar ONUs instaladas por número de serie.
- - Restringir selección a bodega asignada al técnico.
- - Permitir que varios usuarios compartan la misma bodega.
- - Al terminar el servicio, trasladar ONUs a bodega del cliente y registrar el contrato.
-    """,
+                   Extiende FSM (Field Service) para:
+                   - Seleccionar ONUs instaladas por número de serie.
+                   - Restringir selección a bodega asignada al técnico.
+                   - Permitir que varios usuarios compartan la misma bodega.
+                   - Al terminar el servicio, trasladar ONUs a bodega del cliente y registrar el contrato.
+                      """,
     "author": "Manexware S.A.",
     "website": "https://www.manexware.com",
     "license": "LGPL-3",
@@ -26,7 +26,12 @@
         "views/project_task_views.xml",
         "views/res_config_settings_views.xml",
     ],
-    "assets": {},
+    "assets": {
+        "web.assets_backend": [
+            "industry_fsm_isp/static/src/js/geo_button.js",
+            "industry_fsm_isp/static/src/xml/geo_button.xml",
+        ],
+    },
     "installable": True,
     "auto_install": False,
 }

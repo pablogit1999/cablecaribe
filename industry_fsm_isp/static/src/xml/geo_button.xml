@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="industry_fsm_isp.GeoButton">
+        <div>
+            <button type="button"
+                    class="btn btn-primary btn-sm"
+                    t-on-click="onClick">
+                Obtener coordenadas
+            </button>
+        </div>
+    </t>
+</templates>

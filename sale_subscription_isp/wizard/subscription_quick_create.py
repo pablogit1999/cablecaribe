@@ -450,6 +450,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         # Crear la suscripción con promoción aplicada COMPLETAMENTE
         subscription_vals = {
             'partner_id': partner.id,
+            'contract_date': fields.Date.today(),
             'date_order': fields.Date.today(),
             'plan_id': self.plan_id.id,
             'payment_term_id': self.payment_term_id.id,

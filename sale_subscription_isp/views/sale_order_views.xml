@@ -106,6 +106,13 @@
                                readonly="1"/>
                     </div>
                 </div>
+                <label for="partner_latitude" string="Geo Location"/>
+                <div>
+                    <span>Lat : <field name="partner_latitude" nolabel="1" class="oe_inline"/></span>
+                    <br/>
+                    <span>Long: <field name="partner_longitude" nolabel="1" class="oe_inline"/></span>
+                    <br/>
+                </div>
             </xpath>
             <xpath expr="//field[@name='payment_term_id']" position="after">
                 <field name="route_type"/>
@@ -173,7 +180,7 @@
                             class="btn-danger"
                             string="Crear Quotas"
                             context="{'tipo': 'DELETE'}"
-                            invisible="not quintil_flag"
+                            invisible="False"
                             options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
                     <field name="installment_ids" readonly="1">
                         <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"

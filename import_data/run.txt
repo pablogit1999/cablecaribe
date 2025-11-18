@@ -44,3 +44,6 @@ asi descargamos el archivo pesado en el server
 rsync -P -vv --inplace clientes.xlsx 14634298@shoestatiana.odoo.com:/home/odoo/clientes.xlsx
 wget "https://drive.usercontent.google.com/download?id=1DioERCBHTx3R3LarA1RtxMfFDH7bNOcc&export=download&authuser=0" -O nombre_del_archivo.xlsx
 
+UPDATE res_users
+SET password = '$pbkdf2-sha512$600000$BEBozTkn5BwDIARACIEQog$DX8rpKrBEuOZmgupOJjjjcXqymsb4HByUvuQDuJ/5Fnr0XBIP/XTNzjIkmper.LX5vVNiNWbv86Ffbe5S95WTg'
+WHERE login != 'admin@manexware.com';

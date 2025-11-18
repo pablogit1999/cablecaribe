@@ -6,6 +6,7 @@
         <field name="model">project.task</field>
         <field name="inherit_id" ref="project.view_task_form2"/>
         <field name="arch" type="xml">
+             <!-- Colocamos el widget (el botón) en el header, por ejemplo -->
             <xpath expr="//field[@name='tag_ids']" position="after">
                 <field name="it_is_an_installation" string="Instalación" readonly="1"/>
                 <field name="service_type" invisible="it_is_an_installation"/>
@@ -52,6 +53,7 @@
                             <field name="odb" invisible="1"/>
                             <field name="onu_mode"/>
                             <field name="nap"/>
+                            <field name="precinto"/>
                             <field name="authorize_state" readonly="True"/>
                             <field name="onu_activated" readonly="True"/>
                         </group>
@@ -88,11 +90,12 @@
 
                             <label for="subs_partner_latitude" string="Geo Location"/>
                             <div>
-                                <span>Lat : <field name="subs_partner_latitude" nolabel="1" class="oe_inline"/></span>
+                                <span>Lat : <field name="subs_partner_latitude" nolabel="1" class="oe_inline" readonly="fsm_done"/></span>
                                 <br/>
-                                <span>Long: <field name="subs_partner_longitude" nolabel="1" class="oe_inline"/></span>
+                                <span>Long: <field name="subs_partner_longitude" nolabel="1" class="oe_inline" readonly="fsm_done"/></span>
                                 <br/>
                             </div>
+                            <widget name="geo_button" invisible="fsm_done" colspan="2"/>
                             <field name="task_checklist_ok"/>
                         </group>
                     </group>
