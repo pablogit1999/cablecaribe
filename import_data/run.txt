@@ -24,11 +24,14 @@ __file__="/opt/odoo/cablecaribe/import_data/product/lot.py"
 __file__="/opt/odoo/cablecaribe/import_data/location/location.py"
 
 __file__="/opt/odoo/cablecaribe/import_data/sale/sale.py"
+__file__="/opt/odoo/cablecaribe/import_data/sale/location.py"
+
 
 __file__="/opt/odoo/cablecaribe/import_data/partner/partner.py"
 __file__="/opt/odoo/cablecaribe/import_data/partner/employee.py"
 
 __file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\sale\sale.py"
+__file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\sale\location.py"
 
 exec(open(__file__, encoding='utf-8').read())
 20250913.xlsx

@@ -41,6 +41,9 @@
                             string="Mora"
                             class="btn-secondary"
                             invisible="invoice_id"/>
+                    <button name="compute_balance_advance" type="object"
+                            string="Calcular Saldos"
+                            class="btn-secondary"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -110,6 +113,8 @@
 
                     <group string="Total" invisible="promotion_applied">
                         <field name="amount_total" readonly="1" class="oe_subtotal_footer_separator"/>
+                        <field name="advance"/>
+                        <field name="balance"/>
                     </group>
 
                     <group string="Información de Pago">
@@ -132,6 +137,20 @@
                             </button>
                         </group>
                     </group>
+                    <notebook>
+                        <page string="Pagos">
+                            <field name="payment_ids">
+                                <tree>
+                                    <field name="name"/>
+                                    <field name="type"/>
+                                    <field name="date"/>
+                                    <field name="invoice_id"/>
+                                    <field name="payment_id"/>
+                                    <field name="amount"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

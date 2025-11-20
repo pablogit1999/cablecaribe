@@ -211,8 +211,11 @@
                 <page name="technical_info" string="Información Adicional">
                     <notebook>
                         <page string="Datos de la venta">
-                            <field name="sale_plan_id"/>
-                            <field name="was_imported"/>
+                            <group>
+                                <field name="location_id"/>
+                                <field name="sale_plan_id"/>
+                                <field name="was_imported"/>
+                            </group>
                         </page>
                         <page string="Datos técnicos">
                             <group col="3">
@@ -299,13 +302,30 @@
         </field>
     </record>
 
+    <record id="sale_subscription_view_map" model="ir.ui.view">
+        <field name="name">sale.subscription.view.map</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <map res_partner="location_id">
+                <field name="location_id" string="Customer"/>
+            </map>
+        </field>
+    </record>
+
+    <record id="sale_subscription_kanban" model="ir.actions.act_window.view">
+      <field name="sequence" eval="2"/>
+      <field name="view_mode">map</field>
+      <field name="view_id" ref="sale_subscription_view_map"/>
+      <field name="act_window_id" ref="sale_subscription.sale_subscription_action"/>
+    </record>
+
     <record id="sale_subscription_salespeople_action" model="ir.actions.act_window">
         <field name="name">Subscripciones</field>
         <field name="res_model">sale.order</field>
         <field name="view_mode">tree,form</field>
         <field name="view_ids" eval="[(5, 0, 0),
             (0, 0, {'view_mode': 'tree', 'view_id': ref('sale_subscription_isp.sale_subscription_view_tree_inherit')}),
-            (0, 0, {'view_mode': 'form', 'view_id': ref('sale_subscription_isp.sale_subscription_primary_form_view_inherit')})
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale_subscription_isp.sale_subscription_primary_form_view_inherit')}),
         ]"/>
         <field name="context">
             {

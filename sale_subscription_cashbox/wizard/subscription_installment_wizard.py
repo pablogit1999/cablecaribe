@@ -185,6 +185,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         domain = [('subscription_id', '=', contract.id)]
         if self.state_filter != 'all':
             domain.append(('state', '=', self.state_filter))
+        if self.state_filter == 'pending':
+            domain.append(('state', 'in', ['pending','mora']))
 
         installments = self.env['subscription.installment'].search(domain)
         if installments:
@@ -196,6 +198,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             domain = [('contract_number', '=', contract.contract_number)]
             if self.state_filter != 'all':
                 domain.append(('state', '=', self.state_filter))
+            if self.state_filter == 'pending':
+                domain.append(('state', 'in', ['pending', 'mora']))
 
             filtered_installments = self.env['subscription.installment'].search(domain)
             lines = [(5, 0, 0)] + [(0, 0, {'installment_id': inst.id}) for inst in filtered_installments]
@@ -236,14 +240,14 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     def _compute_totals(self):
         for wizard in self:
             selected_lines = wizard.installment_ids.filtered('selected')
-            wizard.total_selected = round(sum(selected_lines.mapped('amount_total')),2)
+            wizard.total_selected = round(sum(selected_lines.mapped('payment_value')),2)
             wizard.count_selected = len(selected_lines)
 
     def action_process_installments(self):
         if not self.installment_ids.filtered('selected'):
             raise UserError("Debe seleccionar al menos una cuota para procesar")
 
-        selected_installments = self.installment_ids.filtered('selected').mapped('installment_id')
+        selected_installments = self.installment_ids.filtered('selected')
 
         # Validar que no sean cuotas de cortesía (gratis)
         courtesy_installments = selected_installments.filtered(lambda x: x.is_installation_fee and x.state in [ 'cancelled', 'paid'])
@@ -252,7 +256,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 "No puede procesar cuotas de instalación que ya están pagadas o canceladas)")
 
         # NUEVA VALIDACIÓN: Verificar si hay cuotas de mora pendientes
-        subscriptions_with_installments = selected_installments.mapped('subscription_id')
+        subscriptions_with_installments = selected_installments.mapped('installment_id')
         for subscription in subscriptions_with_installments:
             pending_overdue = self.env['subscription.installment'].get_pending_overdue_fees(subscription.id)
             if pending_overdue:
@@ -280,6 +284,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 advance_value = self.contract_id.advance_balance
                 invoice = subscription_installment._create_invoice_from_installments(selected_installments, self.payment_method_id.payment_methods_id.id)
                 payment = self._create_payment_from_invoice(invoice, self.total_tx)
+                subscription_installment._create_subscription_payment_detail(selected_installments, invoice, payment)
                 # self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
 
                 # Contar tipos de cuotas procesadas
@@ -531,9 +536,12 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
 
     wizard_id = fields.Many2one('subscription.installment.wizard', ondelete='cascade')
     installment_id = fields.Many2one('subscription.installment', string='Cuota', required=True)
+    subscription_id = fields.Many2one('sale.order', related='installment_id.subscription_id')
     selected = fields.Boolean(string='Seleccionar', default=False)
+
     # Campos relacionados
-    name = fields.Char(related='installment_id.name', string='No. Cuota')
+    name = fields.Char(compute='compute_name', string='No. Cuota')
+    partner_id = fields.Many2one('res.partner', related='installment_id.partner_id', string='Cliente')
     start = fields.Date(related='installment_id.start', string='Desde')
     end = fields.Date(related='installment_id.end', string='Hasta')
     due = fields.Date(related='installment_id.due', string='Vencimiento')
@@ -549,17 +557,27 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     payment_date = fields.Date(related='installment_id.payment_date', string='Fecha Pago')
     invoice_id = fields.Many2one(related='installment_id.invoice_id', string='Factura')
     sale_state = fields.Selection(related='installment_id.subscription_id.state', string='Estado Venta')
+    promotion_discount_percent = fields.Float(related='installment_id.promotion_discount_percent', string="% Descuento Aplicado",)
 
-    balance = fields.Float('Saldo', compute='_compute_balance')
+    balance = fields.Float('Saldo', related='installment_id.balance')
     advance = fields.Float('Abono', related="installment_id.advance")
 
     # Campos adicionales para identificación
     is_installation_fee = fields.Boolean(related='installment_id.is_installation_fee', string='Es Instalación')
     is_overdue_fee = fields.Boolean(related='installment_id.is_overdue_fee', string='Es Mora')
     promotion_applied = fields.Boolean(related='installment_id.promotion_applied', string='Con Promoción')
+    payment_value =  fields.Monetary('Pago')
 
 
-    @api.depends('advance', 'amount_total')
-    def _compute_balance(self):
-        for wizard in self:
-            wizard.balance = wizard.amount_total - wizard.advance
+    @api.depends('installment_id')
+    def compute_name(self):
+        for record in self:
+            if record.is_overdue_fee or record.is_installation_fee:
+                record.name = record.installment_id.installment_observation + '\n' + record.start.strftime('%d/%m/%Y')
+            else:
+                record.name = record.start.strftime('%d/%m/%Y')
+
+
+    @api.onchange('selected')
+    def onchange_selected(self):
+        self.payment_value = self.balance if self.selected else 0.0

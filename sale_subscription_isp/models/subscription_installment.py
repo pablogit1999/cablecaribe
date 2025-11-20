@@ -1,14 +1,18 @@
+# -*- coding: utf-8 -*-
 from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
 
-from odoo import models, fields, api
+from odoo import models, fields, api, Command
 from odoo.exceptions import UserError
+from odoo.tools import float_compare, float_round, float_is_zero, format_datetime
+
 
 
 class SubscriptionInstallment(models.Model):
     _name = "subscription.installment"
     _description = "Cuota de suscripción (pendiente/pagada)"
+    _order = "is_overdue_fee desc, start asc"
 
     name = fields.Char(string="No. Cuota", required=True)
     subscription_id = fields.Many2one(
@@ -66,14 +70,15 @@ class SubscriptionInstallment(models.Model):
     # ]
     installment_observation = fields.Char(string="Observación", compute="_compute_installment_observation",
                                           store=True, help="Descripción automática del tipo de cuota")
-    balance = fields.Float('Saldo')
-    advance = fields.Float('Abono')
+    balance = fields.Float('Saldo', compute='compute_balance_advance', store=True, help="Saldo de la cuota")
+    advance = fields.Float('Abono', compute='compute_balance_advance', store=True,)
     invoice_payment_state = fields.Selection(
         related='invoice_id.payment_state',
         store=True,
         string="Estado de pago"
     )
-
+    payment_ids = fields.One2many('subscription.installment.payment', 'subscription_installment_id', string="Pagos")
+    payment_value = fields.Monetary('Pago')
 
     @api.depends('name', 'is_installation_fee', 'is_overdue_fee')
     def _compute_installment_observation(self):
@@ -100,6 +105,14 @@ class SubscriptionInstallment(models.Model):
         for record in self:
             record.is_overdue_fee = record.name and record.name.startswith('3000')
 
+    @api.depends('amount_total', 'payment_ids', 'payment_ids.type', 'payment_ids.amount')
+    def compute_balance_advance(self):
+        for rec in self:
+            amount = sum([payment.amount for payment in rec.payment_ids if payment.type == 'payment'])
+            credit_notes =  sum([payment.amount for payment in rec.payment_ids if payment.type == 'credit_note'])
+            rec.balance = rec.amount_total - amount + credit_notes
+            rec.advance = amount - credit_notes
+
     def mark_as_paid(self, bank_ref=None, invoice=None):
         """Marcar cuota como pagada, linkear factura y referencia"""
         for rec in self:
@@ -121,15 +134,18 @@ class SubscriptionInstallment(models.Model):
             #         old_state != 'paid'):  # Solo si cambió de estado
             #     rec.subscription_id.update_subsidy_months_count()
 
-    @api.constrains('invoice_payment_state')
+    @api.constrains('balance')
     def set_quote_state(self):
         for rec in self:
-            if rec.invoice_payment_state == 'paid':
+            if float_compare(rec.balance, 1, precision_digits=2) == -1:
                 rec.state = 'paid'
                 rec.payment_date = fields.Date.today()
                 rec.quintil_tax_verificate()
                 if rec.name == '100000' and not rec.service_task_created:
                     rec._create_installation_service()
+            else:
+                rec.state = 'pending'
+
 
     def quintil_tax_verificate(self):
         for rec in self:
@@ -228,7 +244,8 @@ class SubscriptionInstallment(models.Model):
         overdue_installments = self.search([
             ('state', '=', 'pending'),
             ('start', '<=', cutoff_date),  # Cuotas que ya deberían estar pagadas según la fecha de corte
-            ('is_installation_fee', '=', False),  # No aplicar mora a instalaciones
+            ('is_installation_fee', '=', False),
+            ('is_overdue_fee', '=', False),# No aplicar mora a instalaciones
             # ('id', '=', self.id)
         ])
 
@@ -352,8 +369,12 @@ class SubscriptionInstallment(models.Model):
         }
 
         # Agrupar por tipo de componente
-        total_911 = sum(installments.mapped('tax_911'))
-        total_red_cross = sum(installments.mapped('tax_red_cross'))
+        # total_911 = sum(installments.mapped('tax_911'))
+        # total_red_cross = sum(installments.mapped('tax_red_cross'))
+
+        # Agrupar por tipo de componente
+        total_911 = 0
+        total_red_cross = 0
 
         # Obtener cuentas contables
         income_account = self._get_income_account()
@@ -363,6 +384,7 @@ class SubscriptionInstallment(models.Model):
 
         internet_product = self.env['product.product'].search(
             [('name', 'ilike', installments.subscription_id.sale_plan_id.name)], limit=1)
+        tv_product = self.env['product.product'].search([('default_code', '=', 'TV')], limit=1)
         sop_product = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
         pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
         mora_product = self.env['product.product'].search([('default_code', '=', 'MORA')], limit=1)
@@ -380,32 +402,46 @@ class SubscriptionInstallment(models.Model):
             if installment.is_overdue_fee:
                 # Cuota de mora - usar producto MORA
                 invoice_vals['invoice_line_ids'].append((0, 0, {
-                    'name': f'{mora_product.name} - Contrato: {installment.contract_number}',
+                    'name': f'{mora_product.name} - Contrato: {installment.subscription_id.contract_number}',
                     'product_id': mora_product.id if mora_product else False,
                     'quantity': 1,
                     'price_unit': installment.amount_sop,
-                    'account_id': income_account.id,
+                    'account_id': mora_product.property_account_income_id.id or mora_product.categ_id.property_account_income_categ_id.id or income_account.id,
                     'tax_ids': [(6, 0, mora_product.taxes_id.ids)] if mora_product else [],
                 }))
             elif installment.is_installation_fee:
                 # Cuota de instalación - usar producto PASUB
                 invoice_vals['invoice_line_ids'].append((0, 0, {
-                    'name': f'{pasub_product.name} - Contrato: {installment.contract_number}',
+                    'name': f'{pasub_product.name} - Contrato: {installment.subscription_id.contract_number}',
                     'product_id': pasub_product.id if pasub_product else False,
                     'quantity': 1,
                     'price_unit': installment.amount_sop,
-                    'account_id': income_account.id,
+                    'account_id': pasub_product.property_account_income_id.id or pasub_product.categ_id.property_account_income_categ_id.id or income_account.id,
                     'tax_ids': [(6, 0, pasub_product.taxes_id.ids)] if pasub_product else [],
                 }))
             else:
                 # Cuotas de servicio normal - descomponer en componentes
-                if installment.amount_internet > 0 or installment.amount_tv > 0:
+                if installment.amount_internet > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
-                        'name': f'{internet_product.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
-                        'product_id': internet_product.id if internet_product else False,
+                        'name': f'{internet_product.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.subscription_id.contract_number}',
+                        'product_id': internet_product.id,
                         'quantity': 1,
-                        'price_unit': installment.amount_internet + installment.amount_tv,
-                        'account_id': income_account.id,
+                        'price_unit': installment.amount_internet,
+                        'account_id': internet_product.property_account_income_id.id or internet_product.categ_id.property_account_income_categ_id.id or income_account.id,
+                        'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
+                        'discount': installment.promotion_discount_percent,
+                        'discount_code_id': code_discount.id,
+                    }))
+                    total_911 += installment.amount_internet * (tax_911_product.lst_price/100)
+                    total_red_cross += installment.amount_internet * (tax_red_cross_product.lst_price/100)
+
+                if installment.amount_tv > 0:
+                    invoice_vals['invoice_line_ids'].append((0, 0, {
+                        'name': f'{internet_product.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.subscription_id.contract_number}',
+                        'product_id': tv_product.id,
+                        'quantity': 1,
+                        'price_unit': installment.amount_tv,
+                        'account_id': tv_product.property_account_income_id.id or tv_product.categ_id.property_account_income_categ_id.id or income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
                         'discount': installment.promotion_discount_percent,
                         'discount_code_id': code_discount.id,
@@ -413,35 +449,33 @@ class SubscriptionInstallment(models.Model):
 
                 if installment.amount_sop > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
-                        'name': f'{sop_product.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.contract_number}',
+                        'name': f'{sop_product.name} - Período: {installment.start.strftime("%m/%Y")} - Contrato: {installment.subscription_id.contract_number}',
                         'product_id': sop_product.id if sop_product else False,
                         'quantity': 1,
                         'price_unit': installment.amount_sop,
-                        'account_id': income_account.id,
+                        'account_id': sop_product.property_account_income_id.id or sop_product.categ_id.property_account_income_categ_id.id or income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
                         'discount': installment.promotion_discount_percent,
                         'discount_code_id': code_discount.id,
                     }))
 
-        # Agregar impuestos adicionales solo para cuotas de servicio
-        service_installments = installments.filtered(lambda x: not x.is_installation_fee)
-        if service_installments and total_911 > 0:
+        if total_911 > 0:
             invoice_vals['invoice_line_ids'].append((0, 0, {
                 'name': f'{tax_911_product.name}',
                 'product_id': tax_911_product.id if tax_911_product else False,
                 'quantity': 1,
                 'price_unit': total_911,
-                'account_id': tax_account.id,
+                'account_id': tax_911_product.property_account_income_id.id or tax_account.id,
                 # 'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
             }))
 
-        if service_installments and total_red_cross > 0:
+        if total_red_cross > 0:
             invoice_vals['invoice_line_ids'].append((0, 0, {
                 'name': f'{tax_red_cross_product.name}',
                 'product_id': tax_red_cross_product.id if tax_red_cross_product else False,
                 'quantity': 1,
                 'price_unit': total_red_cross,
-                'account_id': tax_account.id,
+                'account_id': tax_red_cross_product.property_account_income_id.id or tax_account.id,
                 # 'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
             }))
 
@@ -451,6 +485,20 @@ class SubscriptionInstallment(models.Model):
         for installment in installments:
             installment.write({'invoice_id': invoice.id})
         return invoice
+
+    def _create_subscription_payment_detail(self, installments ,invoice_id, payment_id):
+        for installment in installments:
+            if installments._name == 'subscription.installment':
+                subscription_installment_id =  installment.id
+            else:
+                subscription_installment_id =  installment.installment_id.id
+            self.payment_ids.create({'name': payment_id.ref,
+                                    'date': fields.Date.today(),
+                                    'type': 'payment',
+                                    'subscription_installment_id': subscription_installment_id,
+                                    'invoice_id': invoice_id.id,
+                                    'payment_id': payment_id.id,
+                                    'amount': installment.payment_value})
 
     def _create_payment_from_invoice(self, invoice, amount, journal_code):
         journal_id = self.env['account.journal'].search([('code', '=', journal_code)], limit=1)

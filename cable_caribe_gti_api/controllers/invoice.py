@@ -16,39 +16,38 @@ class InvoiceImpl:
                 code, vat = self.get_params_consultar(params)
                 if code == 0:
                     response_data = []
-                    client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
-                    if client_id:
-                        sale_order_ids= env['sale.order'].sudo().search([('partner_id', '=', client_id.id)])
-                        for sale_order in sale_order_ids:
-                            quote_ids = env['subscription.installment'].sudo().search(
-                                [('partner_id', '=', client_id.id), ('contract_number', '=', sale_order.contract_number),
-                                 ('state', '=', 'pending')], order='end asc')
-                            if quote_ids:
-                                for quote in quote_ids:
-                                    amount = int(round(quote.amount_total, 2))
-                                    period = self.get_period(quote)
-                                    response_data.append({
-                                        "CODIGO": 0,
-                                        "MONTO": amount,
-                                        "FACTURA": quote.name,
-                                        "PERIODO": period,
-                                        "NOMBRE": quote.partner_id.name,
-                                        "VENCIMIENTO": quote.end.strftime("%d/%m/%Y"),
-                                        "IDDEUDOR": quote.partner_id.vat
-                                    })
-                            else:
-                                response_data = {
-                                    "CODIGO": 3,
-                                    "MONTO": 0.00,
-                                    "FACTURA": '',
-                                    "PERIODO": '',
-                                    "NOMBRE": '',
-                                    "VENCIMIENTO": '',
-                                    "IDDEUDOR": vat
-                                }
+                    # client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
+                    # if client_id:
+                    # sale_order_ids= env['sale.order'].sudo().search([('partner_id', '=', client_id.id)])
+                    # for sale_order in sale_order_ids:
+                    quote_ids = env['subscription.installment'].sudo().search(
+                        [('contract_number', '=', vat),
+                         ('state', 'in', ['pending', 'mora']),('is_overdue_fee', '=', False),
+                         ('start', '<=', fields.Date.today())], order='end asc')
+                    if quote_ids:
+                        for quote in quote_ids:
+                            moras = env['subscription.installment'].sudo().search(
+                                [('contract_number', '=', vat),
+                                 ('state', 'in', ['pending', 'mora']), ('is_overdue_fee', '=', True),
+                                 ('start', '<=', fields.Date.today()),
+                                 ('original_installment_id','=', quote.id)],
+                                order='end asc')
+                            amount = int(round(quote.amount_total, 2))
+                            for mora in moras:
+                                amount += int(round(mora.amount_total, 2))
+                            period = self.get_period(quote)
+                            response_data.append({
+                                "CODIGO": 0,
+                                "MONTO": amount,
+                                "FACTURA": quote.name,
+                                "PERIODO": period,
+                                "NOMBRE": quote.partner_id.name,
+                                "VENCIMIENTO": quote.end.strftime("%d/%m/%Y"),
+                                "IDDEUDOR": quote.partner_id.vat
+                            })
                     else:
                         response_data = {
-                            "CODIGO": 2,
+                            "CODIGO": 3,
                             "MONTO": 0.00,
                             "FACTURA": '',
                             "PERIODO": '',
@@ -56,6 +55,16 @@ class InvoiceImpl:
                             "VENCIMIENTO": '',
                             "IDDEUDOR": vat
                         }
+                    # else:
+                    #     response_data = {
+                    #         "CODIGO": 2,
+                    #         "MONTO": 0.00,
+                    #         "FACTURA": '',
+                    #         "PERIODO": '',
+                    #         "NOMBRE": '',
+                    #         "VENCIMIENTO": '',
+                    #         "IDDEUDOR": vat
+                    #     }
                 else:
                     response_data = {
                         "CODIGO": code,
@@ -127,21 +136,32 @@ class InvoiceImpl:
             try:
                 code, invoice, vat = self.get_params_rubros(params)
                 if code == 0:
-                    client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
-                    sale_order_id = env['sale.order'].sudo().search([('contract_number', '=', invoice)])
                     quotes = env['subscription.installment'].sudo().search(
-                        [('partner_id', '=', client_id.id), ('subscription_id', '=', sale_order_id.id),
-                         ('start', '<=' ,fields.Date.today()), ('state', 'in', ['mora', 'pending'])])
+                        [('name', '=', invoice), ('start', '<=' ,fields.Date.today()),
+                         ('state', 'in', ['mora', 'pending']), ('contract_number', '=', vat)], limit=1)
+
                     if quotes:
-                        amount = 0
+                        codigo_rubro = 1
                         for quote in quotes:
-                            amount += quote.amount_total
-                        amount = int(round(amount, 2))
-                        response_data.append({
-                            "CODIGO": 0,
-                            "CODIGORUBRO": 1,
-                            "VALOR": amount
-                        })
+                            moras = env['subscription.installment'].sudo().search(
+                                [('contract_number', '=', vat),
+                                 ('state', 'in', ['pending', 'mora']), ('is_overdue_fee', '=', True),
+                                 ('start', '<=', fields.Date.today()),
+                                 ('original_installment_id', '=', quote.id)],
+                                order='end asc')
+                            for mora in moras:
+                                response_data.append({
+                                    "CODIGO": 0,
+                                    "CODIGORUBRO": codigo_rubro,
+                                    "VALOR": mora.amount_total,
+                                })
+                                codigo_rubro += 1
+                            response_data.append({
+                                "CODIGO": 0,
+                                "CODIGORUBRO": codigo_rubro,
+                                "VALOR": quote.amount_total,
+                            })
+
                     else:
                         response_data = {
                             "CODIGO": 3,
@@ -176,21 +196,29 @@ class InvoiceImpl:
             try:
                 amount, bank, branch, invoice, note, response_data, vat = self.get_params_pagar(params, response_data)
                 if response_data != 5:
-                    client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
-                    sale_order_id = env['sale.order'].sudo().search([('contract_number', '=', invoice)])
                     quotes = env['subscription.installment'].sudo().search(
-                        [('partner_id', '=', client_id.id), ('subscription_id', '=', sale_order_id.id),
-                         ('start', '<=', fields.Date.today()), ('state', 'in', ['mora', 'pending'])])
+                        [('name', '=', invoice), ('start', '<=', fields.Date.today()),
+                         ('state', 'in', ['mora', 'pending']), ('contract_number', '=', vat)], limit=1)
+                    installments = quotes
 
-                    # if quote_id and len(quote_ids_old)==1:
-                    # if quote_id.start == quote_ids_old.start:
                     if quotes:
-                        quote_amount = 0
                         for quote in quotes:
-                            quote_amount += quote.amount_total
+                            quote_amount = quote.amount_total
+                            moras = env['subscription.installment'].sudo().search(
+                                [('contract_number', '=', vat),
+                                 ('state', 'in', ['pending', 'mora']), ('is_overdue_fee', '=', True),
+                                 ('start', '<=', fields.Date.today()),
+                                 ('original_installment_id', '=', quote.id)],
+                                order='end asc')
+                            for mora in moras:
+                                quote_amount += mora.amount_total
+                                installments |= moras
+                                mora.payment_value = mora.amount_total
+                            quote.payment_value = quote.amount_total
                     if int(amount) == int(round(quote_amount, 2)):
-                        invoice_id = quotes._create_invoice_from_installments(quotes)
-                        quotes._create_payment_from_invoice(invoice_id, amount, "GTI")
+                        invoice_id = quotes._create_invoice_from_installments(installments)
+                        payment = quotes._create_payment_from_invoice(invoice_id, amount, "GTI")
+                        quotes._create_subscription_payment_detail(installments, invoice_id, payment)
                         response_data = 0
                     else:
                         response_data = 8

@@ -116,23 +116,48 @@ class SaleOrder(models.Model):
     quote_due_flag = fields.Boolean(string='Tiene cuotas vencidas?', compute='_compute_quote_due_flag', store=True)
     days_cut = fields.Integer(string='Días para corte', default=24)
 
-    street = fields.Char(string='Calle')
-    street2 = fields.Char(string='Calle 2')
-    zip = fields.Char(string='Código postal', change_default=True)
-    city = fields.Char(string='Ciudad')
+    street = fields.Char(string='Calle', related='location_id.street', readonly=False)
+    street2 = fields.Char(string='Calle 2', related='location_id.street2', readonly=False)
+    zip = fields.Char(string='Código postal', change_default=True, related='location_id.zip', readonly=False)
+    city = fields.Char(string='Ciudad', related='location_id.city', readonly=False)
     state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
-                               domain="[('country_id', '=?', country_id)]")
-    country_id = fields.Many2one('res.country', string='País', ondelete='restrict')
+                               domain="[('country_id', '=?', country_id)]", related='location_id.state_id', readonly=False)
+    country_id = fields.Many2one('res.country', string='País', ondelete='restrict', related='location_id.country_id', readonly=False)
     country_code = fields.Char(related='country_id.code', string="Código País")
-    county_id = fields.Many2one("res.country.county", string="Canton")
-    district_id = fields.Many2one("res.country.district", string="District")
-    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood")
-    partner_latitude = fields.Float(string='Latitud', digits=(10, 7), tracking=True)
-    partner_longitude = fields.Float(string='Longitud', digits=(10, 7), tracking=True)
+    county_id = fields.Many2one("res.country.county", string="Canton", related='location_id.county_id', readonly=False)
+    district_id = fields.Many2one("res.country.district", string="District", related='location_id.district_id', readonly=False)
+    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood", related='location_id.neighborhood_id', readonly=False)
+    partner_latitude = fields.Float(string='Latitud', digits=(10, 7), tracking=True, related='location_id.partner_latitude', readonly=False)
+    partner_longitude = fields.Float(string='Longitud', digits=(10, 7), tracking=True, related='location_id.partner_longitude', readonly=False)
     was_imported = fields.Boolean(
         string='Fue importado',
         required=False)
     advance_balance = fields.Monetary("Abonos", compute='compute_advance_balance')
+    location_id = fields.Many2one('res.partner', string='Ubicación')
+    # location_id = fields.Many2one('res.partner', compute='compute_location', string='Ubicación')
+
+
+    @api.depends('partner_id', 'contract_number')
+    def compute_location(self):
+        for record in self:
+            locations = record.partner_id.child_ids.filtered(lambda x:x.name == record.contract_number)
+            if locations:
+                record.location_id = locations[0]
+            else:
+                vals = {'name': record.contract_number,
+                        'parent_id': record.partner_id.id,
+                        'type': 'other',
+                        'street': record.street,
+                        'street2': record.street2,
+                        'zip': record.zip,
+                        'country_id': record.country_id.id,
+                        'county_id': record.county_id.id,
+                        'district_id': record.district_id.id,
+                        'neighborhood_id': record.neighborhood_id.id,
+                        'partner_latitude': record.partner_latitude,
+                        'partner_longitude': record.partner_longitude,}
+                location = self.env['res.partner'].create(vals)
+                record.location_id = location.id
 
     @api.depends('quote_due')
     def _compute_quote_due_flag(self):
