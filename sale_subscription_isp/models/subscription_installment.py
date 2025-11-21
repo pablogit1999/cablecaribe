@@ -504,7 +504,7 @@ class SubscriptionInstallment(models.Model):
                                     'subscription_installment_id': subscription_installment_id,
                                     'invoice_id': invoice_ref,
                                     'payment_id': payment_id.id,
-                                    'amount': installment.payment_value})
+                                    'amount': installment.amount_total})
 
     def _create_payment_from_invoice(self, invoice, amount, journal_code):
         journal_id = self.env['account.journal'].search([('code', '=', journal_code)], limit=1)

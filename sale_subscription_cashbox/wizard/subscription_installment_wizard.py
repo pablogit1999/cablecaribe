@@ -240,7 +240,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     def _compute_totals(self):
         for wizard in self:
             selected_lines = wizard.installment_ids.filtered('selected')
-            wizard.total_selected = round(sum(selected_lines.mapped('payment_value')),2)
+            wizard.total_selected = round(sum(selected_lines.mapped('amount_total')),2)
             wizard.count_selected = len(selected_lines)
 
     def action_process_installments(self):
@@ -286,7 +286,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             installments_to_invoice = self.env['subscription.installment.wizard.line']
             for inst in selected_installments:
                 if int(payment_total) >= int(inst.amount_total):
-                    payment_total -= inst.payment_value
+                    payment_total -= inst.amount_total
                     installments_to_invoice |= inst
             invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice, self.payment_method_id.payment_methods_id.id)
             if invoice:
@@ -618,6 +618,6 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
                 record.name = record.start.strftime('%d/%m/%Y')
 
 
-    @api.onchange('selected')
-    def onchange_selected(self):
-        self.payment_value = self.balance if self.selected else 0.0
+    # @api.onchange('selected')
+    # def onchange_selected(self):
+    #     self.payment_value = self.balance if self.selected else 0.0

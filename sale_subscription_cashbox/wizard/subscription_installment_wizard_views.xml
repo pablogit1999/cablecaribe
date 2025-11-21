@@ -70,9 +70,9 @@
                                     <field name="name"/>
                                     <field name="start" optional="hide"/>
                                     <field name="amount_total" widget="float" digits="[16,2]"/>
-                                    <field name="advance" string="Pronto Pago" widget="float" digits="[16,2]"/>
-                                    <field name="balance"/>
-                                    <field name="payment_value" widget="float" digits="[16,2]"/>
+<!--                                    <field name="advance" string="Pronto Pago" widget="float" digits="[16,2]"/>-->
+<!--                                    <field name="balance"/>-->
+<!--                                    <field name="payment_value" widget="float" digits="[16,2]"/>-->
                                     <field name="state" widget="badge"
                                            decoration-info="state == 'pending'"
                                            decoration-success="state == 'paid'"
