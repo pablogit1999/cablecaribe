@@ -358,6 +358,8 @@ class SubscriptionInstallment(models.Model):
         return False
 
     def _create_invoice_from_installments(self, installments, payment_method_id=False):
+        if not installments:
+            return False
         if not payment_method_id:
             payment_method_id = self.env.ref("cr_electronic_invoice.PaymentMethods_1").id
         partner = installments[0].partner_id
@@ -492,11 +494,15 @@ class SubscriptionInstallment(models.Model):
                 subscription_installment_id =  installment.id
             else:
                 subscription_installment_id =  installment.installment_id.id
+            if invoice_id:
+                invoice_ref = invoice_id.id
+            else:
+                invoice_ref = False
             self.payment_ids.create({'name': payment_id.ref,
                                     'date': fields.Date.today(),
                                     'type': 'payment',
                                     'subscription_installment_id': subscription_installment_id,
-                                    'invoice_id': invoice_id.id,
+                                    'invoice_id': invoice_ref,
                                     'payment_id': payment_id.id,
                                     'amount': installment.payment_value})
 
@@ -552,6 +558,33 @@ class SubscriptionInstallment(models.Model):
                 all_lines.reconcile()
             except Exception as e:
                 raise UserError(f"Error al conciliar pagos con la factura: {str(e)}")
+        return payment
+
+    def _create_payment(self, contract, amount, journal_code):
+        journal_id = self.env['account.journal'].search([('code', '=', journal_code)], limit=1)
+        if not journal_id:
+            raise UserError("No se encontró método de pago configurado para el código {}".format(journal_code))
+        partner = contract.partner_id
+        contract_ref = contract.contract_number
+        payment = None
+        if amount > 0:
+            payment_method_line = journal_id.inbound_payment_method_line_ids[:1]
+            if not payment_method_line:
+                raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
+
+            payment = self.env['account.payment'].create({
+                'payment_type': 'inbound',
+                'partner_type': 'customer',
+                'partner_id': partner.id,
+                'amount': amount,
+                'currency_id': contract.currency_id.id,
+                'journal_id': journal_id.id,
+                'payment_method_line_id': payment_method_line.id,
+                'contract': contract_ref,
+                'ref': f'Pago cuotas contrato {contract_ref}',
+                'contract_id': contract.id,
+            })
+            payment.action_post()
         return payment
 
     def _get_income_account(self):

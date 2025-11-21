@@ -29,7 +29,7 @@
     <record id="action_ticket_caja_report_payment" model="ir.actions.report">
         <field name="name">Ticket de Caja</field>
         <field name="model">account.payment</field>
-        <field name="report_type">qweb-pdf</field>
+        <field name="report_type">qweb-html</field>
         <field name="report_name">sale_subscription_cashbox.report_ticket_caja_document</field>
         <field name="report_file">sale_subscription_cashbox.report_ticket_caja_document</field>
         <field name="paperformat_id" ref="paperformat_receipt"/>

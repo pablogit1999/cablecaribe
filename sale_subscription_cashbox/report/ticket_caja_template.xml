@@ -70,13 +70,26 @@
                         <!--                    <strong>Cantidad con Letra:</strong><br/>-->
                         <!--<t t-esc="data['values'].get('cantidad_letras')"/>-->
                         <hr style="margin:4px 0;"/>
-                        <div>
-                            <!--<strong>Periodo Pagado:</strong>--> <!--<t t-esc="data['values'].get('periodo')"/>--><br/>
-                            <!--<strong>Próximo pago antes del:</strong>--> <!--<t t-esc="data['values'].get('proximo_pago')"/>--><br/>
-                            <!--<strong>Referencia nueva:</strong>--> <!--<t t-esc="data['values'].get('ref_nueva')"/>--><br/>
-                            <!--<strong>Referencia anterior:</strong>--> <!--<t t-esc="data['values'].get('ref_anterior')"/>--><br/>
-                            <strong>Hora:</strong> <t t-esc="values['create_time']"/>
-                        </div>
+                        <table style="width:100%;">
+                            <tbody>
+                                <tr>
+                                    <td style="text-align:right;">Su pago:</td>
+                                    <td style="text-align:right;"><span style="text-align:right;width:100%;" t-field="doc.amount"/></td>
+                                </tr>
+                                <tr t-if="values['abono_previo']">
+                                    <td style="text-align:right;">Abono Previo:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['abono_previo']"/></td>
+                                </tr>
+                                <tr t-if="values['abono_next']">
+                                    <td style="text-align:right;">Abono sgt. cuota:</td>
+                                    <td style="text-align:right;">₡ <t style="text-align:right;" t-esc="values['abono_next']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;">Hora:</td>
+                                    <td style="text-align:right;"><t t-esc="values['create_time']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
                         <br/>
                         <div style="text-align:center;">
                             Gracias por su preferencia<br/>

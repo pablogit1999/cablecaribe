@@ -9,6 +9,7 @@ class AccountPayment(models.Model):
     _inherit = 'account.payment'
 
     cashbox_session_id = fields.Many2one('cashbox.session', string="Sesión de Caja")
+    advance = fields.Monetary('Abono') # se usa para impresion de ticket
 
     def _get_ticket_values(self):
 
@@ -40,8 +41,16 @@ class AccountPayment(models.Model):
                     iva += tax['tax_group_amount']
             total += invoice.amount_total
 
-        entero = int(total)
-        decimal = int(round((total - entero) * 100))
+        abono_sgt = 0.0
+        if self.amount > total:
+            abono_sgt = self.amount - total + self.advance
+
+        # if self.advance:
+        #     lines.append({'description': "Abono previo", "period": ' ', 'amount': '%.3f' %  self.advance})
+
+        total_ticket = self.amount + self.advance
+        entero = int(total_ticket)
+        decimal = int(round((total_ticket - entero) * 100))
 
         # Convertir número a texto en español
         letras = num2words(entero, lang='es').upper()
@@ -55,7 +64,9 @@ class AccountPayment(models.Model):
                   'cruz_roja': '%.3f' % cruz_roja,
                   'iva': '%.3f' % iva,
                   'total':'%.3f' % total,
-                  'create_time': create_time}
+                  'create_time': create_time,
+                  'abono_next': '%.3f' % abono_sgt,
+                  'abono_previo': '%.3f' % self.advance}
 
         return values
 

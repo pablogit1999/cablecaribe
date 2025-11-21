@@ -278,52 +278,61 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         if len(partners) > 1:
             raise UserError("Todas las cuotas seleccionadas deben ser del mismo cliente")
 
-        try:
-            if self.total_tx > 0:
-                subscription_installment = self.env['subscription.installment']
-                advance_value = self.contract_id.advance_balance
-                invoice = subscription_installment._create_invoice_from_installments(selected_installments, self.payment_method_id.payment_methods_id.id)
+        # try:
+        if self.total_tx > 0:
+            subscription_installment = self.env['subscription.installment']
+            advance_value = self.contract_id.advance_balance
+            payment_total = self.total_tx + advance_value
+            installments_to_invoice = self.env['subscription.installment.wizard.line']
+            for inst in selected_installments:
+                if int(payment_total) >= int(inst.amount_total):
+                    payment_total -= inst.payment_value
+                    installments_to_invoice |= inst
+            invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice, self.payment_method_id.payment_methods_id.id)
+            if invoice:
                 payment = self._create_payment_from_invoice(invoice, self.total_tx)
-                subscription_installment._create_subscription_payment_detail(selected_installments, invoice, payment)
-                # self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
+            else:
+                payment = self._create_payment(self.contract_id, self.total_tx, self.payment_method_id.code)
+            subscription_installment._create_subscription_payment_detail(installments_to_invoice, invoice, payment)
+            # self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
 
-                # Contar tipos de cuotas procesadas
-                installation_count = len(selected_installments.filtered('is_installation_fee'))
-                overdue_count = len(selected_installments.filtered('is_overdue_fee'))
+            # Contar tipos de cuotas procesadas
+            installation_count = len(selected_installments.filtered('is_installation_fee'))
+            overdue_count = len(selected_installments.filtered('is_overdue_fee'))
 
-                service_message = ""
-                if installation_count > 0:
-                    service_message += f" Se crearon {installation_count} servicios de instalación."
-                if overdue_count > 0:
-                    service_message += f" Se pagaron {overdue_count} cuotas de mora."
-                    # Reactivar servicios cortados si se pagaron todas las moras
-                    self._reactivate_services_if_no_overdue(subscriptions_with_installments)
-                    # ✅ Luego limpiar el wizard, pero sin tocar campos requeridos
-                vals = {}
-                for name, field in self._fields.items():
-                    if name in ('id', 'create_uid', 'create_date', 'write_uid',
-                                'write_date' ,'state_filter', 'session_id', 'currency_id'):
-                        continue
-                    if field.required:
-                        continue  # 👈 mantenemos session_id y otros requeridos
-                    if field.type in ('one2many', 'many2many'):
-                        vals[name] = [(5, 0, 0)]
-                    elif field.type in ('many2one', 'char', 'text', 'selection', 'html'):
-                        vals[name] = False
-                    elif field.type in ('float', 'integer', 'monetary'):
-                        vals[name] = 0
-                    elif field.type == 'boolean':
-                        vals[name] = False
-                self.write(vals)
-                return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report_payment').report_action(payment)
+            service_message = ""
+            if installation_count > 0:
+                service_message += f" Se crearon {installation_count} servicios de instalación."
+            if overdue_count > 0:
+                service_message += f" Se pagaron {overdue_count} cuotas de mora."
+                # Reactivar servicios cortados si se pagaron todas las moras
+                self._reactivate_services_if_no_overdue(subscriptions_with_installments)
+                # ✅ Luego limpiar el wizard, pero sin tocar campos requeridos
+            vals = {}
+            for name, field in self._fields.items():
+                if name in ('id', 'create_uid', 'create_date', 'write_uid',
+                            'write_date' ,'state_filter', 'session_id', 'currency_id'):
+                    continue
+                if field.required:
+                    continue  # 👈 mantenemos session_id y otros requeridos
+                if field.type in ('one2many', 'many2many'):
+                    vals[name] = [(5, 0, 0)]
+                elif field.type in ('many2one', 'char', 'text', 'selection', 'html'):
+                    vals[name] = False
+                elif field.type in ('float', 'integer', 'monetary'):
+                    vals[name] = 0
+                elif field.type == 'boolean':
+                    vals[name] = False
+            self.write(vals)
+            return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report_payment').report_action(payment)
 
-            return {
-                'type': 'ir.actions.act_window',
-                'res_model': 'subscription.installment.wizard',
-                'view_mode': 'form',
-                'target': 'new',
-                'context': {'default_session_id': self.session_id.id},
-            }
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'subscription.installment.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_session_id': self.session_id.id},
+        }
 
             # return {
             #     'type': 'ir.actions.client', 'tag': 'display_notification',
@@ -333,8 +342,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             #         'sticky': False, 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
             #     }
             # }
-        except Exception as e:
-            raise UserError(f"Error al procesar cuotas: {str(e)}")
+        # except Exception as e:
+        #     raise UserError(f"Error al procesar cuotas: {str(e)}")
 
     def _create_payment_from_invoice(self, invoice, amount):
         partner = invoice.partner_id
@@ -368,6 +377,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 'payment_type': 'inbound',
                 'partner_type': 'customer',
                 'partner_id': partner.id,
+                'advance': self.contract_id.advance_balance,
                 'amount': amount,
                 'currency_id': invoice.currency_id.id,
                 'journal_id': self.payment_method_id.id,
@@ -408,6 +418,36 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 f"El cliente pagó {extra_credit:.2f} {invoice.currency_id.name} de más. Registrado como abono."
             )
         return payment
+
+    def _create_payment(self, contract, amount, journal_code):
+        journal_id = self.env['account.journal'].search([('code', '=', journal_code)], limit=1)
+        if not journal_id:
+            raise UserError("No se encontró método de pago configurado para el código {}".format(journal_code))
+        partner = contract.partner_id
+        contract_ref = contract.contract_number
+        payment = None
+        if amount > 0:
+            payment_method_line = journal_id.inbound_payment_method_line_ids[:1]
+            if not payment_method_line:
+                raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
+
+            payment = self.env['account.payment'].create({
+                'payment_type': 'inbound',
+                'partner_type': 'customer',
+                'partner_id': partner.id,
+                'advance': self.contract_id.advance_balance,
+                'amount': amount,
+                'currency_id': contract.currency_id.id,
+                'journal_id': journal_id.id,
+                'payment_method_line_id': payment_method_line.id,
+                'cashbox_session_id': self.session_id.id,
+                'contract': contract_ref,
+                'ref': f'Pago cuotas contrato {contract_ref}',
+                'contract_id': contract.id,
+            })
+            payment.action_post()
+        return payment
+
 
     def _reactivate_services_if_no_overdue(self, subscriptions):
         """Reactivar servicios si no hay más moras pendientes"""
