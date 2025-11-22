@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="sri_credit_card_form_view" model="ir.ui.view">
+            <field name="name">credit_card_form_view.form</field>
+            <field name="model">credit.card</field>
+            <field name="arch" type="xml">
+                <form string="ModelTitle">
+                    <sheet>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                        </group>
+                        <group>
+                            <group string="Bancos">
+                                <field name="bank_ids" nolabel="1" colspan="2">
+                                    <tree editable="bottom">
+                                        <field name="name"/>
+                                    </tree>
+                                    <form>
+                                        <group>
+                                            <field name="name"/>
+                                        </group>
+                                    </form>
+                                </field>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="credit_card_view_tree_view" model="ir.ui.view">
+            <field name="name">credit_card_view.tree</field>
+            <field name="model">credit.card</field>
+            <field name="arch" type="xml">
+                <tree>
+                    <field name="name"/>
+                    <field name="code"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="credit_card_form_view_search_view" model="ir.ui.view">
+            <field name="name">credit_card_view.search</field>
+            <field name="model">credit.card</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="name"/>
+                    <field name="code"/>
+                    <group expand="1" string="Group By">
+                        <filter string="Código" name="example_field" domain="[]"
+                                context="{'group_by':'code'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="sri_credit_card_view_act_window" model="ir.actions.act_window">
+            <field name="name">Emisoras T/C</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">credit.card</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+    </data>
+</odoo>

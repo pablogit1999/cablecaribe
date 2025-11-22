@@ -13,7 +13,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     available_contract_ids = fields.Many2many('sale.order',
                                               string='Contratos Disponibles')
     selected_contract = fields.Many2one('sale.order', string='Contrato')
-    partner_id = fields.Many2one('res.partner', string='Cliente')
+    partner_id = fields.Many2one('res.partner', string='Cliente', related='contract_id.partner_id', store=True)
     partner_name = fields.Char(string='Nombre')
     partner_vat_type = fields.Many2one(
         string='Tipo identificación',
@@ -49,7 +49,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         'account.journal',
         string='Forma de pago',
         domain=[('type', 'in', ['cash', 'bank'])],
-        required=True,
+        required=False,
     )
     installment_ids = fields.One2many(
         'subscription.installment.wizard.line', 'wizard_id', string='Cuotas')
@@ -80,6 +80,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         string='Diarios permitidos',
         store=False,
     )
+    payment_wizard_ids = fields.One2many('subscription.payment.wizard','wizard_id', string='Pagos', required=True)
+
 
     @api.depends('session_id')
     def _compute_allowed_payment_journal_ids(self):
@@ -133,6 +135,11 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                     <div style="font-size:18px; font-weight:bold; color:{color}; margin-top:4px;">{amount}</div>
                 </div>
             """
+            w.balance_box = f"""
+                            <div style="text-align:center;">
+                                <div style="font-size:18px; font-weight:bold; color:{color}; margin-top:4px;">{title} {amount}</div>
+                            </div>
+                        """
 
     @api.onchange('total_selected', 'advance')
     def _onchange_total_selected_final(self):
@@ -142,14 +149,26 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     @api.model
     def default_get(self, fields_list):
         result = super().default_get(fields_list)
-        session_id = self.env.context.get('default_session_id')
+        session_id = self.env['cashbox.session'].search([('user_id', '=', self.env.uid), ('state', '=', 'open')])
         if session_id:
             result['session_id'] = session_id
+        else:
+            raise UserError("Debe abrir una sesión para facturar")
         default_payment_method = self.env['account.journal'].search([
             ('name', '=', 'Banco')
         ], limit=1)
         if default_payment_method:
             result['payment_method_id'] = default_payment_method.id
+        journals = self.env['account.journal'].search([('use_in_cashbox', '=', True)], order='sequence')
+        journal_lines = []
+        for journal in journals:
+            journal_lines.append(
+                Command.create({
+                    'journal_id': journal.id,  # <-- dict correcto
+                    # pon aquí otros campos necesarios de la línea
+                })
+            )
+        result['payment_wizard_ids'] = journal_lines
         return result
 
     @api.onchange('contract_id')
@@ -291,6 +310,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice, self.payment_method_id.payment_methods_id.id)
             if invoice:
                 payment = self._create_payment_from_invoice(invoice, self.total_tx)
+                invoice.session_id = self.session_id
             else:
                 payment = self._create_payment(self.contract_id, self.total_tx, self.payment_method_id.code)
             subscription_installment._create_subscription_payment_detail(installments_to_invoice, invoice, payment)
@@ -311,7 +331,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             vals = {}
             for name, field in self._fields.items():
                 if name in ('id', 'create_uid', 'create_date', 'write_uid',
-                            'write_date' ,'state_filter', 'session_id', 'currency_id'):
+                            'write_date', 'state_filter', 'session_id', 'currency_id'):
                     continue
                 if field.required:
                     continue  # 👈 mantenemos session_id y otros requeridos
@@ -330,18 +350,16 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             'type': 'ir.actions.act_window',
             'res_model': 'subscription.installment.wizard',
             'view_mode': 'form',
-            'target': 'new',
-            'context': {'default_session_id': self.session_id.id},
         }
 
-            # return {
-            #     'type': 'ir.actions.client', 'tag': 'display_notification',
-            #     'params': {
-            #         'title': 'Éxito',
-            #         'message': f'Se procesaron {len(selected_installments)} cuotas. Factura: {invoice.name}{service_message}',
-            #         'sticky': False, 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
-            #     }
-            # }
+        # return {
+        #     'type': 'ir.actions.client', 'tag': 'display_notification',
+        #     'params': {
+        #         'title': 'Éxito',
+        #         'message': f'Se procesaron {len(selected_installments)} cuotas. Factura: {invoice.name}{service_message}',
+        #         'sticky': False, 'next': {'type': 'ir.actions.client', 'tag': 'reload'},
+        #     }
+        # }
         # except Exception as e:
         #     raise UserError(f"Error al procesar cuotas: {str(e)}")
 
@@ -616,8 +634,3 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
                 record.name = record.installment_id.installment_observation + '\n' + record.start.strftime('%d/%m/%Y')
             else:
                 record.name = record.start.strftime('%d/%m/%Y')
-
-
-    # @api.onchange('selected')
-    # def onchange_selected(self):
-    #     self.payment_value = self.balance if self.selected else 0.0

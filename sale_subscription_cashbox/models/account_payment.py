@@ -10,6 +10,10 @@ class AccountPayment(models.Model):
 
     cashbox_session_id = fields.Many2one('cashbox.session', string="Sesión de Caja")
     advance = fields.Monetary('Abono') # se usa para impresion de ticket
+    bank_id = fields.Many2one('res.bank', string='Banco')
+    credit_card_id = fields.Many2one('credit.card')
+    lote = fields.Char(string='Lote')
+    payment_file = fields.Binary('Archivo de pago')
 
     def _get_ticket_values(self):
 

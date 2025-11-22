@@ -14,16 +14,32 @@
               action="sale_subscription_cashbox.action_cashbox_session"
               sequence="10"/>
 
-    <menuitem id="menu_cashbox_config"
-              name="Configuración"
-              groups="group_cashbox_accountant"
-              parent="sale_subscription_cashbox.menu_cashbox_root"/>
+    <menuitem id="menu_cashbox_invoice"
+              name="Facturación"
+              parent="menu_cashbox_root"
+              groups="group_cashbox_cashier"
+              action="sale_subscription_cashbox.action_subscription_installment_wizard"
+              sequence="20"/>
 
-    <menuitem id="menu_cashier_journal"
-              name="Asignación Cajeros-Diarios"
-              parent="menu_cashbox_config"
-              groups="group_cashbox_accountant"
-              action="sale_subscription_cashbox.action_cashier_journal"/>
+
+
+    <menuitem id="sri_credits_card_menu"
+                  name="Emisoras T/C"
+                  sequence="20"
+                  parent="menu_cashbox_root"
+                  action="sri_credit_card_view_act_window"
+    />
+
+    <!--    <menuitem id="menu_cashbox_config"-->
+    <!--              name="Configuración"-->
+    <!--              groups="group_cashbox_accountant"-->
+    <!--              parent="sale_subscription_cashbox.menu_cashbox_root"/>-->
+
+    <!--    <menuitem id="menu_cashier_journal"-->
+    <!--              name="Asignación Cajeros-Diarios"-->
+    <!--              parent="menu_cashbox_config"-->
+    <!--              groups="group_cashbox_accountant"-->
+    <!--              action="sale_subscription_cashbox.action_cashier_journal"/>-->
 
     <!-- Menú para Dashboard -->
     <!--<menuitem id="menu_cashbox_dashboard"

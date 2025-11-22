@@ -16,6 +16,7 @@
         'wizard/cashbox_close_wizard_view.xml',
         'wizard/cashbox_sale_wizard.xml',
         'wizard/subscription_installment_wizard_views.xml',
+        'views/subscription_installment_invoice_views.xml',
         "report/cashbox_session_report_templates.xml",
         "report/cashbox_session_report_actions.xml",
         "report/ticket_caja_template.xml",
@@ -24,6 +25,8 @@
         'views/cashbox_session_views.xml',
         'views/cashier_journal_views.xml',
         'views/account_move_views.xml',
+        'views/credit_card_views.xml',
+        'views/account_journal_views.xml',
         'views/menus.xml',
     ],
     'assets': {

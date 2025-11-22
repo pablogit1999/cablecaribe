@@ -45,7 +45,8 @@ class CashboxSession(models.Model):
     expected_balance = fields.Float(string="Saldo Esperado", compute="_compute_payments_by_method")
     cashbox_difference = fields.Float(string="Diferencia de Caja", compute="_compute_payments_by_method")
     cashbox_totals_ids = fields.One2many('cashbox.session.totals', 'cashbox_id', string="Total por Diario")
-
+    subscription_installment_invoice_ids = fields.One2many('subscription.installment.invoice', 'session_id', string="Cuotas")
+    invoice_ids = fields.One2many('account.move', 'session_id')
 
     @api.model
     def create(self, vals):
@@ -172,7 +173,7 @@ class CashboxSession(models.Model):
         return {
             'name': 'Gestionar Cuotas de Suscripción',
             'type': 'ir.actions.act_window',
-            'res_model': 'subscription.installment.wizard',
+            'res_model': 'subscription.installment.invoice',
             'view_mode': 'form',
             'target': 'new',
             'context': {

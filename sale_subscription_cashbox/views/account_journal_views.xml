@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="view_account_journal_form_inherit_cashbox" model="ir.ui.view">
+        <field name="name">view.account.journal.form.inherit.cashbox</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <field name="code" position="after">
+                <field name="use_in_cashbox"/>
+                <field name="is_tc"/>
+                <field name="is_check"/>
+            </field>
+        </field>
+    </record>
+</odoo>

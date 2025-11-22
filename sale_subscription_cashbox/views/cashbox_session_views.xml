@@ -53,6 +53,16 @@
                     </group>
 
                     <notebook>
+                        <page string="Facturas">
+                            <field name="invoice_ids" readonly="1"
+                                   options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}">
+                                <tree create="false" edit="false" delete="false">
+                                    <field name="contract_id"/>
+                                    <field name="partner_id"/>
+                                    <field name="amount_total"/>
+                                </tree>
+                            </field>
+                        </page>
                         <page string="Pagos">
                             <field name="payment_ids"
                                    readonly="1"
@@ -111,86 +121,6 @@
         </field>
     </record>
 
-    <record id="view_cashbox_session_kanban" model="ir.ui.view">
-        <field name="name">cashbox.session.kanban</field>
-        <field name="model">cashbox.session</field>
-        <field name="arch" type="xml">
-            <kanban default_group_by="state" class="o_kanban_small_column">
-                <field name="name"/>
-                <field name="user_id"/>
-                <field name="start_balance"/>
-                <field name="end_balance"/>
-                <field name="difference"/>
-                <field name="state"/>
-                <field name="date_open"/>
-                <field name="date_close"/>
-
-                <templates>
-                    <t t-name="kanban-box">
-                        <div class="o_kanban_card">
-                            <!-- Título -->
-                            <div class="o_kanban_primary_left">
-                                <strong>
-                                    <t t-esc="record.name.value"/>
-                                </strong>
-                            </div>
-                            <div class="o_kanban_primary_right">
-                                <span t-attf-class="badge badge-#{record.state.raw_value}">
-                                    <t t-esc="record.state.value"/>
-                                </span>
-                            </div>
-
-                            <!-- Datos -->
-                            <div>
-                                <p>
-                                    <strong>Cajero:</strong>
-                                    <t t-esc="record.user_id.value"/>
-                                </p>
-                                <p>
-                                    <strong>Saldo Inicial:</strong>
-                                    <t t-esc="record.start_balance.value"/>
-                                </p>
-                                <p>
-                                    <strong>Total Pagos:</strong>
-                                    <t t-esc="sum(record.payment_ids.raw_value.mapped('amount')) if record.payment_ids.raw_value else 0"/>
-                                </p>
-                                <p>
-                                    <strong>Saldo Contado:</strong>
-                                    <t t-esc="record.end_balance.value or 0"/>
-                                </p>
-                                <p>
-                                    <strong>Diferencia:</strong>
-                                    <t t-esc="record.difference.value"/>
-                                </p>
-                            </div>
-
-                            <!-- Botones -->
-                            <div class="o_kanban_footer">
-                                <button t-if="record.state.raw_value == 'draft'"
-                                        type="object"
-                                        name="action_open"
-                                        class="btn btn-primary btn-sm">
-                                    Abrir
-                                </button>
-                                <button t-if="record.state.raw_value == 'open'"
-                                        type="object"
-                                        name="action_open_close_wizard"
-                                        class="btn btn-secondary btn-sm">
-                                    Cerrar
-                                </button>
-                                <button t-if="record.state.raw_value == 'closed'"
-                                        type="object"
-                                        name="action_post"
-                                        class="btn btn-success btn-sm">
-                                    Contabilizar
-                                </button>
-                            </div>
-                        </div>
-                    </t>
-                </templates>
-            </kanban>
-        </field>
-    </record>
 
     <!-- Vista Pivot -->
     <record id="view_cashbox_session_pivot" model="ir.ui.view">

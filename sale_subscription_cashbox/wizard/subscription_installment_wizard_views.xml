@@ -3,141 +3,163 @@
         <field name="name">subscription.installment.wizard.form</field>
         <field name="model">subscription.installment.wizard</field>
         <field name="arch" type="xml">
-            <form string="Facturación">
-                <sheet>
-                    <group>
-                        <group class="oe_left" string="Contrato">
-                            <field name="contract_id"
-                                   options='{"no_open": True, "no_create": True}'/>
-                            <field name="contract_number"
-                                   readonly="1"/>
-                            <field name="session_id" invisible="1" force_save="1"/>
-                            <field name="available_contract_ids" invisible="1"/>
-                            <field name="contract_plan" readonly="1"/>
-                            <field name="precinto" readonly="1"/>
-                            <field name="serial_no" readonly="1"/>
-                            <field name="subscription_id" readonly="1"/>
-                            <field name="currency_id" readonly="1"/>
-                            <field name="partner_id" readonly="1"/>
-                            <field name="partner_vat_type" readonly="1"/>
-                            <field name="partner_vat" readonly="1"/>
-                            <field name="partner_mobile" readonly="1"/>
-                            <field name="street" readonly="1"/>
-                            <field name="street2" readonly="1"/>
-                            <field name="country_id" options='{"no_open": True, "no_create": True}' readonly="1"/>
-                            <field name="state_id"
-                                   options='{"no_open": True, "no_create": True}'
-                                   domain="[('country_id', '=', country_id)]" readonly="1"/>
-                            <field name="city" invisible="country_id == %(base.cr)d" readonly="1"/>
-                            <field name="county_id"
-                                   class="o_address_state"
-                                   placeholder="Canton"
-                                   options='{"no_open": True, "no_create": True}'
-                                   invisible="country_id != %(base.cr)d"
-                                   domain="[('state_id', '=', state_id)]"
-                                   context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}"
-                                   readonly="1"/>
-                            <field name="district_id"
-                                   class="o_address_state"
-                                   placeholder="Distrito"
-                                   options='{"no_open": True, "no_create": True}'
-                                   invisible="country_id != %(base.cr)d"
-                                   domain="[('county_id', '=', county_id)]"
-                                   context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'zip': zip}"
-                                   readonly="1"/>
-                            <field name="neighborhood_id"
-                                   class="o_address_state"
-                                   placeholder="Barrio"
-                                   options='{"no_open": True, "no_create": True}'
-                                   invisible="country_id != %(base.cr)d"
-                                   domain="[('district_id', '=', district_id)]"
-                                   readonly="1"
-                                   context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
-                            <field name="zip" placeholder="ZIP" class="o_address_zip"/>
-                        </group>
-                        <group class="oe_right" string="Cuotas">
-                            <field name="state_filter"/>
-                            <field name="installment_ids" nolabel="1" colspan="2">
-                                <tree string="Cuotas de Suscripción" editable="top"
-                                      class="embedded_tree_scroll"
-                                      decoration-info="state == 'pending'"
-                                      decoration-success="state == 'paid'"
-                                      decoration-muted="state == 'cancelled'"
-                                      decoration-danger="is_overdue_fee"
-                                      create="false"
-                                      delete="false">
-                                    <field name="selected" string='' readonly="state not in ('pending', 'mora')"/>
-                                    <field name="name"/>
-                                    <field name="start" optional="hide"/>
-                                    <field name="amount_total" widget="float" digits="[16,2]"/>
-<!--                                    <field name="advance" string="Pronto Pago" widget="float" digits="[16,2]"/>-->
-<!--                                    <field name="balance"/>-->
-<!--                                    <field name="payment_value" widget="float" digits="[16,2]"/>-->
-                                    <field name="state" widget="badge"
-                                           decoration-info="state == 'pending'"
-                                           decoration-success="state == 'paid'"
-                                           decoration-muted="state == 'cancelled'" optional="hide"/>
-                                    <field name="payment_date" invisible="state != 'paid'" optional="hide"/>
-                                    <field name="invoice_id" invisible="state != 'paid'" optional="hide"/>
-                                    <field name="end" optional="hide"/>
-                                    <field name="due" decoration-danger="due &lt; context_today()" optional="hide"/>
-                                    <field name="amount_internet" widget="float" digits="[16,2]"
-                                           optional="hide"/>
-                                    <field name="amount_tv" widget="float" digits="[16,2]"
-                                           optional="hide"/>
-                                    <field name="amount_sop" widget="float" digits="[16,2]"
-                                           optional="hide"/>
-                                    <field name="tax_iva" widget="float" digits="[16,2]" optional="hide"/>
-                                    <field name="tax_911" widget="float" digits="[16,2]" optional="hide"/>
-                                    <field name="tax_red_cross" widget="float" digits="[16,2]"
-                                           optional="hide"/>
-                                    <field name="installment_id" invisible="1" optional="hide"/>
-                                    <field name="currency_id" invisible="1" optional="hide"/>
-                                    <field name="sale_state" invisible="1" optional="hide"/>
-                                    <field name="is_overdue_fee" optional="hide"/>
-                                    <field name="payment_value" widget="float" digits="[16,2]"/>
-                                </tree>
-                            </field>
-
-                            <field name="allowed_payment_journal_ids" invisible="1"/>
-                            <field name="payment_method_id"
-                                   class="cashbox_big_field"
-                                   required="1"
-                                   domain="[('id', 'in', allowed_payment_journal_ids)]"
-                                   options="{'no_create': True, 'no_open': True}"/>
-                            <field name="count_selected" readonly="1"/>
-                            <field name="total_selected" readonly="1" widget="monetary"/>
-                            <field name="advance"/>
-                            <field name="total_selected_final" readonly="1" widget="monetary"
-                                   class="cashbox_big_field_red"/>
-                            <field name="total_tx" widget="monetary"/>
-                            <field name="balance" widget="monetary" class="cashbox_big_field_red" invisible="1"/>
-                            <field name="payment_note"/>
-                            <field name="balance_box" widget="html" nolabel="1" readonly="1" colspan="2"/>
-
-                        </group>
-
-                    </group>
-
-                </sheet>
-
-                <footer>
-                    <button string="Cancelar" special="cancel" class="btn-secondary"/>
+            <form string="Facturación" create="false">
+                <header>
                     <button name="action_process_installments"
                             string="Procesar"
                             icon="fa-save"
                             type="object" class="btn-primary"
                             invisible="count_selected == 0"/>
-                </footer>
+                    <field name="balance_box" widget="html" nolabel="1" readonly="1" colspan="2"/>
+                </header>
+                <!--                <sheet>-->
+                <group>
+                    <group class="oe_left" string="Contrato">
+                        <field name="session_id" readonly="1"/>
+                        <field name="contract_id"
+                               options='{"no_open": True, "no_create": True}'/>
+                        <field name="contract_number"
+                               readonly="1"/>
+                        <field name="session_id" invisible="1" force_save="1"/>
+                        <field name="available_contract_ids" invisible="1"/>
+                        <field name="contract_plan" readonly="1"/>
+                        <field name="precinto" readonly="1"/>
+                        <field name="serial_no" readonly="1"/>
+                        <field name="subscription_id" readonly="1"/>
+                        <field name="currency_id" readonly="1"/>
+                        <field name="partner_id" readonly="1"/>
+                        <field name="partner_vat_type" readonly="1"/>
+                        <field name="partner_vat" readonly="1"/>
+                        <field name="partner_mobile" readonly="1"/>
+                        <field name="street" readonly="1"/>
+                        <field name="street2" readonly="1"/>
+                        <field name="country_id" options='{"no_open": True, "no_create": True}' readonly="1"/>
+                        <field name="state_id"
+                               options='{"no_open": True, "no_create": True}'
+                               domain="[('country_id', '=', country_id)]" readonly="1"/>
+                        <field name="city" invisible="country_id == %(base.cr)d" readonly="1"/>
+                        <field name="county_id"
+                               class="o_address_state"
+                               placeholder="Canton"
+                               options='{"no_open": True, "no_create": True}'
+                               invisible="country_id != %(base.cr)d"
+                               domain="[('state_id', '=', state_id)]"
+                               context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}"
+                               readonly="1"/>
+                        <field name="district_id"
+                               class="o_address_state"
+                               placeholder="Distrito"
+                               options='{"no_open": True, "no_create": True}'
+                               invisible="country_id != %(base.cr)d"
+                               domain="[('county_id', '=', county_id)]"
+                               context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'zip': zip}"
+                               readonly="1"/>
+                        <field name="neighborhood_id"
+                               class="o_address_state"
+                               placeholder="Barrio"
+                               options='{"no_open": True, "no_create": True}'
+                               invisible="country_id != %(base.cr)d"
+                               domain="[('district_id', '=', district_id)]"
+                               readonly="1"
+                               context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
+                        <field name="zip" placeholder="ZIP" class="o_address_zip"/>
+                    </group>
+                    <group class="oe_right" string="Cuotas">
+                        <field name="state_filter"/>
+                        <field name="installment_ids" nolabel="1" colspan="2">
+                            <tree string="Cuotas de Suscripción" editable="top"
+                                  class="embedded_tree_scroll"
+                                  decoration-info="state == 'pending'"
+                                  decoration-success="state == 'paid'"
+                                  decoration-muted="state == 'cancelled'"
+                                  decoration-danger="is_overdue_fee"
+                                  create="false"
+                                  delete="false">
+                                <field name="selected" string='' readonly="state not in ('pending', 'mora')"/>
+                                <field name="name"/>
+                                <field name="start" optional="hide"/>
+                                <field name="amount_total" widget="float" digits="[16,2]"/>
+                                <!--                                    <field name="advance" string="Pronto Pago" widget="float" digits="[16,2]"/>-->
+                                <!--                                    <field name="balance"/>-->
+                                <!--                                    <field name="payment_value" widget="float" digits="[16,2]"/>-->
+                                <field name="state" widget="badge"
+                                       decoration-info="state == 'pending'"
+                                       decoration-success="state == 'paid'"
+                                       decoration-muted="state == 'cancelled'" optional="hide"/>
+                                <field name="payment_date" invisible="state != 'paid'" optional="hide"/>
+                                <field name="invoice_id" invisible="state != 'paid'" optional="hide"/>
+                                <field name="end" optional="hide"/>
+                                <field name="due" decoration-danger="due &lt; context_today()" optional="hide"/>
+                                <field name="amount_internet" widget="float" digits="[16,2]"
+                                       optional="hide"/>
+                                <field name="amount_tv" widget="float" digits="[16,2]"
+                                       optional="hide"/>
+                                <field name="amount_sop" widget="float" digits="[16,2]"
+                                       optional="hide"/>
+                                <field name="tax_iva" widget="float" digits="[16,2]" optional="hide"/>
+                                <field name="tax_911" widget="float" digits="[16,2]" optional="hide"/>
+                                <field name="tax_red_cross" widget="float" digits="[16,2]"
+                                       optional="hide"/>
+                                <field name="installment_id" invisible="1" optional="hide"/>
+                                <field name="currency_id" invisible="1" optional="hide"/>
+                                <field name="sale_state" invisible="1" optional="hide"/>
+                                <field name="is_overdue_fee" optional="hide"/>
+                                <field name="payment_value" widget="float" digits="[16,2]"/>
+                            </tree>
+                        </field>
+                        <!--                            <field name="allowed_payment_journal_ids" invisible="1"/>-->
+                        <!--                            <field name="payment_method_id"-->
+                        <!--                                   class="cashbox_big_field"-->
+                        <!--                                   required="1"-->
+                        <!--                                   domain="[('id', 'in', allowed_payment_journal_ids)]"-->
+                        <!--                                   options="{'no_create': True, 'no_open': True}"/>-->
+                        <group>
+                            <field name="count_selected" readonly="1" invisible="0"/>
+                            <field name="total_selected" readonly="1" widget="monetary"/>
+                        </group>
+                        <group>
+                            <field name="advance"/>
+                            <field name="total_tx" widget="monetary"/>
+                        </group>
+                        <field name="payment_wizard_ids" nolabel="1" colspan="2" options="{'no_create': True, 'no_create_edit': True}" >
+                            <tree create="false" delete="false">
+                                <field name="journal_id"/>
+                                <field name="amount"/>
+                            </tree>
+                            <form create="false" delete="false">
+                                <group>
+                                    <field name="journal_id" />
+                                    <field name="ref"/>
+                                    <field name="bank_id"/>
+                                    <field name="credit_card_id"/>
+                                    <field name="lote"/>
+                                    <field name="payment_file"/>
+                                    <field name="amount"/>
+                                </group>
+                                <footer>
+                                    <button string="Confirmar"
+                                            name="action_confirm"
+                                            type="object"
+                                            class="btn-primary"/>
+                                    <button string="Cancelar"
+                                            special="cancel"
+                                            class="btn-secondary"/>
+                                </footer>
+                            </form>
+                        </field>
+                        <field name="balance" widget="monetary" class="cashbox_big_field_red" invisible="1"/>
+                    </group>
+                </group>
+                <!--                </sheet>-->
             </form>
         </field>
     </record>
 
     <record id="action_subscription_installment_wizard" model="ir.actions.act_window">
-        <field name="name">Gestionar Cuotas de Suscripción</field>
+        <field name="name">Facturación</field>
         <field name="res_model">subscription.installment.wizard</field>
         <field name="view_mode">form</field>
-        <field name="target">new</field>
-        <field name="context">{'default_session_id': active_id}</field>
+        <field name="target">current</field>
+        <field name="context">{}</field>
     </record>
 </odoo>
