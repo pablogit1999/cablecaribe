@@ -58,7 +58,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     total_selected_final = fields.Monetary(
         string='Monto a cobrar', currency_field='currency_id')
     total_tx = fields.Monetary(
-        string='Monto recibido', currency_field='currency_id')
+        string='Monto recibido', currency_field='currency_id', compute='compute_total_tx')
     count_selected = fields.Integer(
         string='Cuotas Seleccionadas', compute='_compute_totals')
     currency_id = fields.Many2one(
@@ -72,7 +72,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
     balance_box = fields.Html(string=' ', compute='_compute_balance_box', sanitize=False)
 
-    advance = fields.Monetary('Abono',currency_field='currency_id', readonly=True)
+    advance = fields.Monetary('Abono',currency_field='currency_id', readonly=True, related='contract_id.advance_balance')
 
     allowed_payment_journal_ids = fields.Many2many(
         'account.journal',
@@ -80,7 +80,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         string='Diarios permitidos',
         store=False,
     )
-    payment_wizard_ids = fields.One2many('subscription.payment.wizard','wizard_id', string='Pagos', required=True)
+    payment_wizard_ids = fields.One2many('subscription.payment.wizard','wizard_id', string='Pagos')
 
 
     @api.depends('session_id')
@@ -141,6 +141,14 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                             </div>
                         """
 
+    @api.depends('payment_wizard_ids', 'payment_wizard_ids.amount')
+    def compute_total_tx(self):
+        for wizard in self:
+            total_tx= 0
+            for rec in wizard.payment_wizard_ids:
+                total_tx += rec.amount
+            wizard.total_tx = total_tx
+
     @api.onchange('total_selected', 'advance')
     def _onchange_total_selected_final(self):
         for wizard in self:
@@ -164,8 +172,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         for journal in journals:
             journal_lines.append(
                 Command.create({
-                    'journal_id': journal.id,  # <-- dict correcto
-                    # pon aquí otros campos necesarios de la línea
+                    'journal_id': journal.id,
+                    'sequence': journal.sequence,
                 })
             )
         result['payment_wizard_ids'] = journal_lines
@@ -175,6 +183,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     def _onchange_contract_id(self):
         self.clear_data()
         if self.contract_id:
+            self.write({'contract_id': self.contract_id})
             if not self.contract_id.installment_ids:
                 self.contract_id.create_quotas()
             self._load_installments_by_contract(self.contract_id)
@@ -307,13 +316,19 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 if int(payment_total) >= int(inst.amount_total):
                     payment_total -= inst.amount_total
                     installments_to_invoice |= inst
-            invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice, self.payment_method_id.payment_methods_id.id)
-            if invoice:
-                payment = self._create_payment_from_invoice(invoice, self.total_tx)
-                invoice.session_id = self.session_id
-            else:
-                payment = self._create_payment(self.contract_id, self.total_tx, self.payment_method_id.code)
-            subscription_installment._create_subscription_payment_detail(installments_to_invoice, invoice, payment)
+            payment_mayor = max(self.payment_wizard_ids, key=lambda p: p.amount)
+            invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice,
+                                                                                 payment_mayor.journal_id.payment_methods_id.id,
+                                                                                 self.total_tx + self.advance)
+            for payment_wizard in self.payment_wizard_ids:
+                if payment_wizard.amount <= 0:
+                    continue
+                if invoice:
+                    payment = self._create_payment_from_invoice(invoice, payment_wizard.amount, payment_wizard)
+                    invoice.session_id = self.session_id
+                else:
+                    payment = self._create_payment(self.contract_id, payment_wizard.amount, payment_wizard.journal_id.code)
+                subscription_installment._create_subscription_payment_detail(installments_to_invoice, invoice, payment)
             # self._mark_installments_as_paid(selected_installments, invoice, payment, advance_value)
 
             # Contar tipos de cuotas procesadas
@@ -323,15 +338,12 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             service_message = ""
             if installation_count > 0:
                 service_message += f" Se crearon {installation_count} servicios de instalación."
-            if overdue_count > 0:
-                service_message += f" Se pagaron {overdue_count} cuotas de mora."
-                # Reactivar servicios cortados si se pagaron todas las moras
-                self._reactivate_services_if_no_overdue(subscriptions_with_installments)
-                # ✅ Luego limpiar el wizard, pero sin tocar campos requeridos
             vals = {}
+            for payment in self.payment_wizard_ids:
+                payment.amount = 0
             for name, field in self._fields.items():
                 if name in ('id', 'create_uid', 'create_date', 'write_uid',
-                            'write_date', 'state_filter', 'session_id', 'currency_id'):
+                            'write_date', 'state_filter', 'session_id', 'currency_id', 'payment_wizard_ids'):
                     continue
                 if field.required:
                     continue  # 👈 mantenemos session_id y otros requeridos
@@ -344,7 +356,10 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 elif field.type == 'boolean':
                     vals[name] = False
             self.write(vals)
-            return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report_payment').report_action(payment)
+            if invoice:
+                return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report_invoice').report_action(invoice)
+            else:
+                return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report_payment').report_action(payment)
 
         return {
             'type': 'ir.actions.act_window',
@@ -363,7 +378,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         # except Exception as e:
         #     raise UserError(f"Error al procesar cuotas: {str(e)}")
 
-    def _create_payment_from_invoice(self, invoice, amount):
+    def _create_payment_from_invoice(self, invoice, amount, payment_wizard):
         partner = invoice.partner_id
         contract_ref = self.contract_id.contract_number
         payment_lines_to_reconcile = self.env['account.move.line']
@@ -383,7 +398,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
 
         payment = None
         if amount > 0:
-            payment_method_line = self.payment_method_id.inbound_payment_method_line_ids[:1]
+            payment_method_line = payment_wizard.journal_id.inbound_payment_method_line_ids[:1]
             if not payment_method_line:
                 raise UserError("No se ha configurado un método de pago de entrada para el diario de caja.")
 
@@ -398,7 +413,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 'advance': self.contract_id.advance_balance,
                 'amount': amount,
                 'currency_id': invoice.currency_id.id,
-                'journal_id': self.payment_method_id.id,
+                'journal_id': payment_wizard.journal_id.id,
                 'payment_method_line_id': payment_method_line.id,
                 'cashbox_session_id': self.session_id.id,
                 'contract': contract_ref,
@@ -466,14 +481,6 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             payment.action_post()
         return payment
 
-
-    def _reactivate_services_if_no_overdue(self, subscriptions):
-        """Reactivar servicios si no hay más moras pendientes"""
-        for subscription in subscriptions:
-            remaining_overdue = self.env['subscription.installment'].get_pending_overdue_fees(subscription.id)
-            if not remaining_overdue and subscription.subscription_state == '8_cut':
-                # No hay más moras pendientes, reactivar servicio
-                subscription.subscription_state = '3_progress'
 
     @staticmethod
     def _mark_installments_as_paid(installments, invoice, payment, advance=0.0):
@@ -600,6 +607,7 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     # Campos relacionados
     name = fields.Char(compute='compute_name', string='No. Cuota')
     partner_id = fields.Many2one('res.partner', related='installment_id.partner_id', string='Cliente')
+    subscription_state = fields.Selection(related='subscription_id.subscription_state', string='Estado subscripción')
     start = fields.Date(related='installment_id.start', string='Desde')
     end = fields.Date(related='installment_id.end', string='Hasta')
     due = fields.Date(related='installment_id.due', string='Vencimiento')

@@ -10,6 +10,7 @@
                 <field name="use_in_cashbox"/>
                 <field name="is_tc"/>
                 <field name="is_check"/>
+                <field name="is_bank_transfer"/>
             </field>
         </field>
     </record>

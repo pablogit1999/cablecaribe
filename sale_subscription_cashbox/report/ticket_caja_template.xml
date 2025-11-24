@@ -100,4 +100,104 @@
             </t>
         </t>
     </template>
+    <template id="report_ticket_caja_invoice">
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <t t-foreach="docs" t-as="doc">
+                    <div class="page" style="width:80mm;">
+                        <t t-set="values" t-value="doc._get_ticket_values()"/>
+                        <br></br>
+                        <div style="text-align:center;">
+                            <strong>Cable Caribe</strong><br/>
+                            Calle Rojitas #<br/>
+                            C.P. 14500, Siquirres, Limón<br/>
+                            Tel. 2768767600<br/>
+                            <strong>Sucursal:</strong> Pago en Línea GTI
+                        </div>
+                        <hr style="margin:4px 0;"/>
+                        <div>
+                            <strong>Recibo:</strong><span t-field="doc.name"/><br/>
+                            <strong>Fecha:</strong><span t-field="doc.date"/><br/>
+                            <strong>Contrato:</strong><span t-field="doc.contract_id.contract_number"/><br/>
+                            <strong>Cliente:</strong><span t-field="doc.partner_id"/><br/>
+                            <strong>Ciudad:</strong> <span t-field="doc.partner_id.city"/><br/>
+                            <strong>Cajero:</strong><span t-field="doc.create_uid"/>
+                        </div>
+                        <hr style="margin:4px 0; border-top: 2px solid black;"/>
+                        <hr style="margin:4px 0; border-top: 2px solid black;"/>
+                        <table style="width:100%;">
+                            <tbody>
+                                <t t-foreach="values['lines']" t-as="line">
+                                    <tr>
+                                        <td><t t-esc="line['description']"/></td>
+                                        <td style="text-align:right;">₡ <t t-esc="line['amount']"/></td>
+                                    </tr>
+                                    <tr t-if="line['period']">
+                                        <td><t t-esc="line['period']"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <hr style="margin:4px 0; border-top: 2px solid black;"/>
+                        <hr style="margin:4px 0; border-top: 2px solid black;"/>
+                        <span>Cantidad con Letra:</span><br/>
+                        <strong><t t-esc="values['amount_in_text']"/></strong>
+                        <table style="width:100%;">
+                            <tbody>
+                                <tr>
+                                    <td style="text-align:right;">SUBTOTAL:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['subtotal']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;">911:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['911']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;">CRUZ ROJA:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['cruz_roja']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;">I.V.A.:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['iva']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;"><strong>TOTAL:</strong></td>
+                                    <td style="text-align:right;"><strong>₡ <t t-esc="values['total']"/></strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <br/>
+                        <!--                    <strong>Cantidad con Letra:</strong><br/>-->
+                        <!--<t t-esc="data['values'].get('cantidad_letras')"/>-->
+                        <hr style="margin:4px 0;"/>
+                        <table style="width:100%;">
+                            <tbody>
+                                <tr>
+                                    <td style="text-align:right;">Su pago:</td>
+                                    <td style="text-align:right;"><span style="text-align:right;width:100%;" t-field="doc.amount_total"/></td>
+                                </tr>
+                                <tr t-if="values['abono_previo']">
+                                    <td style="text-align:right;">Abono Previo:</td>
+                                    <td style="text-align:right;">₡ <t t-esc="values['abono_previo']"/></td>
+                                </tr>
+                                <tr t-if="values['abono_next']">
+                                    <td style="text-align:right;">Abono sgt. cuota:</td>
+                                    <td style="text-align:right;">₡ <t style="text-align:right;" t-esc="values['abono_next']"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right;">Hora:</td>
+                                    <td style="text-align:right;"><t t-esc="values['create_time']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <br/>
+                        <div style="text-align:center;">
+                            Gracias por su preferencia<br/>
+                            Es un gusto atenderle
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
 </odoo>

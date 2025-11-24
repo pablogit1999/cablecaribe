@@ -123,27 +123,27 @@
                         </group>
                         <field name="payment_wizard_ids" nolabel="1" colspan="2" options="{'no_create': True, 'no_create_edit': True}" >
                             <tree create="false" delete="false">
+<!--                                <field name="sequence"/>-->
                                 <field name="journal_id"/>
                                 <field name="amount"/>
                             </tree>
                             <form create="false" delete="false">
                                 <group>
-                                    <field name="journal_id" />
-                                    <field name="ref"/>
-                                    <field name="bank_id"/>
-                                    <field name="credit_card_id"/>
-                                    <field name="lote"/>
+                                    <field name="journal_id" invisible="1"/>
+                                    <field name="bank_id" required="is_bank_transfer or is_check and amount > 0"/>
+                                    <field name="credit_card_id" required="is_tc and amount > 0" invisible="not is_tc"/>
+                                    <field name="lote" required="is_tc and amount > 0" invisible="not is_tc"/>
                                     <field name="payment_file"/>
                                     <field name="amount"/>
+                                    <field name="is_tc" invisible="1"/>
+                                    <field name="is_check" invisible="1"/>
+                                    <field name="is_bank_transfer" invisible="1"/>
                                 </group>
                                 <footer>
-                                    <button string="Confirmar"
-                                            name="action_confirm"
+                                    <button string="Guardar"
                                             type="object"
+                                            name="action_save"
                                             class="btn-primary"/>
-                                    <button string="Cancelar"
-                                            special="cancel"
-                                            class="btn-secondary"/>
                                 </footer>
                             </form>
                         </field>

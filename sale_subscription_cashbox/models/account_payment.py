@@ -16,7 +16,6 @@ class AccountPayment(models.Model):
     payment_file = fields.Binary('Archivo de pago')
 
     def _get_ticket_values(self):
-
         hora_local = self.create_date.astimezone().strftime("%I:%M:%S %p")
         create_time = hora_local.replace("AM", "a. m.").replace("PM", "p. m.")
         lines = []

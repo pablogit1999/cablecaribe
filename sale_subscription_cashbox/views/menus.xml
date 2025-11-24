@@ -18,7 +18,7 @@
               name="Facturación"
               parent="menu_cashbox_root"
               groups="group_cashbox_cashier"
-              action="sale_subscription_cashbox.action_subscription_installment_wizard"
+              action="sale_subscription_cashbox.action_open_subscription_installment_wizard"
               sequence="20"/>
 
 

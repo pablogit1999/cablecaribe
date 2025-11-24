@@ -13,6 +13,7 @@
         'security/security.xml',
         'security/ir.model.access.csv',
         'security/ir_rule.xml',
+        'data/open_subscription_installment_data.xml',
         'wizard/cashbox_close_wizard_view.xml',
         'wizard/cashbox_sale_wizard.xml',
         'wizard/subscription_installment_wizard_views.xml',

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- 1) Acción de Servidor que crea el Wizard y lo abre -->
+    <record id="action_open_subscription_installment_wizard" model="ir.actions.server">
+        <field name="name">Abrir Wizard de Cuotas</field>
+        <field name="model_id" ref="base.model_ir_actions_server"/>
+        <field name="state">code</field>
+        <field name="code">
+            <![CDATA[
+cashbox_session = env['cashbox.session'].search([
+    ('user_id', '=', env.uid),
+    ('state', '=', 'open')
+], limit=1)
+
+wizard_vals = {}
+
+if cashbox_session:
+    wizard_vals['session_id'] = cashbox_session.id
+
+wizard = env['subscription.installment.wizard'].create(wizard_vals)
+
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Wizard de Cuotas',
+    'res_model': 'subscription.installment.wizard',
+    'view_mode': 'form',
+    'target': 'current',
+    'res_id': wizard.id,
+}
+
+action
+            ]]>
+        </field>
+    </record>
+</odoo>

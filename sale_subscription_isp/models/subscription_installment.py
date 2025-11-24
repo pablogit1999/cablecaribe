@@ -143,6 +143,10 @@ class SubscriptionInstallment(models.Model):
                 rec.quintil_tax_verificate()
                 if rec.name == '100000' and not rec.service_task_created:
                     rec._create_installation_service()
+                remaining_overdue = self.get_pending_overdue_fees(rec.subscription_id.id)
+                if not remaining_overdue and rec.subscription_id.subscription_state == '8_cut':
+                    # No hay más moras pendientes, reactivar servicio
+                    rec.subscription_id.subscription_state = '3_progress'
             else:
                 rec.state = 'pending'
 
@@ -357,7 +361,7 @@ class SubscriptionInstallment(models.Model):
             }
         return False
 
-    def _create_invoice_from_installments(self, installments, payment_method_id=False):
+    def _create_invoice_from_installments(self, installments, payment_method_id=False, total_cashbox_payment=0.0):
         if not installments:
             return False
         if not payment_method_id:
@@ -368,6 +372,8 @@ class SubscriptionInstallment(models.Model):
             'invoice_date': fields.Date.today(), 'invoice_line_ids': [],
             'payment_methods_id': payment_method_id,
             'contract_id': installments[0].subscription_id.id,
+            'advance': installments[0].subscription_id.advance_balance,
+            'amount_cashbox_payment': total_cashbox_payment
         }
 
         # Agrupar por tipo de componente
@@ -491,9 +497,9 @@ class SubscriptionInstallment(models.Model):
     def _create_subscription_payment_detail(self, installments ,invoice_id, payment_id):
         for installment in installments:
             if installments._name == 'subscription.installment':
-                subscription_installment_id =  installment.id
+                subscription_installment_id =  installment
             else:
-                subscription_installment_id =  installment.installment_id.id
+                subscription_installment_id =  installment.installment_id
             if invoice_id:
                 invoice_ref = invoice_id.id
             else:
@@ -501,7 +507,7 @@ class SubscriptionInstallment(models.Model):
             self.payment_ids.create({'name': payment_id.ref,
                                     'date': fields.Date.today(),
                                     'type': 'payment',
-                                    'subscription_installment_id': subscription_installment_id,
+                                    'subscription_installment_id': subscription_installment_id.id,
                                     'invoice_id': invoice_ref,
                                     'payment_id': payment_id.id,
                                     'amount': installment.amount_total})
