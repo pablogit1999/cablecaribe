@@ -47,6 +47,7 @@ class CashboxSession(models.Model):
     cashbox_totals_ids = fields.One2many('cashbox.session.totals', 'cashbox_id', string="Total por Diario")
     subscription_installment_invoice_ids = fields.One2many('subscription.installment.invoice', 'session_id', string="Cuotas")
     invoice_ids = fields.One2many('account.move', 'session_id')
+    expenses_ids = fields.One2many('cashbox.expenses', 'session_id')
 
     @api.model
     def create(self, vals):
@@ -184,16 +185,28 @@ class CashboxSession(models.Model):
     def action_create_totals(self):
         for record in self:
             totals = defaultdict(float)
-            totals[record.cash_journal_id.id] = record.start_balance
+            cash_journal = self.env['account.journal'].search([('use_in_cashbox', '=', True),('type','=', 'cash')], limit=1)
+            if not cash_journal:
+                raise UserError("No hay diario de efectivo configurado para caja chica.")
+            totals[cash_journal.id] = record.start_balance
             for p in record.payment_ids:
                 totals[p.journal_id.id] += p.amount
+            total_expense = 0
+            for expense in record.expenses_ids:
+                total_expense += expense.amount
+            totals[cash_journal.id] -= total_expense
+
             # record.cashbox_totals_ids = Command.clear()
             new_totals = []
             new_totals.append(Command.clear())
             for data in totals:
+                real = totals[data]
+                if cash_journal.id == data:
+                    real = 0
                 new_totals.append(Command.create({
                     'journal_id': data,
                     'theoretical_total': totals[data],
+                    'real_total': real,
                 }))
             record.write({'cashbox_totals_ids':new_totals})
 

@@ -2,7 +2,7 @@
 import requests
 import datetime
 import json
-
+from odoo.tools.safe_eval import safe_eval
 from odoo.loglevels import exception_to_unicode
 from . import fe_enums
 import io
@@ -348,14 +348,380 @@ def gen_xml_mr_43(clave, cedula_emisor, fecha_emision, id_mensaje,
 
     return str(sb)
 
+# def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
+#                 total_servicio_exento, totalServExonerado,
+#                 total_mercaderia_gravado, total_mercaderia_exento,
+#                 totalMercExonerada, totalOtrosCargos, total_iva_devuelto, base_total,
+#                 total_impuestos,total_desgloce_impuesto, total_descuento, lines,
+#                 otrosCargos, currency_rate, invoice_comments,
+#                 tipo_documento_referencia, numero_documento_referencia,
+#                 fecha_emision_referencia, codigo_referencia, razon_referencia):
+#
+#     numero_linea = 0
+#     payment_methods_id = []
+#
+#     if inv._name == 'pos.order':
+#         plazo_credito = '0'
+#         for payment in inv.payment_ids:
+#             if not payment.payment_method_id.sequence:
+#                 payment_methods_id.append('01')
+#             else:
+#                 payment_methods_id.append(str(payment.payment_method_id.sequence))
+#         cod_moneda = str(inv.company_id.currency_id.name)
+#         invoice_ref = False
+#     else:
+#         payment_methods_id.append(str(inv.payment_methods_id.sequence))
+#         plazo_credito = str(inv.invoice_payment_term_id and inv.invoice_payment_term_id.line_ids[0].nb_days or 0)
+#         cod_moneda = str(inv.currency_id.name)
+#         invoice_ref = inv.ref
+#
+#     if inv.tipo_documento == 'FEC':
+#         issuing_company = inv.partner_id
+#         receiver_company = inv.company_id
+#         issuing_company_name = issuing_company.name
+#     else:
+#         issuing_company = inv.company_id
+#         receiver_company = inv.partner_id
+#         issuing_company_name = issuing_company.legal_name or issuing_company.name
+#
+#     sb = StringBuilder()
+#     sb.append('<' + fe_enums.tagName[inv.tipo_documento] +
+#               ' xmlns="' +
+#               fe_enums.XmlnsHacienda[inv.tipo_documento] + '" ')
+#     sb.append('xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ')
+#     sb.append('xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ')
+#     sb.append('xsi:schemaLocation="' + fe_enums.schemaLocation[inv.tipo_documento] + '">')
+#
+#     sb.append('<Clave>' + inv.number_electronic + '</Clave>')
+#     sb.append('<ProveedorSistemas>' +
+#               (inv.company_id.invoice_provider_identification
+#                if inv.company_id.invoice_provider_type == 'external'
+#                else inv.company_id.vat) + '</ProveedorSistemas>')
+#     sb.append('<CodigoActividadEmisor>' + str(inv.company_id.activity_id.code) + '</CodigoActividadEmisor>')
+#     if inv.tipo_documento in ["FE","FEC","NC","ND"] and inv.partner_id.activity_id.code:
+#         sb.append('<CodigoActividadReceptor>' + str(inv.partner_id.activity_id.code) + '</CodigoActividadReceptor>')
+#     sb.append('<NumeroConsecutivo>' + inv.number_electronic[21:41] + '</NumeroConsecutivo>')
+#     sb.append('<FechaEmision>' + inv.date_issuance + '</FechaEmision>')
+#     sb.append('<Emisor>')
+#     sb.append('<Nombre>' + escape(issuing_company_name) + '</Nombre>')
+#     sb.append('<Identificacion>')
+#     sb.append('<Tipo>' + str(issuing_company.identification_id.code) + '</Tipo>')
+#     sb.append('<Numero>' + str(issuing_company.vat) + '</Numero>')
+#     sb.append('</Identificacion>')
+#     sb.append('<NombreComercial>' + escape(str(issuing_company.commercial_name or 'No disponible')) + '</NombreComercial>')
+#     if issuing_company.country_id.code == 'CR':
+#
+#         sb.append('<Ubicacion>')
+#         sb.append('<Provincia>' + str(issuing_company.state_id.code) + '</Provincia>')
+#         sb.append('<Canton>' + str(issuing_company.county_id.code) + '</Canton>')
+#         sb.append('<Distrito>' + str(issuing_company.district_id.code) + '</Distrito>')
+#
+#         # --- Issuer ---
+#         if issuing_company.neighborhood_id and issuing_company.neighborhood_id.code:
+#             neighborhood_value = normalize_neighborhood(
+#                 issuing_company.neighborhood_id.name
+#             )
+#             if neighborhood_value:
+#                 sb.append(f"<Barrio>{neighborhood_value}</Barrio>")
+#
+#         sb.append('<OtrasSenas>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenas>')
+#         sb.append('</Ubicacion>')
+#     else:
+#         sb.append('<OtrasSenasExtranjero>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenasExtranjero>')
+#
+#     if issuing_company.phone:
+#         phone = phonenumbers.parse(issuing_company.phone, (issuing_company.country_id.code or 'CR'))
+#         sb.append('<Telefono>')
+#         sb.append('<CodigoPais>' + str(phone.country_code) + '</CodigoPais>')
+#         sb.append('<NumTelefono>' + str(phone.national_number) + '</NumTelefono>')
+#         sb.append('</Telefono>')
+#
+#     sb.append('<CorreoElectronico>' + str(issuing_company.email) + '</CorreoElectronico>')
+#     sb.append('</Emisor>')
+#
+#     if inv.tipo_documento == 'TE' or (inv.tipo_documento == 'NC' and inv.reference_document_id.code == '04'):
+#         pass
+#     else:
+#         vat = re.sub('[^0-9]', '', receiver_company.vat)
+#         if not receiver_company.identification_id:
+#             if len(vat) == 9:  # cedula fisica
+#                 id_code = '01'
+#             elif len(vat) == 10:  # cedula juridica
+#                 id_code = '02'
+#             elif len(vat) == 11 or len(vat) == 12:  # dimex
+#                 id_code = '03'
+#             else:
+#                 id_code = '05'
+#         else:
+#             id_code = receiver_company.identification_id.code
+#
+#         if receiver_company.name:
+#             sb.append('<Receptor>')
+#             sb.append('<Nombre>' + escape(str(receiver_company.name[:99])) + '</Nombre>')
+#             sb.append('<Identificacion>')
+#             sb.append('<Tipo>' + str(id_code) + '</Tipo>')
+#             sb.append('<Numero>' + str(vat) + '</Numero>')
+#             sb.append('</Identificacion>')
+#
+#
+#             if inv.tipo_documento != 'FEE':
+#                 if receiver_company.state_id and \
+#                         receiver_company.county_id and \
+#                         receiver_company.district_id and receiver_company.neighborhood_id:
+#                     sb.append('<Ubicacion>')
+#                     sb.append('<Provincia>' + str(receiver_company.state_id.code or '') + '</Provincia>')
+#                     sb.append('<Canton>' + str(receiver_company.county_id.code or '') + '</Canton>')
+#                     sb.append('<Distrito>' + str(receiver_company.district_id.code or '') + '</Distrito>')
+#
+#                     if receiver_company.neighborhood_id and receiver_company.neighborhood_id.code:
+#                         neighborhood_value = normalize_neighborhood(
+#                             receiver_company.neighborhood_id.name
+#                         )
+#                         if neighborhood_value:
+#                             sb.append(f"<Barrio>{neighborhood_value}</Barrio>")
+#                     sb.append('<OtrasSenas>' + escape(str(receiver_company.street or 'No disponible')) + '</OtrasSenas>')
+#                     sb.append('</Ubicacion>')
+#
+#             if receiver_company.phone:
+#                 try:
+#                     phone = phonenumbers.parse(receiver_company.phone, (receiver_company.country_id.code or 'CR'))
+#                     sb.append('<Telefono>')
+#                     sb.append('<CodigoPais>' + str(phone.country_code) + '</CodigoPais>')
+#                     sb.append('<NumTelefono>' + str(phone.national_number) + '</NumTelefono>')
+#                     sb.append('</Telefono>')
+#                 except:
+#                     pass
+#
+#                 re_match = r'^(\s?[^\s,]+@[^\s,]+\.[^\s,]+\s?,)*(\s?[^\s,]+@[^\s,]+\.[^\s,]+)$'
+#                 match = receiver_company.email and re.match(re_match, receiver_company.email.lower())
+#                 if match:
+#                     email_receptor = receiver_company.email
+#                 else:
+#                     email_receptor = 'indefinido@indefinido.com'
+#                 sb.append('<CorreoElectronico>' + str(email_receptor) + '</CorreoElectronico>')
+#
+#             sb.append('</Receptor>')
+#
+#     sb.append('<CondicionVenta>' + str(sale_conditions) + '</CondicionVenta>')
+#     sb.append('<PlazoCredito>' + str(plazo_credito) + '</PlazoCredito>')
+#     sum_exoneration = 0
+#     if lines:
+#         sb.append('<DetalleServicio>')
+#
+#         for (k, v) in lines.items():
+#             numero_linea = numero_linea + 1
+#
+#             sb.append('<LineaDetalle>')
+#             sb.append('<NumeroLinea>' + str(numero_linea) + '</NumeroLinea>')
+#
+#             if inv.tipo_documento == 'FEE' and v.get('partidaArancelaria'):
+#                 sb.append('<PartidaArancelaria>' + str(v['partidaArancelaria']) + '</PartidaArancelaria>')
+#
+#             if v.get('codigoCabys'):
+#                 sb.append('<CodigoCABYS>' + str(v['codigoCabys']) + '</CodigoCABYS>')
+#
+#             if v.get('codigo'):
+#                 sb.append('<CodigoComercial>')
+#                 sb.append('<Tipo>04</Tipo>')
+#                 sb.append('<Codigo>' + str(v['codigo']) + '</Codigo>')
+#                 sb.append('</CodigoComercial>')
+#
+#             sb.append('<Cantidad>' + str(v['cantidad']) + '</Cantidad>')
+#             sb.append('<UnidadMedida>' + str(v['unidadMedida']) + '</UnidadMedida>')
+#             sb.append('<Detalle>' + str(v['detalle']) + '</Detalle>')
+#             sb.append('<PrecioUnitario>' + str(v['precioUnitario']) + '</PrecioUnitario>')
+#             sb.append('<MontoTotal>' + str(v['montoTotal']) + '</MontoTotal>')
+#             if v.get('montoDescuento'):
+#                 sb.append('<Descuento>')
+#                 sb.append('<MontoDescuento>' + str(v['montoDescuento']) + '</MontoDescuento>')
+#                 sb.append('<CodigoDescuento>' + str(v['codigoDescuento']) + '</CodigoDescuento>')
+#                 if v.get('naturalezaDescuento'):
+#                     sb.append('<CodigoDescuentoOTRO>' + str(v['codigoDescuentoOTRO']) + '</CodigoDescuentoOTRO>')
+#                     sb.append('<NaturalezaDescuento>' + str(v['naturalezaDescuento']) + '</NaturalezaDescuento>')
+#                 sb.append('</Descuento>')
+#
+#             sb.append('<SubTotal>' + str(v['subtotal']) + '</SubTotal>')
+#
+#             subtotal_impuesto = 0
+#             if inv.tipo_documento not in ['FEE', 'REP']:
+#                 if v['impuesto'][1]['codigo']=='01' and v['subtotal'] > 0:
+#                     sb.append('<BaseImponible>' + str(v['subtotal']) + '</BaseImponible>')
+#                     subtotal_impuesto = v['subtotal']
+#                 # En caso que el impuesto sea: selectivo de consumo (02),
+#                 # entonces BaseImponible se obtiene de la suma entre el campo “Subtotal”, más el impuesto selectivo de consumo (02)
+#                 # o el impuesto al cemento (12)
+#                 elif v['impuesto'][1]['codigo']=='02' or v['impuesto'][1]['codigo']=='12':
+#                     sum_baseImponible = v['subtotal'] + v['impuesto'][1]['monto']
+#                     subtotal_impuesto = v['subtotal'] + v['impuesto'][1]['monto']
+#                     sb.append('<BaseImponible>' + str(sum_baseImponible) + '</BaseImponible>')
+#
+#             if v.get('impuesto'):
+#                 for (a, b) in v['impuesto'].items():
+#                     sb.append('<Impuesto>')
+#                     sb.append('<Codigo>' + str(b['codigo']) + '</Codigo>')
+#                     if str(b['iva_tax_code']).isdigit():
+#                         sb.append('<CodigoTarifaIVA>' + str(b['iva_tax_code']) + '</CodigoTarifaIVA>')
+#                     sb.append('<Tarifa>' + str(b['tarifa']) + '</Tarifa>')
+#                     sb.append('<Monto>' + str(b['monto']) + '</Monto>')
+#                     exoneracion = round((receiver_company.percentage_exoneration / 100) * subtotal_impuesto, 4)
+#                     if inv.tipo_documento != 'FEE':
+#                         if receiver_company.has_exoneration:
+#                             sb.append('<Exoneracion>')
+#
+#                             sb.append('<TipoDocumentoEX1>' +
+#                                       str(receiver_company.type_exoneration.code) +
+#                                       '</TipoDocumentoEX1>')
+#                             sb.append('<NumeroDocumento>' +
+#                                       str(receiver_company.exoneration_number) +
+#                                       '</NumeroDocumento>')
+#                             sb.append('<Articulo>' +
+#                                       str(0) +
+#                                       '</Articulo>')
+#                             sb.append('<Inciso>' +
+#                                       str(0) +
+#                                       '</Inciso>')
+#                             sb.append('<NombreInstitucion>' +
+#                                       str(receiver_company.institution_name) +
+#                                       '</NombreInstitucion>')
+#                             sb.append('<FechaEmisionEX>' +
+#                                       str(receiver_company.date_issue) + 'T00:00:00-06:00' +
+#                                       '</FechaEmisionEX>')
+#                             sb.append('<TarifaExonerada>' +
+#                                       str(b['exoneracion']['porcentajeCompra']) +
+#                                       '</TarifaExonerada>')
+#                             sb.append('<MontoExoneracion>' +
+#                                       str(round(b['exoneracion']['montoImpuesto'], 5)) +
+#                                       '</MontoExoneracion>')
+#                             sb.append('</Exoneracion>')
+#                             sum_exoneration += round(b['exoneracion']['montoImpuesto'], 5)
+#                     sb.append('</Impuesto>')
+#                 if inv.tipo_documento not in ['FEE','FEC','REP']:
+#                     sb.append('<ImpuestoAsumidoEmisorFabrica>' + str(0) + '</ImpuestoAsumidoEmisorFabrica>')
+#                 if inv.tipo_documento != 'FEE':
+#                     sb.append('<ImpuestoNeto>' + str(round(v['impuestoNeto'], 5)) + '</ImpuestoNeto>')
+#             sb.append('<MontoTotalLinea>' + str(round(v['montoTotalLinea'], 5)) + '</MontoTotalLinea>')
+#             sb.append('</LineaDetalle>')
+#         sb.append('</DetalleServicio>')
+#
+#     if otrosCargos:
+#         for otro_cargo in otrosCargos:
+#             sb.append('<OtrosCargos>')
+#             sb.append('<TipoDocumentoOC>' + str(otrosCargos[otro_cargo]['TipoDocumento']) + '</TipoDocumentoOC>')
+#             if otrosCargos[otro_cargo]['TipoDocumento'] == '99':
+#                 sb.append('<TipoDocumentoOTROS>' + 'PAGO TERCEROS' + '</TipoDocumentoOTROS>')
+#
+#             if otrosCargos[otro_cargo].get('NumeroIdentidadTercero'):
+#                 sb.append('<NumeroIdentidadTercero>' +
+#                           str(otrosCargos[otro_cargo]['NumeroIdentidadTercero']) +
+#                           '</NumeroIdentidadTercero>')
+#
+#             if otrosCargos[otro_cargo].get('NombreTercero'):
+#                 sb.append('<NombreTercero>' + str(otrosCargos[otro_cargo]['NombreTercero']) + '</NombreTercero>')
+#
+#             sb.append('<Detalle>' + str(otrosCargos[otro_cargo]['Detalle']) + '</Detalle>')
+#
+#             if otrosCargos[otro_cargo].get('Porcentaje'):
+#                 sb.append('<Porcentaje>' + str(otrosCargos[otro_cargo]['Porcentaje']) + '</Porcentaje>')
+#
+#             sb.append('<MontoCargo>' + str(otrosCargos[otro_cargo]['MontoCargo']) + '</MontoCargo>')
+#             sb.append('</OtrosCargos>')
+#
+#     sb.append('<ResumenFactura>')
+#     sb.append('<CodigoTipoMoneda>')
+#     sb.append('<CodigoMoneda>' + str(cod_moneda) + '</CodigoMoneda>')
+#     sb.append('<TipoCambio>' + str(currency_rate) + '</TipoCambio>')
+#     sb.append('</CodigoTipoMoneda>')
+#
+#     sb.append('<TotalServGravados>' + str(total_servicio_gravado) + '</TotalServGravados>')
+#     sb.append('<TotalServExentos>' + str(total_servicio_exento) + '</TotalServExentos>')
+#
+#     if inv.tipo_documento != 'FEE':
+#         sb.append('<TotalServExonerado>' + str(totalServExonerado) + '</TotalServExonerado>')
+#
+#     sb.append('<TotalMercanciasGravadas>' + str(total_mercaderia_gravado) + '</TotalMercanciasGravadas>')
+#     sb.append('<TotalMercanciasExentas>' + str(total_mercaderia_exento) + '</TotalMercanciasExentas>')
+#
+#     if inv.tipo_documento != 'FEE':
+#         sb.append('<TotalMercExonerada>' + str(totalMercExonerada) + '</TotalMercExonerada>')
+#
+#     sb.append('<TotalGravado>' + str(round(total_servicio_gravado + total_mercaderia_gravado, 5)) + '</TotalGravado>')
+#     sb.append('<TotalExento>' + str(round(total_servicio_exento + total_mercaderia_exento, 5)) + '</TotalExento>')
+#
+#     if inv.tipo_documento != 'FEE':
+#         sb.append('<TotalExonerado>' + str(round(totalServExonerado + totalMercExonerada, 5)) + '</TotalExonerado>')
+#
+#     sb.append('<TotalVenta>' +
+#               str(round(total_servicio_gravado +
+#                         total_mercaderia_gravado +
+#                         total_servicio_exento +
+#                         total_mercaderia_exento +
+#                         totalServExonerado +
+#                         totalMercExonerada, 5)) +
+#               '</TotalVenta>')
+#     sb.append('<TotalDescuentos>' + str(round(total_descuento, 5)) + '</TotalDescuentos>')
+#     sb.append('<TotalVentaNeta>' + str(round(base_total, 5)) + '</TotalVentaNeta>')
+#
+#     sb.append('<TotalDesgloseImpuesto>')
+#     for tax_code in total_desgloce_impuesto:
+#         for iva_tax in total_desgloce_impuesto[tax_code]:
+#             sb.append('<Codigo>' + str(tax_code) + '</Codigo>')
+#             sb.append('<CodigoTarifaIVA>' + str(iva_tax) + '</CodigoTarifaIVA>')
+#             sb.append('<TotalMontoImpuesto>' + str(total_desgloce_impuesto[tax_code][iva_tax] - sum_exoneration) + '</TotalMontoImpuesto>')
+#     sb.append('</TotalDesgloseImpuesto>')
+#     sb.append('<TotalImpuesto>' + str(round(total_impuestos, 5)) + '</TotalImpuesto>')
+#
+#     if total_iva_devuelto:
+#         sb.append('<TotalIVADevuelto>' + str(round(total_iva_devuelto, 5)) + '</TotalIVADevuelto>')
+#
+#     sb.append('<TotalOtrosCargos>' + str(totalOtrosCargos) + '</TotalOtrosCargos>')
+#     sb.append('<MedioPago>')
+#
+#
+#     payment_method_length = len(payment_methods_id)
+#     total_payment_method = round(base_total + total_impuestos + totalOtrosCargos - total_iva_devuelto, 5)
+#     for payment_method_counter in range(min(payment_method_length, 4)):
+#         sb.append('<TipoMedioPago>' + payment_methods_id[payment_method_counter] + '</TipoMedioPago>')
+#         sb.append('<TotalMedioPago>' + str(total_payment_method)+ '</TotalMedioPago>')
+#
+#
+#
+#     sb.append('</MedioPago>')
+#
+#     sb.append('<TotalComprobante>' +
+#               str(round(base_total + total_impuestos + totalOtrosCargos - total_iva_devuelto, 5)) +
+#               '</TotalComprobante>')
+#
+#     sb.append('</ResumenFactura>')
+#
+#     if tipo_documento_referencia and numero_documento_referencia and fecha_emision_referencia:
+#         sb.append('<InformacionReferencia>')
+#         sb.append('<TipoDocIR>' + str(tipo_documento_referencia) + '</TipoDocIR>')
+#         sb.append('<Numero>' + str(numero_documento_referencia) + '</Numero>')
+#         sb.append('<FechaEmisionIR>' + str(fecha_emision_referencia) + '</FechaEmisionIR>')
+#         sb.append('<Codigo>' + str(codigo_referencia) + '</Codigo>')
+#         sb.append('<Razon>' + str(razon_referencia) + '</Razon>')
+#         sb.append('</InformacionReferencia>')
+#     if invoice_comments or invoice_ref:
+#         sb.append('<Otros>')
+#         if invoice_comments:
+#             sb.append('<OtroTexto>' + str(invoice_comments) + '</OtroTexto>')
+#         if invoice_ref:
+#             sb.append('<OtroContenido>'+ str(invoice_ref) + '</OtroContenido>')
+#         sb.append('</Otros>')
+#
+#     sb.append('</' + fe_enums.tagName[inv.tipo_documento] + '>')
+#
+#     return sb
+
 def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                 total_servicio_exento, totalServExonerado,
                 total_mercaderia_gravado, total_mercaderia_exento,
                 totalMercExonerada, totalOtrosCargos, total_iva_devuelto, base_total,
-                total_impuestos,total_desgloce_impuesto, total_descuento, lines,
+                total_impuestos, total_descuento, lines,
                 otrosCargos, currency_rate, invoice_comments,
                 tipo_documento_referencia, numero_documento_referencia,
-                fecha_emision_referencia, codigo_referencia, razon_referencia):
+                fecha_emision_referencia, codigo_referencia, razon_referencia,
+                otro_texto_tag=False, otro_contenido_tag=False):
 
     numero_linea = 0
     payment_methods_id = []
@@ -363,9 +729,11 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
     if inv._name == 'pos.order':
         plazo_credito = '0'
         for payment in inv.payment_ids:
+            # En caso que no tenga código definido se colocará el de efectivo para evitar rechazos de documentos
             if not payment.payment_method_id.sequence:
                 payment_methods_id.append('01')
             else:
+                # Se agrega el campo code en los métodos de pago de Odoo POS
                 payment_methods_id.append(str(payment.payment_method_id.sequence))
         cod_moneda = str(inv.company_id.currency_id.name)
         invoice_ref = False
@@ -387,47 +755,32 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
     sb = StringBuilder()
     sb.append('<' + fe_enums.tagName[inv.tipo_documento] +
               ' xmlns="' +
-              fe_enums.XmlnsHacienda[inv.tipo_documento] + '" ')
+              fe_enums.XmlnsHacienda['4.3'][inv.tipo_documento] + '" ')
     sb.append('xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ')
     sb.append('xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ')
-    sb.append('xsi:schemaLocation="' + fe_enums.schemaLocation[inv.tipo_documento] + '">')
+    sb.append('xsi:schemaLocation="' + fe_enums.schemaLocation['4.3'][inv.tipo_documento] + '">')
 
     sb.append('<Clave>' + inv.number_electronic + '</Clave>')
-    sb.append('<ProveedorSistemas>' +
-              (inv.company_id.invoice_provider_identification
-               if inv.company_id.invoice_provider_type == 'external'
-               else inv.company_id.vat) + '</ProveedorSistemas>')
-    sb.append('<CodigoActividadEmisor>' + str(inv.company_id.activity_id.code) + '</CodigoActividadEmisor>')
-    if inv.tipo_documento in ["FE","FEC","NC","ND"] and inv.partner_id.activity_id.code:
-        sb.append('<CodigoActividadReceptor>' + str(inv.partner_id.activity_id.code) + '</CodigoActividadReceptor>')
+    sb.append('<CodigoActividad>' + inv.economic_activity_id.code + '</CodigoActividad>')
     sb.append('<NumeroConsecutivo>' + inv.number_electronic[21:41] + '</NumeroConsecutivo>')
     sb.append('<FechaEmision>' + inv.date_issuance + '</FechaEmision>')
     sb.append('<Emisor>')
     sb.append('<Nombre>' + escape(issuing_company_name) + '</Nombre>')
     sb.append('<Identificacion>')
-    sb.append('<Tipo>' + str(issuing_company.identification_id.code) + '</Tipo>')
-    sb.append('<Numero>' + str(issuing_company.vat) + '</Numero>')
+    sb.append('<Tipo>' + issuing_company.identification_id.code + '</Tipo>')
+    sb.append('<Numero>' + issuing_company.vat + '</Numero>')
     sb.append('</Identificacion>')
-    sb.append('<NombreComercial>' + escape(str(issuing_company.commercial_name or 'No disponible')) + '</NombreComercial>')
-    if issuing_company.country_id.code == 'CR':
+    sb.append('<NombreComercial>' + escape(str(issuing_company.commercial_name or 'NA')) + '</NombreComercial>')
+    sb.append('<Ubicacion>')
+    sb.append('<Provincia>' + issuing_company.state_id.code + '</Provincia>')
+    sb.append('<Canton>' + issuing_company.county_id.code + '</Canton>')
+    sb.append('<Distrito>' + issuing_company.district_id.code + '</Distrito>')
 
-        sb.append('<Ubicacion>')
-        sb.append('<Provincia>' + str(issuing_company.state_id.code) + '</Provincia>')
-        sb.append('<Canton>' + str(issuing_company.county_id.code) + '</Canton>')
-        sb.append('<Distrito>' + str(issuing_company.district_id.code) + '</Distrito>')
+    if issuing_company.neighborhood_id and issuing_company.neighborhood_id.code:
+        sb.append('<Barrio>' + str(issuing_company.neighborhood_id.code or '00') + '</Barrio>')
 
-        # --- Issuer ---
-        if issuing_company.neighborhood_id and issuing_company.neighborhood_id.code:
-            neighborhood_value = normalize_neighborhood(
-                issuing_company.neighborhood_id.name
-            )
-            if neighborhood_value:
-                sb.append(f"<Barrio>{neighborhood_value}</Barrio>")
-
-        sb.append('<OtrasSenas>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenas>')
-        sb.append('</Ubicacion>')
-    else:
-        sb.append('<OtrasSenasExtranjero>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenasExtranjero>')
+    sb.append('<OtrasSenas>' + escape(str(issuing_company.street or 'NA')) + '</OtrasSenas>')
+    sb.append('</Ubicacion>')
 
     if issuing_company.phone:
         phone = phonenumbers.parse(issuing_company.phone, (issuing_company.country_id.code or 'CR'))
@@ -439,7 +792,7 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
     sb.append('<CorreoElectronico>' + str(issuing_company.email) + '</CorreoElectronico>')
     sb.append('</Emisor>')
 
-    if inv.tipo_documento == 'TE' or (inv.tipo_documento == 'NC' and inv.reference_document_id.code == '04'):
+    if inv.tipo_documento == 'TE' or (inv.tipo_documento == 'NC' and not receiver_company.vat):
         pass
     else:
         vat = re.sub('[^0-9]', '', receiver_company.vat)
@@ -458,15 +811,19 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
         if receiver_company.name:
             sb.append('<Receptor>')
             sb.append('<Nombre>' + escape(str(receiver_company.name[:99])) + '</Nombre>')
-            sb.append('<Identificacion>')
-            sb.append('<Tipo>' + str(id_code) + '</Tipo>')
-            sb.append('<Numero>' + str(vat) + '</Numero>')
-            sb.append('</Identificacion>')
-                
+
+            if inv.tipo_documento == 'FEE' or id_code == '05':
+                if receiver_company.vat:
+                    sb.append('<IdentificacionExtranjero>' + receiver_company.vat + '</IdentificacionExtranjero>')
+            else:
+                sb.append('<Identificacion>')
+                sb.append('<Tipo>' + id_code + '</Tipo>')
+                sb.append('<Numero>' + vat + '</Numero>')
+                sb.append('</Identificacion>')
 
             if inv.tipo_documento != 'FEE':
                 if receiver_company.state_id and \
-                        receiver_company.county_id and \
+                    receiver_company.county_id and \
                         receiver_company.district_id and receiver_company.neighborhood_id:
                     sb.append('<Ubicacion>')
                     sb.append('<Provincia>' + str(receiver_company.state_id.code or '') + '</Provincia>')
@@ -474,23 +831,20 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                     sb.append('<Distrito>' + str(receiver_company.district_id.code or '') + '</Distrito>')
 
                     if receiver_company.neighborhood_id and receiver_company.neighborhood_id.code:
-                        neighborhood_value = normalize_neighborhood(
-                            receiver_company.neighborhood_id.name
-                        )
-                        if neighborhood_value:
-                            sb.append(f"<Barrio>{neighborhood_value}</Barrio>")
-                    sb.append('<OtrasSenas>' + escape(str(receiver_company.street or 'No disponible')) + '</OtrasSenas>')
+                        sb.append('<Barrio>' + str(receiver_company.neighborhood_id.code or '00') + '</Barrio>')
+
+                    sb.append('<OtrasSenas>' + escape(str(receiver_company.street or 'NA')) + '</OtrasSenas>')
                     sb.append('</Ubicacion>')
 
-            if receiver_company.phone:
-                try:
-                    phone = phonenumbers.parse(receiver_company.phone, (receiver_company.country_id.code or 'CR'))
-                    sb.append('<Telefono>')
-                    sb.append('<CodigoPais>' + str(phone.country_code) + '</CodigoPais>')
-                    sb.append('<NumTelefono>' + str(phone.national_number) + '</NumTelefono>')
-                    sb.append('</Telefono>')
-                except:
-                    pass
+                if receiver_company.phone:
+                    try:
+                        phone = phonenumbers.parse(receiver_company.phone, (receiver_company.country_id.code or 'CR'))
+                        sb.append('<Telefono>')
+                        sb.append('<CodigoPais>' + str(phone.country_code) + '</CodigoPais>')
+                        sb.append('<NumTelefono>' + str(phone.national_number) + '</NumTelefono>')
+                        sb.append('</Telefono>')
+                    except:
+                        pass
 
                 re_match = r'^(\s?[^\s,]+@[^\s,]+\.[^\s,]+\s?,)*(\s?[^\s,]+@[^\s,]+\.[^\s,]+)$'
                 match = receiver_company.email and re.match(re_match, receiver_company.email.lower())
@@ -498,13 +852,16 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                     email_receptor = receiver_company.email
                 else:
                     email_receptor = 'indefinido@indefinido.com'
-                sb.append('<CorreoElectronico>' + str(email_receptor) + '</CorreoElectronico>')
+                sb.append('<CorreoElectronico>' + email_receptor + '</CorreoElectronico>')
 
             sb.append('</Receptor>')
 
-    sb.append('<CondicionVenta>' + str(sale_conditions) + '</CondicionVenta>')
-    sb.append('<PlazoCredito>' + str(plazo_credito) + '</PlazoCredito>')
-    sum_exoneration = 0
+    sb.append('<CondicionVenta>' + sale_conditions + '</CondicionVenta>')
+    sb.append('<PlazoCredito>' + plazo_credito + '</PlazoCredito>')
+    payment_method_length = len(payment_methods_id)
+    for payment_method_counter in range(payment_method_length):
+        sb.append('<MedioPago>' + payment_methods_id[payment_method_counter] + '</MedioPago>')
+
     if lines:
         sb.append('<DetalleServicio>')
 
@@ -518,12 +875,12 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                 sb.append('<PartidaArancelaria>' + str(v['partidaArancelaria']) + '</PartidaArancelaria>')
 
             if v.get('codigoCabys'):
-                sb.append('<CodigoCABYS>' + str(v['codigoCabys']) + '</CodigoCABYS>')
+                sb.append('<Codigo>' + (v['codigoCabys']) + '</Codigo>')
 
             if v.get('codigo'):
                 sb.append('<CodigoComercial>')
                 sb.append('<Tipo>04</Tipo>')
-                sb.append('<Codigo>' + str(v['codigo']) + '</Codigo>')
+                sb.append('<Codigo>' + (v['codigo']) + '</Codigo>')
                 sb.append('</CodigoComercial>')
 
             sb.append('<Cantidad>' + str(v['cantidad']) + '</Cantidad>')
@@ -534,81 +891,62 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
             if v.get('montoDescuento'):
                 sb.append('<Descuento>')
                 sb.append('<MontoDescuento>' + str(v['montoDescuento']) + '</MontoDescuento>')
-                sb.append('<CodigoDescuento>' + str(v['codigoDescuento']) + '</CodigoDescuento>')
                 if v.get('naturalezaDescuento'):
-                    sb.append('<CodigoDescuentoOTRO>' + str(v['codigoDescuentoOTRO']) + '</CodigoDescuentoOTRO>')
                     sb.append('<NaturalezaDescuento>' + str(v['naturalezaDescuento']) + '</NaturalezaDescuento>')
                 sb.append('</Descuento>')
 
             sb.append('<SubTotal>' + str(v['subtotal']) + '</SubTotal>')
 
-            subtotal_impuesto = 0
-            if inv.tipo_documento not in ['FEE', 'REP']:
-                if v['impuesto'][1]['codigo']=='01' and v['subtotal'] > 0:
-                    sb.append('<BaseImponible>' + str(v['subtotal']) + '</BaseImponible>')
-                    subtotal_impuesto = v['subtotal']
-                # En caso que el impuesto sea: selectivo de consumo (02),
-                # entonces BaseImponible se obtiene de la suma entre el campo “Subtotal”, más el impuesto selectivo de consumo (02)
-                # o el impuesto al cemento (12)
-                elif v['impuesto'][1]['codigo']=='02' or v['impuesto'][1]['codigo']=='12':
-                    sum_baseImponible = v['subtotal'] + v['impuesto'][1]['monto']
-                    subtotal_impuesto = v['subtotal'] + v['impuesto'][1]['monto']
-                    sb.append('<BaseImponible>' + str(sum_baseImponible) + '</BaseImponible>')
+            # TODO: ¿qué es base imponible? ¿porqué podría ser diferente del subtotal?
+            # if inv.tipo_documento != 'FEE':
+            #   sb.append('<BaseImponible>' + str(v['subtotal']) + '</BaseImponible>')
 
             if v.get('impuesto'):
                 for (a, b) in v['impuesto'].items():
+                    tax_code = str(b['iva_tax_code'])
                     sb.append('<Impuesto>')
                     sb.append('<Codigo>' + str(b['codigo']) + '</Codigo>')
-                    if str(b['iva_tax_code']).isdigit():
-                        sb.append('<CodigoTarifaIVA>' + str(b['iva_tax_code']) + '</CodigoTarifaIVA>')
+                    if tax_code.isdigit():
+                        sb.append('<CodigoTarifa>' + tax_code + '</CodigoTarifa>')
                     sb.append('<Tarifa>' + str(b['tarifa']) + '</Tarifa>')
                     sb.append('<Monto>' + str(b['monto']) + '</Monto>')
-                    exoneracion = round((receiver_company.percentage_exoneration / 100) * subtotal_impuesto, 4)
+
                     if inv.tipo_documento != 'FEE':
-                        if receiver_company.has_exoneration:
+                        if b.get('exoneracion'):
                             sb.append('<Exoneracion>')
 
-                            sb.append('<TipoDocumentoEX1>' +
-                                      str(receiver_company.type_exoneration.code) +
-                                      '</TipoDocumentoEX1>')
+                            sb.append('<TipoDocumento>' +
+                                      receiver_company.type_exoneration.code +
+                                      '</TipoDocumento>')
                             sb.append('<NumeroDocumento>' +
-                                      str(receiver_company.exoneration_number) +
+                                      receiver_company.exoneration_number +
                                       '</NumeroDocumento>')
-                            sb.append('<Articulo>' +
-                                      str(0) +
-                                      '</Articulo>')
-                            sb.append('<Inciso>' +
-                                      str(0) +
-                                      '</Inciso>')
                             sb.append('<NombreInstitucion>' +
-                                      str(receiver_company.institution_name) +
+                                      receiver_company.institution_name +
                                       '</NombreInstitucion>')
-                            sb.append('<FechaEmisionEX>' +
+                            sb.append('<FechaEmision>' +
                                       str(receiver_company.date_issue) + 'T00:00:00-06:00' +
-                                      '</FechaEmisionEX>')
-                            sb.append('<TarifaExonerada>' +
+                                      '</FechaEmision>')
+                            sb.append('<PorcentajeExoneracion>' +
                                       str(b['exoneracion']['porcentajeCompra']) +
-                                      '</TarifaExonerada>')
+                                      '</PorcentajeExoneracion>')
                             sb.append('<MontoExoneracion>' +
-                                      str(round(b['exoneracion']['montoImpuesto'], 5)) +
+                                      str(b['exoneracion']['montoImpuesto']) +
                                       '</MontoExoneracion>')
+
                             sb.append('</Exoneracion>')
-                            sum_exoneration += round(b['exoneracion']['montoImpuesto'], 5)
                     sb.append('</Impuesto>')
-                if inv.tipo_documento not in ['FEE','FEC','REP']:
-                    sb.append('<ImpuestoAsumidoEmisorFabrica>' + str(0) + '</ImpuestoAsumidoEmisorFabrica>')
-                if inv.tipo_documento != 'FEE':
-                    sb.append('<ImpuestoNeto>' + str(round(v['impuestoNeto'], 5)) + '</ImpuestoNeto>')
-            sb.append('<MontoTotalLinea>' + str(round(v['montoTotalLinea'], 5)) + '</MontoTotalLinea>')
+
+                sb.append('<ImpuestoNeto>' + str(v['impuestoNeto']) + '</ImpuestoNeto>')
+
+            sb.append('<MontoTotalLinea>' + str(v['montoTotalLinea']) + '</MontoTotalLinea>')
             sb.append('</LineaDetalle>')
         sb.append('</DetalleServicio>')
 
     if otrosCargos:
+        sb.append('<OtrosCargos>')
         for otro_cargo in otrosCargos:
-            sb.append('<OtrosCargos>')
-            sb.append('<TipoDocumentoOC>' + str(otrosCargos[otro_cargo]['TipoDocumento']) + '</TipoDocumentoOC>')
-            if otrosCargos[otro_cargo]['TipoDocumento'] == '99':
-                sb.append('<TipoDocumentoOTROS>' + 'PAGO TERCEROS' + '</TipoDocumentoOTROS>')
+            sb.append('<TipoDocumento>' + str(otrosCargos[otro_cargo]['TipoDocumento']) + '</TipoDocumento>')
 
             if otrosCargos[otro_cargo].get('NumeroIdentidadTercero'):
                 sb.append('<NumeroIdentidadTercero>' +
@@ -624,11 +962,11 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
                 sb.append('<Porcentaje>' + str(otrosCargos[otro_cargo]['Porcentaje']) + '</Porcentaje>')
 
             sb.append('<MontoCargo>' + str(otrosCargos[otro_cargo]['MontoCargo']) + '</MontoCargo>')
-            sb.append('</OtrosCargos>')
+        sb.append('</OtrosCargos>')
 
     sb.append('<ResumenFactura>')
     sb.append('<CodigoTipoMoneda>')
-    sb.append('<CodigoMoneda>' + str(cod_moneda) + '</CodigoMoneda>')
+    sb.append('<CodigoMoneda>' + cod_moneda + '</CodigoMoneda>')
     sb.append('<TipoCambio>' + str(currency_rate) + '</TipoCambio>')
     sb.append('</CodigoTipoMoneda>')
 
@@ -660,31 +998,382 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
               '</TotalVenta>')
     sb.append('<TotalDescuentos>' + str(round(total_descuento, 5)) + '</TotalDescuentos>')
     sb.append('<TotalVentaNeta>' + str(round(base_total, 5)) + '</TotalVentaNeta>')
-
-    sb.append('<TotalDesgloseImpuesto>') 
-    for tax_code in total_desgloce_impuesto:
-        for iva_tax in total_desgloce_impuesto[tax_code]:
-            sb.append('<Codigo>' + str(tax_code) + '</Codigo>')
-            sb.append('<CodigoTarifaIVA>' + str(iva_tax) + '</CodigoTarifaIVA>')
-            sb.append('<TotalMontoImpuesto>' + str(total_desgloce_impuesto[tax_code][iva_tax] - sum_exoneration) + '</TotalMontoImpuesto>')
-    sb.append('</TotalDesgloseImpuesto>')
     sb.append('<TotalImpuesto>' + str(round(total_impuestos, 5)) + '</TotalImpuesto>')
 
     if total_iva_devuelto:
         sb.append('<TotalIVADevuelto>' + str(round(total_iva_devuelto, 5)) + '</TotalIVADevuelto>')
 
     sb.append('<TotalOtrosCargos>' + str(totalOtrosCargos) + '</TotalOtrosCargos>')
+
+    sb.append('<TotalComprobante>' +
+              str(round(base_total + total_impuestos + totalOtrosCargos - total_iva_devuelto, 5)) +
+              '</TotalComprobante>')
+
+    sb.append('</ResumenFactura>')
+
+    if tipo_documento_referencia and numero_documento_referencia and fecha_emision_referencia:
+        sb.append('<InformacionReferencia>')
+        sb.append('<TipoDoc>' + str(tipo_documento_referencia) + '</TipoDoc>')
+        sb.append('<Numero>' + str(numero_documento_referencia) + '</Numero>')
+        sb.append('<FechaEmision>' + fecha_emision_referencia + '</FechaEmision>')
+        sb.append('<Codigo>' + str(codigo_referencia) + '</Codigo>')
+        sb.append('<Razon>' + str(razon_referencia) + '</Razon>')
+        sb.append('</InformacionReferencia>')
+    if invoice_comments or otro_texto_tag or otro_contenido_tag:
+        sb.append('<Otros>')
+        if otro_texto_tag:
+            sb.append(otro_texto_tag)
+        elif invoice_comments:
+            sb.append('<OtroTexto>' + str(invoice_comments) + '</OtroTexto>')
+        if otro_contenido_tag:
+            sb.append('<OtroContenido>')
+            sb.append('<InformacionAdicional xmlns="https://FE-CR/DataInfo.xsd">')
+            #sb.append('<OrdenCompra>' + invoice_ref + '</OrdenCompra>')
+            sb.append(otro_contenido_tag)
+            sb.append('</InformacionAdicional>')
+            sb.append('</OtroContenido>')
+        sb.append('</Otros>')
+
+    sb.append('</' + fe_enums.tagName[inv.tipo_documento] + '>')
+
+    return sb
+
+def gen_xml_v44(inv, sale_conditions, total_servicio_gravado,
+               total_servicio_exento, totalServExonerado,
+               total_mercaderia_gravado, total_mercaderia_exento,
+               totalMercExonerada, TotalServNoSujeto, TotalMercNoSujeta, totalOtrosCargos, total_iva_devuelto,
+               base_total,
+               total_impuestos, total_desgloce_impuesto, total_descuento, lines,
+               otrosCargos, currency_rate, invoice_comments,
+               tipo_documento_referencia, numero_documento_referencia,
+               fecha_emision_referencia, codigo_referencia, razon_referencia,
+               otro_texto_tag=False, otro_contenido_tag=False):
+    numero_linea = 0
+    payment_methods_id = []
+
+    if inv._name == 'pos.order':
+        plazo_credito = '0'
+        for payment in inv.payment_ids:
+            # En caso que no tenga código definido se colocará el de efectivo para evitar rechazos de documentos
+            if not payment.payment_method_id.sequence:
+                payment_methods_id.append('01')
+            else:
+                # Se agrega el campo code en los métodos de pago de Odoo POS
+                payment_methods_id.append(str(payment.payment_method_id.sequence))
+        cod_moneda = str(inv.company_id.currency_id.name)
+        invoice_ref = False
+    else:
+        payment_methods_id.append(str(inv.payment_methods_id.sequence))
+        plazo_credito = str((inv.invoice_date - inv.invoice_date_due).days).replace("-", "")
+        # plazo_credito = str(inv.invoice_payment_term_id and inv.invoice_payment_term_id.line_ids[0].nb_days or 0)
+        cod_moneda = str(inv.currency_id.name)
+        invoice_ref = inv.ref
+
+    if inv.tipo_documento == 'FEC':
+        issuing_company = inv.partner_id
+        receiver_company = inv.company_id
+        issuing_company_name = issuing_company.name
+    else:
+        issuing_company = inv.company_id
+        receiver_company = inv.partner_id
+        issuing_company_name = issuing_company.legal_name or issuing_company.name
+
+    sb = StringBuilder()
+    sb.append('<' + fe_enums.tagName[inv.tipo_documento] +
+              ' xmlns="' +
+              fe_enums.XmlnsHacienda['4.4'][inv.tipo_documento] + '" ')
+    sb.append('xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:xsd="http://www.w3.org/2001/XMLSchema" ')
+    sb.append('xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ')
+    sb.append('xsi:schemaLocation="' + fe_enums.schemaLocation['4.4'][inv.tipo_documento] + '">')
+
+    sb.append('<Clave>' + inv.number_electronic + '</Clave>')
+    sb.append('<ProveedorSistemas>' + inv.company_id.vat + '</ProveedorSistemas>')
+    sb.append('<CodigoActividadEmisor>' + str(inv.company_id.activity_id.code) + '</CodigoActividadEmisor>')
+    if inv.tipo_documento in ["FE", "FEC", "NC",
+                              "ND"] and inv.economic_activity_id.code and tipo_documento_referencia != '04':
+        sb.append(
+            '<CodigoActividadReceptor>' + str(inv.economic_activity_id.code) + '</CodigoActividadReceptor>')
+    sb.append('<NumeroConsecutivo>' + inv.number_electronic[21:41] + '</NumeroConsecutivo>')
+    sb.append('<FechaEmision>' + inv.date_issuance + '</FechaEmision>')
+    sb.append('<Emisor>')
+    sb.append('<Nombre>' + escape(issuing_company_name) + '</Nombre>')
+    sb.append('<Identificacion>')
+    sb.append('<Tipo>' + issuing_company.identification_id.code + '</Tipo>')
+    sb.append('<Numero>' + issuing_company.vat + '</Numero>')
+    sb.append('</Identificacion>')
+    sb.append(
+        '<NombreComercial>' + escape(str(issuing_company.commercial_name or 'No disponible')) + '</NombreComercial>')
+    if issuing_company.country_id.code == 'CR':
+        sb.append('<Ubicacion>')
+        sb.append('<Provincia>' + str(issuing_company.state_id.code) + '</Provincia>')
+        sb.append('<Canton>' + str(issuing_company.county_id.code) + '</Canton>')
+        sb.append('<Distrito>' + str(issuing_company.district_id.code) + '</Distrito>')
+
+        sb.append('<OtrasSenas>' + escape(str(issuing_company.street or 'No disponible')) + '</OtrasSenas>')
+        sb.append('</Ubicacion>')
+    else:
+        sb.append('<OtrasSenasExtranjero>' + escape(
+            str(issuing_company.street or 'No disponible')) + '</OtrasSenasExtranjero>')
+
+    if issuing_company.phone:
+        phone = phonenumbers.parse(issuing_company.phone, (issuing_company.country_id.code or 'CR'))
+        sb.append('<Telefono>')
+        sb.append('<CodigoPais>' + str(phone.country_code) + '</CodigoPais>')
+        sb.append('<NumTelefono>' + str(phone.national_number) + '</NumTelefono>')
+        sb.append('</Telefono>')
+
+    sb.append('<CorreoElectronico>' + str(issuing_company.email) + '</CorreoElectronico>')
+    sb.append('</Emisor>')
+
+    if inv.tipo_documento == 'TE' or (inv.tipo_documento == 'NC' and not receiver_company.vat):
+        pass
+    else:
+        vat = re.sub('[^0-9]', '', receiver_company.vat)
+        if not receiver_company.identification_id:
+            if len(vat) == 9:  # cedula fisica
+                id_code = '01'
+            elif len(vat) == 10:  # cedula juridica
+                id_code = '02'
+            elif len(vat) == 11 or len(vat) == 12:  # dimex
+                id_code = '03'
+            else:
+                id_code = '05'
+        else:
+            id_code = receiver_company.identification_id.code
+
+        if receiver_company.name and tipo_documento_referencia != '04':
+            sb.append('<Receptor>')
+            sb.append('<Nombre>' + escape(str(receiver_company.name[:99])) + '</Nombre>')
+            sb.append('<Identificacion>')
+            sb.append('<Tipo>' + id_code + '</Tipo>')
+            sb.append('<Numero>' + vat + '</Numero>')
+            sb.append('</Identificacion>')
+
+            if inv.tipo_documento != 'FEE':
+                if receiver_company.state_id and \
+                        receiver_company.county_id and \
+                        receiver_company.district_id and receiver_company.neighborhood_id:
+                    sb.append('<Ubicacion>')
+                    sb.append('<Provincia>' + str(receiver_company.state_id.code or '') + '</Provincia>')
+                    sb.append('<Canton>' + str(receiver_company.county_id.code or '') + '</Canton>')
+                    sb.append('<Distrito>' + str(receiver_company.district_id.code or '') + '</Distrito>')
+                    sb.append(
+                        '<OtrasSenas>' + escape(str(receiver_company.street or 'No disponible')) + '</OtrasSenas>')
+                    sb.append('</Ubicacion>')
+
+            if receiver_company.phone:
+                try:
+                    phone = phonenumbers.parse(receiver_company.phone, (receiver_company.country_id.code or 'CR'))
+                    sb.append('<Telefono>')
+                    sb.append('<CodigoPais>' + str(phone.country_code) + '</CodigoPais>')
+                    sb.append('<NumTelefono>' + str(phone.national_number) + '</NumTelefono>')
+                    sb.append('</Telefono>')
+                except:
+                    pass
+
+            re_match = r'^(\s?[^\s,]+@[^\s,]+\.[^\s,]+\s?,)*(\s?[^\s,]+@[^\s,]+\.[^\s,]+)$'
+            match = receiver_company.email and re.match(re_match, receiver_company.email.lower())
+            if match:
+                email_receptor = receiver_company.email
+            else:
+                email_receptor = 'indefinido@indefinido.com'
+            sb.append('<CorreoElectronico>' + email_receptor + '</CorreoElectronico>')
+
+            sb.append('</Receptor>')
+
+    sb.append('<CondicionVenta>' + sale_conditions + '</CondicionVenta>')
+    sb.append('<PlazoCredito>' + plazo_credito + '</PlazoCredito>')
+    if lines:
+        sb.append('<DetalleServicio>')
+
+        for (k, v) in lines.items():
+            numero_linea = numero_linea + 1
+
+            sb.append('<LineaDetalle>')
+            sb.append('<NumeroLinea>' + str(numero_linea) + '</NumeroLinea>')
+
+            if inv.tipo_documento == 'FEE' and v.get('partidaArancelaria'):
+                sb.append('<PartidaArancelaria>' + str(v['partidaArancelaria']) + '</PartidaArancelaria>')
+
+            if v.get('codigoCabys'):
+                sb.append('<CodigoCABYS>' + str(v['codigoCabys']) + '</CodigoCABYS>')
+
+            if v.get('codigo'):
+                sb.append('<CodigoComercial>')
+                sb.append('<Tipo>04</Tipo>')
+                sb.append('<Codigo>' + (v['codigo']) + '</Codigo>')
+                sb.append('</CodigoComercial>')
+
+            sb.append('<Cantidad>' + str(v['cantidad']) + '</Cantidad>')
+            sb.append('<UnidadMedida>' + str(v['unidadMedida']) + '</UnidadMedida>')
+            if v.get('RegistroMedicamento'):
+                sb.append('<RegistroMedicamento>' + (v['RegistroMedicamento']) + '</RegistroMedicamento>')
+            if v.get('FormaFarmaceutica'):
+                sb.append('<FormaFarmaceutica>' + (v['FormaFarmaceutica']) + '</FormaFarmaceutica>')
+            sb.append('<Detalle>' + str(v['detalle']) + '</Detalle>')
+            sb.append('<PrecioUnitario>' + str(v['precioUnitario']) + '</PrecioUnitario>')
+            sb.append('<MontoTotal>' + str(v['montoTotal']) + '</MontoTotal>')
+            if v.get('montoDescuento'):
+                sb.append('<Descuento>')
+                sb.append('<MontoDescuento>' + str(v['montoDescuento']) + '</MontoDescuento>')
+                sb.append('<CodigoDescuento>' + str(v['codigoDescuento']) + '</CodigoDescuento>')
+                if v.get('CodigoDescuentoOTRO'):
+                    sb.append('<CodigoDescuentoOTRO>' + str(v['codigoDescuentoOTRO']) + '</CodigoDescuentoOTRO>')
+                if v.get('naturalezaDescuento'):
+                    sb.append('<NaturalezaDescuento>' + str(v['naturalezaDescuento']) + '</NaturalezaDescuento>')
+                sb.append('</Descuento>')
+
+            sb.append('<SubTotal>' + str(v['subtotal']) + '</SubTotal>')
+
+            base_imponible = v['subtotal'] if v['subtotal'] != 0 else v['precioUnitario']
+            if v.get('impuesto'):
+                for (a, b) in v['impuesto'].items():
+                    if b['codigo'] in ('02', '04', '05', '12'):
+                        base_imponible += b['monto']
+                if inv.tipo_documento not in ['FEE', 'REP']:
+                    sb.append('<BaseImponible>' + str(base_imponible) + '</BaseImponible>')
+
+                for (a, b) in v['impuesto'].items():
+                    codigo = b['codigo']
+                    tax_code = str(b['iva_tax_code'])
+                    if tax_code == 'TimbreColegio':
+                        continue
+                    sb.append('<Impuesto>')
+                    sb.append('<Codigo>' + codigo + '</Codigo>')
+                    if codigo == '99':
+                        sb.append('<CodigoImpuestoOTRO>' + b['iva_tax_desc'] + '</CodigoImpuestoOTRO>')
+                    if tax_code.isdigit():
+                        sb.append('<CodigoTarifaIVA>' + tax_code + '</CodigoTarifaIVA>')
+                    sb.append('<Tarifa>' + str(b['tarifa']) + '</Tarifa>')
+                    sb.append('<Monto>' + str(b['monto']) + '</Monto>')
+
+                    if inv.tipo_documento != 'FEE':
+                        if b.get('exoneracion'):
+                            sb.append('<Exoneracion>')
+
+                            sb.append('<TipoDocumentoEX1>' +
+                                      receiver_company.type_exoneration.code +
+                                      '</TipoDocumentoEX1>')
+                            sb.append('<NumeroDocumento>' +
+                                      receiver_company.exoneration_number +
+                                      '</NumeroDocumento>')
+                            if receiver_company.exoneration_article:
+                                sb.append('<Articulo>' +
+                                          receiver_company.exoneration_article +
+                                          '</Articulo>')
+                                sb.append('<Inciso>' +
+                                          receiver_company.exoneration_incise +
+                                          '</Inciso>')
+                            sb.append('<NombreInstitucion>' +
+                                      receiver_company.oficial_institution_id.code +
+                                      '</NombreInstitucion>')
+                            sb.append('<FechaEmisionEX>' +
+                                      str(receiver_company.date_issue) + 'T00:00:00-06:00' +
+                                      '</FechaEmisionEX>')
+                            sb.append('<TarifaExonerada>' +
+                                      str(b['exoneracion']['porcentajeCompra']) +
+                                      '</TarifaExonerada>')
+                            sb.append('<MontoExoneracion>' +
+                                      str(b['exoneracion']['montoImpuesto']) +
+                                      '</MontoExoneracion>')
+
+                            sb.append('</Exoneracion>')
+                    sb.append('</Impuesto>')
+
+                if inv.tipo_documento not in ['FEE', 'FEC', 'REP']:
+                    sb.append('<ImpuestoAsumidoEmisorFabrica>' + '0' + '</ImpuestoAsumidoEmisorFabrica>')
+                if inv.tipo_documento != 'FEE':
+                    sb.append('<ImpuestoNeto>' + str(v['impuestoNeto']) + '</ImpuestoNeto>')
+
+            sb.append('<MontoTotalLinea>' + str(v['montoTotalLinea']) + '</MontoTotalLinea>')
+            sb.append('</LineaDetalle>')
+        sb.append('</DetalleServicio>')
+
+    if otrosCargos:
+        for otro_cargo in otrosCargos:
+            sb.append('<OtrosCargos>')
+            sb.append('<TipoDocumentoOC>' + str(otrosCargos[otro_cargo]['TipoDocumentoOC']) + '</TipoDocumentoOC>')
+            if otrosCargos[otro_cargo]['TipoDocumentoOC'] == '99':
+                sb.append('<TipoDocumentoOTROS>' + 'PAGO TERCEROS' + '</TipoDocumentoOTROS>')
+
+            if otrosCargos[otro_cargo].get('NumeroIdentidadTercero'):
+                sb.append('<NumeroIdentidadTercero>' +
+                          str(otrosCargos[otro_cargo]['NumeroIdentidadTercero']) +
+                          '</NumeroIdentidadTercero>')
+
+            if otrosCargos[otro_cargo].get('NombreTercero'):
+                sb.append('<NombreTercero>' + str(otrosCargos[otro_cargo]['NombreTercero']) + '</NombreTercero>')
+
+            sb.append('<Detalle>' + str(otrosCargos[otro_cargo]['Detalle']) + '</Detalle>')
+
+            if otrosCargos[otro_cargo].get('PorcentajeOC'):
+                sb.append('<Porcentaje>' + str(otrosCargos[otro_cargo]['Porcentaje']) + '</Porcentaje>')
+
+            sb.append('<MontoCargo>' + str(otrosCargos[otro_cargo]['MontoCargo']) + '</MontoCargo>')
+            sb.append('</OtrosCargos>')
+
+    sb.append('<ResumenFactura>')
+    sb.append('<CodigoTipoMoneda>')
+    sb.append('<CodigoMoneda>' + cod_moneda + '</CodigoMoneda>')
+    sb.append('<TipoCambio>' + str(currency_rate) + '</TipoCambio>')
+    sb.append('</CodigoTipoMoneda>')
+
+    sb.append('<TotalServGravados>' + str(total_servicio_gravado) + '</TotalServGravados>')
+    sb.append('<TotalServExentos>' + str(total_servicio_exento) + '</TotalServExentos>')
+
+    if inv.tipo_documento != 'FEE':
+        sb.append('<TotalServExonerado>' + str(totalServExonerado) + '</TotalServExonerado>')
+
+    sb.append('<TotalServNoSujeto>' + str(TotalServNoSujeto) + '</TotalServNoSujeto>')
+    sb.append('<TotalMercanciasGravadas>' + str(total_mercaderia_gravado) + '</TotalMercanciasGravadas>')
+    sb.append('<TotalMercanciasExentas>' + str(total_mercaderia_exento) + '</TotalMercanciasExentas>')
+
+    if inv.tipo_documento != 'FEE':
+        sb.append('<TotalMercExonerada>' + str(totalMercExonerada) + '</TotalMercExonerada>')
+
+    sb.append('<TotalMercNoSujeta>' + str(TotalMercNoSujeta) + '</TotalMercNoSujeta>')
+
+    sb.append('<TotalGravado>' + str(round(total_servicio_gravado + total_mercaderia_gravado, 5)) + '</TotalGravado>')
+    sb.append('<TotalExento>' + str(round(total_servicio_exento + total_mercaderia_exento, 5)) + '</TotalExento>')
+
+    if inv.tipo_documento != 'FEE':
+        sb.append('<TotalExonerado>' + str(round(totalServExonerado + totalMercExonerada, 5)) + '</TotalExonerado>')
+
+    sb.append('<TotalNoSujeto>' + str(round(TotalServNoSujeto + TotalMercNoSujeta, 5)) + '</TotalNoSujeto>')
+
+    sb.append('<TotalVenta>' +
+              str(round(total_servicio_gravado +
+                        total_mercaderia_gravado +
+                        total_servicio_exento +
+                        total_mercaderia_exento +
+                        totalServExonerado +
+                        totalMercExonerada, 5)) +
+              '</TotalVenta>')
+    sb.append('<TotalDescuentos>' + str(round(total_descuento, 5)) + '</TotalDescuentos>')
+    sb.append('<TotalVentaNeta>' + str(round(base_total, 5)) + '</TotalVentaNeta>')
+
+    for tax_code in total_desgloce_impuesto:
+        for iva_tax in total_desgloce_impuesto[tax_code]:
+            sb.append('<TotalDesgloseImpuesto>')
+            sb.append('<Codigo>' + str(tax_code) + '</Codigo>')
+            if iva_tax and iva_tax != '-1':
+                sb.append('<CodigoTarifaIVA>' + str(iva_tax) + '</CodigoTarifaIVA>')
+            sb.append('<TotalMontoImpuesto>' + str(
+                round(total_desgloce_impuesto[tax_code][iva_tax], 5)) + '</TotalMontoImpuesto>')
+            sb.append('</TotalDesgloseImpuesto>')
+    sb.append('<TotalImpuesto>' + str(round(total_impuestos, 5)) + '</TotalImpuesto>')
+
+    if total_iva_devuelto:
+        sb.append('<TotalIVADevuelto>' + str(round(total_iva_devuelto, 5)) + '</TotalIVADevuelto>')
+
+    sb.append('<TotalOtrosCargos>' + str(totalOtrosCargos) + '</TotalOtrosCargos>')
+
     sb.append('<MedioPago>')
-
-
     payment_method_length = len(payment_methods_id)
     total_payment_method = round(base_total + total_impuestos + totalOtrosCargos - total_iva_devuelto, 5)
     for payment_method_counter in range(min(payment_method_length, 4)):
         sb.append('<TipoMedioPago>' + payment_methods_id[payment_method_counter] + '</TipoMedioPago>')
-        sb.append('<TotalMedioPago>' + str(total_payment_method)+ '</TotalMedioPago>')
-    
-     
-    
+        sb.append('<TotalMedioPago>' + str(total_payment_method) + '</TotalMedioPago>')
     sb.append('</MedioPago>')
 
     sb.append('<TotalComprobante>' +
@@ -701,17 +1390,58 @@ def gen_xml_v43(inv, sale_conditions, total_servicio_gravado,
         sb.append('<Codigo>' + str(codigo_referencia) + '</Codigo>')
         sb.append('<Razon>' + str(razon_referencia) + '</Razon>')
         sb.append('</InformacionReferencia>')
-    if invoice_comments or invoice_ref:
+    if invoice_comments or otro_texto_tag or otro_contenido_tag:
         sb.append('<Otros>')
-        if invoice_comments:
+        if otro_texto_tag:
+            sb.append(otro_texto_tag)
+        elif invoice_comments:
             sb.append('<OtroTexto>' + str(invoice_comments) + '</OtroTexto>')
-        if invoice_ref:
-            sb.append('<OtroContenido>'+ str(invoice_ref) + '</OtroContenido>')
+        if otro_contenido_tag:
+            sb.append('<OtroContenido>')
+            sb.append('<InformacionAdicional xmlns="https://FE-CR/DataInfo.xsd">')
+            sb.append(otro_contenido_tag)
+            sb.append('</InformacionAdicional>')
+            sb.append('</OtroContenido>')
         sb.append('</Otros>')
 
     sb.append('</' + fe_enums.tagName[inv.tipo_documento] + '>')
 
     return sb
+
+def gen_xml(inv, sale_conditions, total_servicio_gravado,
+                total_servicio_exento, totalServExonerado,
+                total_mercaderia_gravado, total_mercaderia_exento,
+                totalMercExonerada, totalOtrosCargos, total_iva_devuelto, base_total,
+                total_impuestos,total_desgloce_impuesto, total_descuento, lines,
+                otrosCargos, currency_rate, invoice_comments,
+                tipo_documento_referencia, numero_documento_referencia,
+                fecha_emision_referencia, codigo_referencia, razon_referencia,
+                otro_texto_tag=False, otro_contenido_tag=False):
+    if inv.tipo_documento == 'NC' and inv.invoice_id and inv.invoice_id.date < datetime.date(2025, 9, 1):
+        return gen_xml_v43(
+            inv, sale_conditions, total_servicio_gravado,
+                total_servicio_exento, totalServExonerado,
+                total_mercaderia_gravado, total_mercaderia_exento,
+                totalMercExonerada, totalOtrosCargos, total_iva_devuelto, base_total,
+                total_impuestos, total_descuento, lines,
+                otrosCargos, currency_rate, invoice_comments,
+                tipo_documento_referencia, numero_documento_referencia,
+                fecha_emision_referencia, codigo_referencia, razon_referencia,
+                otro_texto_tag, otro_contenido_tag
+        )
+    else:
+        return gen_xml_v44(
+            inv, sale_conditions, total_servicio_gravado,
+                total_servicio_exento, totalServExonerado,
+                total_mercaderia_gravado, total_mercaderia_exento,
+                totalMercExonerada, totalOtrosCargos, total_iva_devuelto, base_total,
+                total_impuestos,total_desgloce_impuesto, total_descuento, lines,
+                otrosCargos, currency_rate, invoice_comments,
+                tipo_documento_referencia, numero_documento_referencia,
+                fecha_emision_referencia, codigo_referencia, razon_referencia,
+                otro_texto_tag, otro_contenido_tag
+        )
+
 
 
 # Funcion para enviar el XML al Ministerio de Hacienda
@@ -780,6 +1510,19 @@ def send_xml_fe(inv, token, date, xml, tipo_ambiente):
     except ImportError:
         raise Warning(_('Error enviando el XML al Ministerior de Hacienda'))
 
+def gen_other_tags(inv):
+    other_text_result = False
+    other_content_result = False
+    # if inv.partner_id:
+    #     if inv.partner_id.other_text_expression:
+    #         localdict = dict(invoice=inv)
+    #         safe_eval(inv.partner_id.other_text_expression, localdict, mode='exec', nocopy=True)
+    #         other_text_result = localdict['result']
+    #     if inv.partner_id.other_content_expression:
+    #         localdict = dict(invoice=inv)
+    #         safe_eval(inv.partner_id.other_content_expression, localdict, mode='exec', nocopy=True)
+    #         other_content_result = localdict['result']
+    return (other_text_result, other_content_result)
 
 def schema_validator(xml_file, xsd_file) -> bool:
     """ verifies a xml

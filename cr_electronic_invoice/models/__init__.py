@@ -20,6 +20,7 @@ from . import resolution
 from . import sale_condition
 from . import uom
 from . import aut_ex
+from . import exo_institution
 from . import account_tax
 from . import economic_activity
 from . import qr_generator

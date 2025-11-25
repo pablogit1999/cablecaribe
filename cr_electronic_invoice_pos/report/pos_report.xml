@@ -191,7 +191,7 @@
                                 <span t-field="o.partner_id.type_exoneration"/>
                             </td>
                             <td>
-                                <span t-field="o.partner_id.institution_name"/>
+                                <span t-field="o.partner_id.oficial_institution_id.name"/>
                             </td>
                             <td>
                                 <span t-field="o.partner_id.date_issue"/>

@@ -2,7 +2,7 @@
 import base64
 import datetime
 import pytz
-
+import traceback
 import re
 from xml.sax.saxutils import escape
 from lxml import etree
@@ -269,18 +269,20 @@ class AccountInvoiceElectronic(models.Model):
     @api.depends('partner_id')
     @api.constrains('line_ids')
     def _check_allowes_cabys_code(self):
-        for record in self.line_ids.filtered(lambda x: x.display_type == 'product' and x.cabys_code):
-            partner_id = self.partner_id
-            allowed_codes = [code.name for code in partner_id.allowed_cabys_ids]
-            _logger.info(_("Checking CABYS code: %s") % record.cabys_code)
-            if partner_id.has_exoneration and record.cabys_code not in allowed_codes:
-                error_msg = _("The CABYS code: %s is not approved for exoneration\n") % (record.cabys_code)
-                error_msg += _("Please check it to be able to issue the document!")
-                _logger.info(error_msg)
-                record.move_id.message_post(
-                    subject=_('Warning'),
-                    body=error_msg
-                )
+        for record in self:
+            for line in self.line_ids.filtered(lambda x: x.display_type == 'product' and x.cabys_code):
+                partner_id = record.partner_id
+                allowed_codes = [code.name for code in partner_id.allowed_cabys_ids]
+                _logger.info(_("Checking CABYS code: %s") % line.cabys_code)
+                if partner_id.has_exoneration and line.cabys_code not in allowed_codes:
+                    error_msg = _("The CABYS code: %s is not approved for exoneration\n") % (line.cabys_code)
+                    error_msg += _("Please check it to be able to issue the document!")
+                    _logger.info(error_msg)
+                    line.move_id.message_post(
+                        subject=_('Warning'),
+                        body=error_msg
+                    )
+
     @api.depends('invoice_line_ids.discount', 'invoice_line_ids.price_unit', 'invoice_line_ids.quantity')
     def _compute_amount_discount_electronic_invoice(self):
         for move in self:
@@ -492,7 +494,6 @@ class AccountInvoiceElectronic(models.Model):
                     limit=1
                 )
 
-        # self.env['product.product'].search([('id', '=', product_id)], limit=1)
         product_id = purchase_journal.expense_product_id.id
         if product_id:
             product = self.env['product.product'].search([('id', '=', product_id)], limit=1)
@@ -1149,21 +1150,30 @@ class AccountInvoiceElectronic(models.Model):
             CLEANR = re.compile('<.*?>')
             cleantext = re.sub(CLEANR, '', raw_html)
             return cleantext
+
         total_invoices = len(invoices)
         current_invoice = 0
 
-        days_left = self.company_id.get_days_left()
-        message = self.company_id.get_message_to_send()
         for inv in invoices:
             try:
+                days_left = inv.company_id.get_days_left()
                 current_invoice += 1
 
-                if days_left <= self.company_id.range_days:
+                if days_left < 0:
+                    message = inv.company_id.get_message_to_send()
+                    inv.message_post(body=message,
+                                     subject=_('IMPORTANT NOTICE!!'),
+                                     message_type='notification',
+                                     # subtype=None,
+                                     parent_id=False)
+                    inv.state_tributacion = 'error'
+                    continue
+                elif days_left <= inv.company_id.range_days:
+                    message = inv.company_id.get_message_to_send()
                     inv.message_post(
                         body=message,
                         subject=_('IMPORTANT NOTICE!!'),
                         message_type='notification',
-                        # subtype=None,
                         parent_id=False,
                     )
 
@@ -1172,36 +1182,31 @@ class AccountInvoiceElectronic(models.Model):
                     _logger.info('E-INV CR - Ignored invoice:%s', inv.number_electronic)
                     continue
 
-                _logger.debug('generate_and_send_invoices - Invoice %s / %s  -  number:%s' % (
-                    current_invoice,
-                    total_invoices,
-                    inv.number_electronic
-                    )
-                )
+                _logger.debug('generate_and_send_invoices - Invoice %s / %s  -  number:%s',
+                              current_invoice, total_invoices, inv.number_electronic)
 
                 if not inv.xml_comprobante or (inv.tipo_documento == 'FEC' and inv.state_tributacion == 'rechazado'):
 
                     if inv.tipo_documento == 'FEC' and inv.state_tributacion == 'rechazado':
                         msg_body = _('Another FEC is being sent because the previous one was rejected by Hacienda. ')
                         msg_body += _('Attached the previous XMLs. Previous key: ')
-                        fname_xml_respuesta_tributacion = inv.fname_xml_respuesta_tributacion.copy()
-                        fname_xml_comprobante = inv.fname_xml_comprobante.copy()
+                        # fname_xml_respuesta_tributacion = inv.fname_xml_respuesta_tributacion.copy()
+                        # fname_xml_comprobante = inv.fname_xml_comprobante.copy()
                         inv.message_post(
                             body=msg_body + inv.number_electronic,
                             subject=_('Sending a second FEC'),
                             message_type='notification',
-                            # subtype=None,
                             parent_id=False,
-                            attachments=[
-                                [
-                                    fname_xml_respuesta_tributacion,
-                                    fname_xml_respuesta_tributacion
-                                ],
-                                [
-                                    fname_xml_comprobante,
-                                    fname_xml_comprobante
-                                ]
-                            ]
+                            # attachments=[
+                            #     [
+                            #         fname_xml_respuesta_tributacion,
+                            #         fname_xml_respuesta_tributacion
+                            #     ],
+                            #     [
+                            #         fname_xml_comprobante,
+                            #         fname_xml_comprobante
+                            #     ]
+                            # ]
                         )
 
                         sequence = inv.company_id.FEC_sequence_id.next_by_id()
@@ -1234,25 +1239,19 @@ class AccountInvoiceElectronic(models.Model):
                     currency = inv.currency_id
                     invoice_comments = escape(cleanhtml(inv.narration)) if inv.narration else ''
 
-                    reference_code_id = inv.reference_code_id
-                    if (inv.invoice_id or inv.not_loaded_invoice) and reference_code_id and inv.reference_document_id:
-                        # if inv.invoice_id:
-                        #     if inv.invoice_id.number_electronic and inv.invoice_line_ids[0].product_id:
-                        #         numero_documento_referencia = inv.invoice_id.number_electronic
-                        #         fecha_emision_referencia = inv.invoice_id.date_issuance or inv.invoice_id.invoice_date.strftime("%Y-%m-%d") + "T12:00:00-06:00"
-                        #     else:
-                        #         numero_documento_referencia = inv.invoice_id and \
-                        #             re.sub('[^0-9]+', '', inv.invoice_id.sequence) or re.sub('[^0-9]+', '', inv.invoice_id.name)
-                        #         invoice_date = inv.invoice_id.invoice_date
-                        #         fecha_emision_referencia = invoice_date.strftime("%Y-%m-%d") + "T12:00:00-06:00"
+                    if (inv.invoice_id or inv.not_loaded_invoice) and \
+                            inv.reference_code_id and inv.reference_document_id:
                         if inv.invoice_id:
-                            if not inv.invoice_id.number_electronic:
-                                raise UserError(
-                                    "La factura referenciada no tiene clave electrónica. No se puede generar la nota.")
-
-                            numero_documento_referencia = inv.invoice_id.number_electronic
-                            fecha_emision_referencia = inv.invoice_id.date_issuance or (
-                                    inv.invoice_id.invoice_date.strftime("%Y-%m-%d") + "T12:00:00-06:00")
+                            if inv.invoice_id.number_electronic and inv.invoice_line_ids[0].product_id:
+                                numero_documento_referencia = inv.invoice_id.number_electronic
+                                fecha_emision_referencia = inv.invoice_id.date_issuance or inv.invoice_id.invoice_date.strftime(
+                                    "%Y-%m-%d") + "T12:00:00-06:00"
+                            else:
+                                numero_documento_referencia = inv.invoice_id and \
+                                                              re.sub('[^0-9]+', '',
+                                                                     inv.invoice_id.sequence or inv.invoice_id.name)
+                                invoice_date = inv.invoice_id.invoice_date
+                                fecha_emision_referencia = invoice_date.strftime("%Y-%m-%d") + "T12:00:00-06:00"
                         else:
                             numero_documento_referencia = inv.not_loaded_invoice
                             fecha_emision_referencia = inv.not_loaded_invoice_date.strftime("%Y-%m-%d")
@@ -1263,19 +1262,22 @@ class AccountInvoiceElectronic(models.Model):
 
                     if inv.invoice_payment_term_id:
                         sale_conditions = inv.invoice_payment_term_id.sale_conditions_id and \
-                            inv.invoice_payment_term_id.sale_conditions_id.code or '01'
+                                          inv.invoice_payment_term_id.sale_conditions_id.code or '01'
                     else:
                         sale_conditions = '01'
 
                     # Validate if invoice currency is the same as the company currency
-                    if currency.name == self.company_id.currency_id.name:
-                        currency_rate = 1
-                    elif inv.tipo_documento == "NC" and currency.name != self.company_id.currency_id.name:
-                        Original_Currency = (inv.invoice_id.amount_total_signed / inv.invoice_id.amount_total_in_currency_signed)
-                        currency_date = inv.invoice_id.currency_date or inv.invoice_id.invoice_date
-                        currency_rate = round(1.0 / currency.with_context({'date':currency_date}).rate , 5)
+                    if inv.tipo_documento == "NC" and inv.invoice_id and currency.name != self.company_id.currency_id.name:
+                        currency_rate = round(
+                            inv.invoice_id.amount_total_signed / inv.invoice_id.amount_total_in_currency_signed, 2)
                     else:
-                        currency_rate = round(1.0 / currency.rate, 5)
+                        currency_rate = round(inv.amount_total_signed / inv.amount_total_in_currency_signed, 2)
+
+                    # if inv.tipo_documento == "NC" and inv.invoice_id and currency.name != self.company_id.currency_id.name:
+                    #     currency_date = inv.invoice_id.currency_date or inv.invoice_id.invoice_date
+                    #     currency_rate = round(1.0 / currency.with_context({'date':currency_date}).rate , 5)
+                    # else:
+                    #     currency_rate = round(1.0 / currency.rate, 5)
 
                     # Generamos las líneas de la factura
                     lines = dict([])
@@ -1291,25 +1293,31 @@ class AccountInvoiceElectronic(models.Model):
                     total_mercaderia_gravado = 0.0
                     total_mercaderia_exento = 0.0
                     total_mercaderia_exonerado = 0.0
+                    total_servicios_no_sujeto = 0.0
+                    total_mercaderia_no_sujeto = 0.0
                     total_desgloce_impuesto = dict([])
                     total_descuento = 0.0
                     total_impuestos = 0.0
                     base_subtotal = 0.0
                     _no_cabys_code = False
+                    _no_cabys_medical = False
+                    ICP_otros_cargos = 0.0
 
                     for inv_line in inv.invoice_line_ids.filtered(lambda x: x.display_type == 'product'):
-
+                        line_no_sujeto = 0
                         # Revisamos si está línea es de Otros Cargos
-                        env_iva_devuelto = self.env.ref('cr_electronic_invoice.product_iva_devuelto').id
+                        # env_iva_devuelto = self.env.ref('cr_electronic_invoice.product_iva_devuelto').id
+                        env_iva_devuelto = self.env['product.product'].search([('name', '=', 'IVA Devuelto')],
+                                                                              limit=1).id
                         if inv_line.product_id and inv_line.product_id.id == env_iva_devuelto:
                             total_iva_devuelto = -inv_line.price_total
 
                         elif inv_line.product_id and inv_line.product_id.categ_id.name == 'Otros Cargos':
                             otros_cargos_id += 1
                             otros_cargos[otros_cargos_id] = {
-                                'TipoDocumento': inv_line.product_id.default_code,
+                                'TipoDocumentoOC': inv_line.product_id.default_code,
                                 'Detalle': escape(inv_line.name[:150]),
-                                'MontoCargo': round(inv_line.price_total,5)
+                                'MontoCargo': inv_line.price_total
                             }
                             if inv_line.third_party_id:
                                 otros_cargos[otros_cargos_id]['NombreTercero'] = inv_line.third_party_id.name
@@ -1356,36 +1364,53 @@ class AccountInvoiceElectronic(models.Model):
                                 "BaseImponible": subtotal_line,
                                 "unidadMedida": inv_line.product_uom_id and inv_line.product_uom_id.code or 'Sp'
                             }
-
+                            allowed_codes = []
                             if inv_line.product_id:
                                 line["codigo"] = inv_line.product_id.default_code or ''
                                 line["codigoProducto"] = inv_line.product_id.code or ''
                                 partner_id = inv_line.move_id.partner_id
-                                # if len(partner_id.allowed_cabys_ids) != 0:
-                                #     allowed_codes = [code.name for code in partner_id.allowed_cabys_ids]
+                                if len(partner_id.allowed_cabys_ids) != 0:
+                                    allowed_codes = [code.name for code in partner_id.allowed_cabys_ids]
                                 # else:
-                                # cabys_codes = self.env['cabys.producto'].sudo().search([])
-                                # allowed_codes = [code.codigo for code in cabys_codes]
-                                # _logger.info(_("Checking CABYS code: %s") % inv_line.product_id.cabys_code)
-                                # if partner_id.has_exoneration and inv_line.product_id.cabys_code not in allowed_codes:
-                                #     _no_cabys_code = _("The CABYS code: %s is not approved for exoneration\n") % (inv_line.product_id.cabys_code)
-                                #     _no_cabys_code += _("Please check it to be able to issue the document!")
-                                #     continue
-                                if inv_line.product_id.cabys_code:
+                                #    cabys_codes = self.env['cabys.producto'].sudo().search([])
+                                #   allowed_codes = [code.codigo for code in cabys_codes]
+                                _logger.info(_("Checking CABYS code: %s") % inv_line.product_id.cabys_code)
+                                if partner_id.has_exoneration and allowed_codes and inv_line.product_id.cabys_code not in allowed_codes:
+                                    _no_cabys_code = _("The CABYS code: %s is not approved for exoneration\n") % (
+                                        inv_line.product_id.cabys_code)
+                                    _no_cabys_code += _("Please check it to be able to issue the document!")
+                                    continue
+                                elif inv_line.product_id.cabys_code:
                                     line["codigoCabys"] = inv_line.product_id.cabys_code
+                                    # if inv_line.product_id.cabys_product_id.cabys_medical:
+                                    #    if inv_line.product_id.cabys_medical_registry and inv_line.product_id.cabys_pharmaceutical_form_id:
+                                    #        line["FormaFarmaceutica"] = inv_line.product_id.cabys_pharmaceutical_form_id.code
+                                    #        line["RegistroMedicamento"] = inv_line.product_id.cabys_medical_registry
+                                    #    else:
+                                    #        _no_cabys_medical = _(f'Warning!.\nLine without CABYS medical information: {inv_line.name}')
+                                    #        _logger.info('E-INV CR: Es producto y no tiene los campos')
                                 elif inv_line.product_id.categ_id and inv_line.product_id.categ_id.cabys_code:
                                     line["codigoCabys"] = inv_line.product_id.categ_id.cabys_code
-                                else:
+                                    # if inv_line.product_id.cabys_product_id.cabys_medical:
+                                    #    if inv_line.product_id.cabys_medical_registry and inv_line.product_id.cabys_pharmaceutical_form_id:
+                                    #        line["FormaFarmaceutica"] = inv_line.product_id.cabys_pharmaceutical_form_id.code
+                                    #        line["RegistroMedicamento"] = inv_line.product_id.cabys_cabys_medical_registry
+                                    #    else:
+                                    #        _no_cabys_medical = _(f'Warning!.\nLine without CABYS medical information: {inv_line.name}')
+                                    #        _logger.info('E-INV CR: Es producto y no tiene los campos')
+                                elif inv.tipo_documento != 'NC':
                                     _no_cabys_code = _(f'Warning!.\nLine without CABYS code: {inv_line.name}')
                                     continue
-                            else:
+                            elif inv.tipo_documento != 'NC':
                                 _no_cabys_code = _(f'Warning!.\nLine without CABYS code: {inv_line.name}')
                                 continue
 
                             # Validación: Deberá incluir al menos 12 dígitos cuando se
                             # trate de una FEE, NC o ND que modifiquen una FEE y que el
                             # primer digito del código CABYS sea 0, 1, 2, 3 y 4 (bienes).
-                            if inv.tipo_documento == 'FEE' and inv_line.tariff_head and inv_line.product_id.cabys_product_id.cabys_categoria1_id.codigo in ['0','1','2','3','4']:
+                            if inv.tipo_documento == 'FEE' and inv_line.tariff_head and inv_line.product_id.cabys_code[
+                                0] in ['0', '1', '2', '3',
+                                       '4']:  # cabys_product_id.cabys_categoria1_id.codigo in ['0','1','2','3','4']:
                                 line["partidaArancelaria"] = inv_line.tariff_head
 
                             if inv_line.discount and price_unit > 0:
@@ -1393,105 +1418,129 @@ class AccountInvoiceElectronic(models.Model):
                                 line["montoDescuento"] = descuento
                                 if inv_line.discount_code_id:
                                     line["codigoDescuento"] = inv_line.discount_code_id.code
+                                    line["naturalezaDescuento"] = inv_line.discount_code_id.display_name
                                     if inv_line.discount_code_id.code == '99':
                                         line["codigoDescuentoOTRO"] = inv_line.discount_note
-                                        line["naturalezaDescuento"] = inv_line.discount_code_id.display_name
+                                elif inv.tipo_documento == 'NC' and inv.date < datetime.date(2025, 9, 1):
+                                    pass
                                 else:
                                     raise UserError(_('The discount code is required when apply a discount.'))
-                            
+
                             # Se generan los impuestos
                             taxes = dict([])
                             _line_tax = 0.0
                             _tax_exoneration = False
                             _percentage_exoneration = 0
-                            if inv_line.tax_ids:
-                                tax_index = 0
+                            # if inv_line.tax_ids:
+                            tax_index = 0
 
-                                taxes_lookup = {}
-                                for i in inv_line.tax_ids:
-                                    if i.has_exoneration:
-                                        _tax_exoneration = True
-                                        _tax_rate = i.tax_root.amount
-                                        _tax_exoneration_rate = min(i.percentage_exoneration, _tax_rate)
-                                        _percentage_exoneration = _tax_exoneration_rate / _tax_rate
-                                        taxes_lookup[i.id] = {
-                                            'tax_code': i.tax_root.tax_code,
-                                            'tarifa': _tax_rate,
-                                            'iva_tax_desc': i.tax_root.iva_tax_desc,
-                                            'iva_tax_code': i.tax_root.iva_tax_code,
-                                            'exoneration_percentage': _tax_exoneration_rate,
-                                            'amount_exoneration': i.amount
+                            taxes_lookup = {}
+                            for i in inv_line.tax_ids:
+                                if i.has_exoneration:
+                                    _tax_exoneration = True
+                                    _tax_rate = i.tax_root.amount
+                                    percentage_exoneration = i.percentage_exoneration or partner_id.percentage_exoneration
+                                    _tax_exoneration_rate = min(percentage_exoneration, _tax_rate)
+                                    _percentage_exoneration = _tax_exoneration_rate / _tax_rate
+                                    taxes_lookup[i.id] = {
+                                        'tax_code': i.tax_root.tax_code,
+                                        'tarifa': _tax_rate,
+                                        'iva_tax_desc': i.tax_root.iva_tax_desc,
+                                        'iva_tax_code': i.tax_root.iva_tax_code,
+                                        'exoneration_percentage': _tax_exoneration_rate,
+                                        'amount_exoneration': i.amount,
+                                        '_tax_exoneration': True,
+                                        'include_base_amount': i.include_base_amount,
+                                    }
+                                else:
+                                    taxes_lookup[i.id] = {
+                                        'tax_code': i.tax_code,
+                                        'tarifa': i.amount,
+                                        'iva_tax_desc': i.iva_tax_desc,
+                                        'iva_tax_code': i.iva_tax_code,
+                                        '_tax_exoneration': False,
+                                        'include_base_amount': i.include_base_amount,
+                                    }
+                            subtotal_line2 = inv_line.discount < 100 and subtotal_line or base_line  # MAB
+                            _logger.error(_('E-INV CR  - TAXES: %s' % (line_taxes['taxes'])))
+
+                            for i in line_taxes['taxes']:
+                                tax_code = taxes_lookup[i['id']]['tax_code']
+                                iva_tax_code = taxes_lookup[i['id']].get('iva_tax_code', '-1')
+                                if tax_code == 'service':
+                                    total_servicio_salon += round(
+                                        subtotal_line2 * taxes_lookup[i['id']]['tarifa'] / 100, 5)
+
+                                elif tax_code == 'TimbreColegio':
+                                    ICP_otros_cargos += round(
+                                        subtotal_line2 * taxes_lookup[i['id']]['tarifa'] / 100, 5)
+                                elif tax_code == '01' and iva_tax_code in ['11', '01']:  # No Sujeto a IVA
+                                    line_no_sujeto = base_line
+
+                                elif tax_code != '00':
+                                    tax_index += 1
+                                    tax_amount = round(subtotal_line2 * taxes_lookup[i['id']]['tarifa'] / 100, 5)
+                                    _line_tax += tax_amount
+                                    tax = {
+                                        'codigo': tax_code,
+                                        'tarifa': taxes_lookup[i['id']]['tarifa'],
+                                        'monto': tax_amount,
+                                        'iva_tax_desc': taxes_lookup[i['id']]['iva_tax_desc'],
+                                        'iva_tax_code': iva_tax_code,
+                                    }
+                                    # Se genera la exoneración si existe para este impuesto
+                                    if taxes_lookup[i['id']]['_tax_exoneration']:
+                                        exoneration_percentage = taxes_lookup[i['id']]['exoneration_percentage']
+                                        _tax_amount_exoneration = round(subtotal_line2 *
+                                                                        exoneration_percentage / 100, 5)
+
+                                        _line_tax -= _tax_amount_exoneration
+
+                                        tax["exoneracion"] = {
+                                            "montoImpuesto": _tax_amount_exoneration,
+                                            "porcentajeCompra": int(exoneration_percentage)
                                         }
                                     else:
-                                        taxes_lookup[i.id] = {
-                                            'tax_code': i.tax_code,
-                                            'tarifa': i.amount,
-                                            'iva_tax_desc': i.iva_tax_desc,
-                                            'iva_tax_code': i.iva_tax_code
-                                        }
+                                        _tax_amount_exoneration = 0
+                                    # Se agrupan los impuestos segun el codigo para obtener el TotalDesgloceImpuesto
 
-                                for i in line_taxes['taxes']:
-                                    if taxes_lookup[i['id']]['tax_code'] == 'service':
-                                        total_servicio_salon += round(
-                                            subtotal_line * taxes_lookup[i['id']]['tarifa'] / 100, 5)
-
-                                    elif taxes_lookup[i['id']]['tax_code'] != '00':
-                                        tax_index += 1
-                                        tax_amount = round(subtotal_line * taxes_lookup[i['id']]['tarifa'] / 100, 5)
-                                        _line_tax += tax_amount
-                                        tax = {
-                                            'codigo': taxes_lookup[i['id']]['tax_code'],
-                                            'tarifa': taxes_lookup[i['id']]['tarifa'],
-                                            'monto': tax_amount,
-                                            'iva_tax_desc': taxes_lookup[i['id']]['iva_tax_desc'],
-                                            'iva_tax_code': taxes_lookup[i['id']]['iva_tax_code'],
-                                        }
-                                        # Se agrupan los impuestos segun el codigo para obtener el TotalDesgloceImpuesto
-                                        if tax['codigo'] in total_desgloce_impuesto:
-                                            if tax['iva_tax_code'] in total_desgloce_impuesto[tax['codigo']]:
-                                                total_desgloce_impuesto[tax['codigo']][tax['iva_tax_code']] += round(tax['monto'], 5)
-                                            else:
-                                                total_desgloce_impuesto[tax['codigo']][tax['iva_tax_code']] = round(tax['monto'], 5)
+                                    if tax_code in total_desgloce_impuesto:
+                                        if iva_tax_code in total_desgloce_impuesto[tax_code]:
+                                            total_desgloce_impuesto[tax_code][iva_tax_code] += round(
+                                                tax_amount - _tax_amount_exoneration, 5)
                                         else:
-                                            total_desgloce_impuesto[tax['codigo']] = {tax['iva_tax_code']: round(tax['monto'], 5)}
-                                        # Se genera la exoneración si existe para este impuesto
-                                        if _tax_exoneration:
-                                            exoneration_percentage = taxes_lookup[i['id']]['exoneration_percentage']
-                                            _tax_amount_exoneration = round(subtotal_line *
-                                                                            exoneration_percentage / 100, 5)
+                                            total_desgloce_impuesto[tax_code][iva_tax_code] = round(
+                                                tax_amount - _tax_amount_exoneration, 5)
+                                    else:
+                                        total_desgloce_impuesto[tax_code] = {
+                                            iva_tax_code: round(tax_amount - _tax_amount_exoneration, 5)}
 
-                                            _line_tax -= _tax_amount_exoneration
+                                    taxes[tax_index] = tax
+                                if taxes_lookup[i['id']]['include_base_amount']:
+                                    subtotal_line2 += tax_amount
 
-                                            tax["exoneracion"] = {
-                                                "montoImpuesto": _tax_amount_exoneration,
-                                                "porcentajeCompra": int(exoneration_percentage)
-                                            }
-
-                                        taxes[tax_index] = tax
-
-                                line["impuesto"] = taxes
-                                line["impuestoNeto"] = round(_line_tax, 5)
-
+                            line["impuesto"] = taxes
+                            line["impuestoNeto"] = round(_line_tax, 5)
 
                             # FE versión 4.4 - Servicios Gravados
                             #    Validación: En caso que en el campo “Código de bien o servicio”
                             #    se utilicen códigos que empiecen con: 5,6,7,8,9 de la Categoría
                             #    1 del CAByS y que este gravado con IVA, deberá de cumplir con
                             #    el cálculo de este campo. Caso contrario rechazará el comprobante.
-                            
-                            if inv_line.product_id.type == 'service' or inv_line.product_id.cabys_product_id.cabys_categoria1_id.codigo in ['5','6','7','8','9']:                                
+
+                            if (
+                                    inv.tipo_documento == 'NC' and not inv.invoice_id) or inv_line.product_id.type == 'service' or \
+                                    inv_line.product_id.cabys_code[0] in ['5', '6', '7', '8', '9']:
+                                total_servicios_no_sujeto += line_no_sujeto
                                 if taxes:
                                     if _tax_exoneration:
                                         if _percentage_exoneration < 1:
                                             total_servicio_gravado += (base_line * (1 - _percentage_exoneration))
                                         total_servicio_exonerado += (base_line * _percentage_exoneration)
-
+                                    elif taxes[1]['monto'] == 0:
+                                        total_servicio_exento += base_line
                                     else:
-                                        for tax in taxes.values():
-                                            if tax['tarifa'] == 0:
-                                                total_servicio_exento += base_line
-                                            else:
-                                                total_servicio_gravado += base_line
+                                        total_servicio_gravado += base_line
 
                                     total_impuestos += _line_tax
                                 else:
@@ -1502,13 +1551,16 @@ class AccountInvoiceElectronic(models.Model):
                             #    se utilicen códigos que empiecen con: 0,1,2,3,4 de la Categoría
                             #    1 del CAByS y que este gravado con IVA, deberá de cumplir con
                             #    el cálculo de este campo. Caso contrario se rechazará el comprobante.
-                            
-                            elif inv_line.product_id.cabys_product_id.cabys_categoria1_id.codigo in ['0','1','2','3','4']:
+
+                            elif inv_line.product_id.cabys_code[0] in ['0', '1', '2', '3', '4']:
+                                total_mercaderia_no_sujeto += line_no_sujeto
                                 if taxes:
                                     if _tax_exoneration:
                                         if _percentage_exoneration < 1:
                                             total_mercaderia_gravado += (base_line * (1 - _percentage_exoneration))
                                         total_mercaderia_exonerado += (base_line * _percentage_exoneration)
+                                    elif taxes[1]['monto'] == 0:
+                                        total_mercaderia_exento += base_line
                                     else:
                                         total_mercaderia_gravado += base_line
 
@@ -1525,9 +1577,18 @@ class AccountInvoiceElectronic(models.Model):
                         total_otros_cargos += total_servicio_salon
                         otros_cargos_id += 1
                         otros_cargos[otros_cargos_id] = {
-                            'TipoDocumento': '06',
-                            'Detalle': escape('Servicio salon 10%'),
-                            'MontoCargo': round(total_servicio_salon,5)
+                            'TipoDocumentoOC': '06',
+                            'Detalle': escape('Impuesto de servicio 10%'),
+                            'MontoCargo': total_servicio_salon
+                        }
+
+                    if ICP_otros_cargos:
+                        total_otros_cargos += round(ICP_otros_cargos, 5)
+                        otros_cargos_id += 1
+                        otros_cargos[otros_cargos_id] = {
+                            'TipoDocumentoOC': '07',
+                            'Detalle': 'Colegio Periodistas',
+                            'MontoCargo': round(ICP_otros_cargos, 5)
                         }
 
                     # TODO: CORREGIR BUG NUMERO DE FACTURA NO SE
@@ -1539,57 +1600,66 @@ class AccountInvoiceElectronic(models.Model):
                         inv.state_tributacion = 'error'
                         inv.message_post(subject=_('Error'), body=_no_cabys_code)
                         continue
-                    document_abs = base_subtotal + total_impuestos + total_otros_cargos
-                    _logger.info("******************** ABS 1 %s" % document_abs)
-                    document_abs = document_abs - total_iva_devuelto - inv.amount_total
-                    _logger.info("******************** ABS 2 %s" % document_abs)
-                    
-                    _logger.info("******************** LINEAS\n%s" % lines)
 
-                    # if abs(document_abs) > 0.5:
-                    #     inv.state_tributacion = 'error'
-                    #     body_message = _('Invoice amount does not match amount for XML. ')
-                    #     body_message += _('Invoice: %s XML:%s base:%s VAT:%s otros_cargos:%s iva_devuelto:%s') % (
-                    #         inv.amount_total,
-                    #         document_abs,
-                    #         base_subtotal,
-                    #         total_impuestos,
-                    #         total_otros_cargos,
-                    #         total_iva_devuelto
-                    #     )
-                    #     inv.message_post(
-                    #         subject=_('Error'),
-                    #         body=body_message
-                    #     )
-                    #     continue
+                    if _no_cabys_medical and inv.tipo_documento != 'NC':
+                        inv.state_tributacion = 'error'
+                        inv.message_post(subject=_('Error'), body=_no_cabys_medical)
+                        continue
+                    # if abs(base_subtotal + total_impuestos + total_otros_cargos - total_iva_devuelto - inv.amount_total) > 0.5:
+                    montoCorrecto = abs(
+                        base_subtotal + total_impuestos + total_otros_cargos - total_iva_devuelto - inv.amount_total) < 0.5 or (
+                                                abs(total_impuestos) > 0 and inv.amount_total == 0)
+
+                    if not montoCorrecto:
+                        # inv.state_tributacion = 'error'
+                        inv.message_post(
+                            subject=_('Error'),
+                            body=_(
+                                'Invoice amount does not match amount for XML. '
+                                'Invoice: %s XML:%s base:%s VAT:%s otros_cargos:%s iva_devuelto:%s') % (
+                                     inv.amount_total,
+                                     (base_subtotal + total_impuestos + total_otros_cargos - total_iva_devuelto),
+                                     base_subtotal,
+                                     total_impuestos,
+                                     total_otros_cargos,
+                                     total_iva_devuelto
+                                 )
+                        )
+                        # continue
                     total_servicio_gravado = round(total_servicio_gravado, 5)
                     total_servicio_exento = round(total_servicio_exento, 5)
                     total_servicio_exonerado = round(total_servicio_exonerado, 5)
                     total_mercaderia_gravado = round(total_mercaderia_gravado, 5)
                     total_mercaderia_exento = round(total_mercaderia_exento, 5)
                     total_mercaderia_exonerado = round(total_mercaderia_exonerado, 5)
+                    total_servicios_no_sujeto = round(total_servicios_no_sujeto, 5)
+                    total_mercaderia_no_sujeto = round(total_mercaderia_no_sujeto, 5)
                     total_otros_cargos = round(total_otros_cargos, 5)
                     total_iva_devuelto = round(total_iva_devuelto, 5)
                     base_subtotal = round(base_subtotal, 5)
                     total_impuestos = round(total_impuestos, 5)
                     total_descuento = round(total_descuento, 5)
+                    (otro_texto_tag, otro_contenido_tag) = api_facturae.gen_other_tags(inv)
                     # ESTE METODO GENERA EL XML DIRECTAMENTE DESDE PYTHON
-                    xml_string_builder = api_facturae.gen_xml_v43(
+                    xml_string_builder = api_facturae.gen_xml_v44(
                         inv, sale_conditions, total_servicio_gravado,
                         total_servicio_exento, total_servicio_exonerado,
                         total_mercaderia_gravado, total_mercaderia_exento,
-                        total_mercaderia_exonerado, total_otros_cargos, total_iva_devuelto, base_subtotal,
-                        total_impuestos,total_desgloce_impuesto, total_descuento, lines,
+                        total_mercaderia_exonerado, total_servicios_no_sujeto,
+                        total_mercaderia_no_sujeto,
+                        total_otros_cargos, total_iva_devuelto, base_subtotal,
+                        total_impuestos, total_desgloce_impuesto, total_descuento, lines,
                         otros_cargos, currency_rate, invoice_comments,
                         tipo_documento_referencia, numero_documento_referencia,
-                        fecha_emision_referencia, codigo_referencia, razon_referencia)
+                        fecha_emision_referencia, codigo_referencia, razon_referencia,
+                        otro_texto_tag, otro_contenido_tag)
 
                     xml_to_sign = str(xml_string_builder)
                     xml_firmado = api_facturae.sign_xml(
                         inv.company_id.signature,
                         inv.company_id.frm_pin,
                         xml_to_sign)
-
+                    # xml_firmado = etree.tostring(etree.fromstring(xml_to_sign), encoding='UTF-8', method='xml', xml_declaration=True, with_tail=False)
                     # inv.xml_comprobante = base64.b64encode(xml_firmado)
                     inv.fname_xml_comprobante = inv.tipo_documento + '_' + inv.number_electronic + '.xml'
                     self.env['ir.attachment'].sudo().create(
@@ -1612,13 +1682,9 @@ class AccountInvoiceElectronic(models.Model):
                 # Get token from Hacienda
                 token_m_h = api_facturae.get_token_hacienda(inv, inv.company_id.frm_ws_ambiente)
 
-                response_json = api_facturae.send_xml_fe(
-                    inv,
-                    token_m_h,
-                    inv.date_issuance,
-                    xml_firmado,
-                    inv.company_id.frm_ws_ambiente
-                )
+
+                response_json = api_facturae.send_xml_fe(inv, token_m_h, inv.date_issuance,
+                                                         xml_firmado, inv.company_id.frm_ws_ambiente)
 
                 response_status = response_json.get('status')
                 response_text = response_json.get('text')
@@ -1635,46 +1701,561 @@ class AccountInvoiceElectronic(models.Model):
                             inv.state_tributacion = 'procesando'
                         else:
                             inv.state_tributacion = 'procesando'
-                        inv.message_post(
-                            subject=_('Error'),
-                            body=_('Already received previously, it is passed to consult')
-                        )
+                        inv.message_post(subject=_('Error'),
+                                         body=_('Already received previously, it is passed to consult'))
                     elif inv.error_count > 10:
-                        inv.message_post(
-                            subject=_('Error'),
-                            body=response_text
-                        )
+                        inv.message_post(subject=_('Error'), body=response_text)
                         inv.electronic_invoice_return_message = response_text
                         inv.state_tributacion = 'error'
-                        _logger.error(_('E-INV CR  - Invoice: %s  Status: %s Error sending XML: %s' % (
-                            inv.number_electronic,
-                            response_status,
-                            response_text)
-                            )
-                        )
+                        _logger.error(_(f'E-INV CR  - Invoice: {inv.number_electronic}' +
+                                        'Status: {response_status} Error sending XML: {response_text}'))
                     else:
                         inv.error_count += 1
                         if inv.tipo_documento == 'FEC':
                             inv.state_tributacion = 'procesando'
                         else:
                             inv.state_tributacion = 'procesando'
-                        inv.message_post(
-                            subject=_('Error'),
-                            body=response_text
-                        )
-                        _logger.error(_('E-INV CR  - Invoice: %s  Status: %s Error sending XML: %s' % (
-                            inv.number_electronic,
-                            response_status,
-                            response_text)
-                            )
-                        )
+                        inv.message_post(subject=_('Error'), body=response_text)
+                        _logger.error(_('E-INV CR  - Invoice: %s  Status: %s Error '
+                                        'sending XML: %s' % (inv.number_electronic, response_status, response_text)))
             except Exception as error:
                 inv.state_tributacion = 'error'
-                inv.message_post(
-                    subject=_('Error'),
-                    body=_('Warning!.\n Error in generate_and_send_invoice: ') + str(error)
-                )
+                stack_trace_string = traceback.format_exc()
+                error_message = f"--- TRACEBACK ---\n{stack_trace_string}"
+                inv.message_post(subject=_('Error'),
+                                 body=_('Warning!.\n Error in generate_and_send_invoice: ') + str(error_message))
                 continue
+    # def generate_and_send_invoices(self, invoices):
+    #     def cleanhtml(raw_html):
+    #         CLEANR = re.compile('<.*?>')
+    #         cleantext = re.sub(CLEANR, '', raw_html)
+    #         return cleantext
+    #     total_invoices = len(invoices)
+    #     current_invoice = 0
+    #
+    #     days_left = self.company_id.get_days_left()
+    #     message = self.company_id.get_message_to_send()
+    #     for inv in invoices:
+    #         try:
+    #             current_invoice += 1
+    #
+    #             if days_left <= self.company_id.range_days:
+    #                 inv.message_post(
+    #                     body=message,
+    #                     subject=_('IMPORTANT NOTICE!!'),
+    #                     message_type='notification',
+    #                     # subtype=None,
+    #                     parent_id=False,
+    #                 )
+    #
+    #             if not inv.sequence or not inv.sequence.isdigit():  # or (len(inv.number) == 10):
+    #                 inv.state_tributacion = 'na'
+    #                 _logger.info('E-INV CR - Ignored invoice:%s', inv.number_electronic)
+    #                 continue
+    #
+    #             _logger.debug('generate_and_send_invoices - Invoice %s / %s  -  number:%s' % (
+    #                 current_invoice,
+    #                 total_invoices,
+    #                 inv.number_electronic
+    #                 )
+    #             )
+    #
+    #             if not inv.xml_comprobante or (inv.tipo_documento == 'FEC' and inv.state_tributacion == 'rechazado'):
+    #
+    #                 if inv.tipo_documento == 'FEC' and inv.state_tributacion == 'rechazado':
+    #                     msg_body = _('Another FEC is being sent because the previous one was rejected by Hacienda. ')
+    #                     msg_body += _('Attached the previous XMLs. Previous key: ')
+    #                     fname_xml_respuesta_tributacion = inv.fname_xml_respuesta_tributacion.copy()
+    #                     fname_xml_comprobante = inv.fname_xml_comprobante.copy()
+    #                     inv.message_post(
+    #                         body=msg_body + inv.number_electronic,
+    #                         subject=_('Sending a second FEC'),
+    #                         message_type='notification',
+    #                         # subtype=None,
+    #                         parent_id=False,
+    #                         attachments=[
+    #                             [
+    #                                 fname_xml_respuesta_tributacion,
+    #                                 fname_xml_respuesta_tributacion
+    #                             ],
+    #                             [
+    #                                 fname_xml_comprobante,
+    #                                 fname_xml_comprobante
+    #                             ]
+    #                         ]
+    #                     )
+    #
+    #                     sequence = inv.company_id.FEC_sequence_id.next_by_id()
+    #                     response_json = api_facturae.get_clave_hacienda(
+    #                         self,
+    #                         inv.tipo_documento,
+    #                         sequence,
+    #                         inv.journal_id.sucursal,
+    #                         inv.journal_id.terminal
+    #                     )
+    #
+    #                     inv.number_electronic = response_json.get('clave')
+    #                     inv.sequence = response_json.get('consecutivo')
+    #
+    #                 now_utc = datetime.datetime.now(pytz.timezone('UTC'))
+    #                 now_cr = now_utc.astimezone(pytz.timezone('America/Costa_Rica'))
+    #                 dia = inv.number_electronic[3:5]  # '%02d' % now_cr.day,
+    #                 mes = inv.number_electronic[5:7]  # '%02d' % now_cr.month,
+    #                 anno = inv.number_electronic[7:9]  # str(now_cr.year)[2:4],
+    #
+    #                 date_cr = now_cr.strftime("20" + anno + "-" + mes + "-" + dia + "T%H:%M:%S-06:00")
+    #
+    #                 inv.date_issuance = date_cr
+    #
+    #                 numero_documento_referencia = False
+    #                 fecha_emision_referencia = False
+    #                 codigo_referencia = False
+    #                 tipo_documento_referencia = False
+    #                 razon_referencia = False
+    #                 currency = inv.currency_id
+    #                 invoice_comments = escape(cleanhtml(inv.narration)) if inv.narration else ''
+    #
+    #                 reference_code_id = inv.reference_code_id
+    #                 if (inv.invoice_id or inv.not_loaded_invoice) and reference_code_id and inv.reference_document_id:
+    #                     # if inv.invoice_id:
+    #                     #     if inv.invoice_id.number_electronic and inv.invoice_line_ids[0].product_id:
+    #                     #         numero_documento_referencia = inv.invoice_id.number_electronic
+    #                     #         fecha_emision_referencia = inv.invoice_id.date_issuance or inv.invoice_id.invoice_date.strftime("%Y-%m-%d") + "T12:00:00-06:00"
+    #                     #     else:
+    #                     #         numero_documento_referencia = inv.invoice_id and \
+    #                     #             re.sub('[^0-9]+', '', inv.invoice_id.sequence) or re.sub('[^0-9]+', '', inv.invoice_id.name)
+    #                     #         invoice_date = inv.invoice_id.invoice_date
+    #                     #         fecha_emision_referencia = invoice_date.strftime("%Y-%m-%d") + "T12:00:00-06:00"
+    #                     if inv.invoice_id:
+    #                         if not inv.invoice_id.number_electronic:
+    #                             raise UserError(
+    #                                 "La factura referenciada no tiene clave electrónica. No se puede generar la nota.")
+    #
+    #                         numero_documento_referencia = inv.invoice_id.number_electronic
+    #                         fecha_emision_referencia = inv.invoice_id.date_issuance or (
+    #                                 inv.invoice_id.invoice_date.strftime("%Y-%m-%d") + "T12:00:00-06:00")
+    #                     else:
+    #                         numero_documento_referencia = inv.not_loaded_invoice
+    #                         fecha_emision_referencia = inv.not_loaded_invoice_date.strftime("%Y-%m-%d")
+    #                         fecha_emision_referencia += "T12:00:00-06:00"
+    #                     tipo_documento_referencia = inv.reference_document_id.code
+    #                     codigo_referencia = inv.reference_code_id.code
+    #                     razon_referencia = inv.reference_code_id.name
+    #
+    #                 if inv.invoice_payment_term_id:
+    #                     sale_conditions = inv.invoice_payment_term_id.sale_conditions_id and \
+    #                         inv.invoice_payment_term_id.sale_conditions_id.code or '01'
+    #                 else:
+    #                     sale_conditions = '01'
+    #
+    #                 # Validate if invoice currency is the same as the company currency
+    #                 if currency.name == self.company_id.currency_id.name:
+    #                     currency_rate = 1
+    #                 elif inv.tipo_documento == "NC" and currency.name != self.company_id.currency_id.name:
+    #                     Original_Currency = (inv.invoice_id.amount_total_signed / inv.invoice_id.amount_total_in_currency_signed)
+    #                     currency_date = inv.invoice_id.currency_date or inv.invoice_id.invoice_date
+    #                     currency_rate = round(1.0 / currency.with_context({'date':currency_date}).rate , 5)
+    #                 else:
+    #                     currency_rate = round(1.0 / currency.rate, 5)
+    #
+    #                 # Generamos las líneas de la factura
+    #                 lines = dict([])
+    #                 otros_cargos = dict([])
+    #                 otros_cargos_id = 0
+    #                 line_number = 0
+    #                 total_otros_cargos = 0.0
+    #                 total_iva_devuelto = 0.0
+    #                 total_servicio_salon = 0.0
+    #                 total_servicio_gravado = 0.0
+    #                 total_servicio_exento = 0.0
+    #                 total_servicio_exonerado = 0.0
+    #                 total_mercaderia_gravado = 0.0
+    #                 total_mercaderia_exento = 0.0
+    #                 total_mercaderia_exonerado = 0.0
+    #                 total_desgloce_impuesto = dict([])
+    #                 total_descuento = 0.0
+    #                 total_impuestos = 0.0
+    #                 base_subtotal = 0.0
+    #                 _no_cabys_code = False
+    #
+    #                 for inv_line in inv.invoice_line_ids.filtered(lambda x: x.display_type == 'product'):
+    #
+    #                     # Revisamos si está línea es de Otros Cargos
+    #                     env_iva_devuelto = self.env.ref('cr_electronic_invoice.product_iva_devuelto').id
+    #                     if inv_line.product_id and inv_line.product_id.id == env_iva_devuelto:
+    #                         total_iva_devuelto = -inv_line.price_total
+    #
+    #                     elif inv_line.product_id and inv_line.product_id.categ_id.name == 'Otros Cargos':
+    #                         otros_cargos_id += 1
+    #                         otros_cargos[otros_cargos_id] = {
+    #                             'TipoDocumento': inv_line.product_id.default_code,
+    #                             'Detalle': escape(inv_line.name[:150]),
+    #                             'MontoCargo': inv_line.price_total
+    #                         }
+    #                         if inv_line.third_party_id:
+    #                             otros_cargos[otros_cargos_id]['NombreTercero'] = inv_line.third_party_id.name
+    #
+    #                             if inv_line.third_party_id.vat:
+    #                                 otros_cargos[otros_cargos_id]['NumeroIdentidadTercero'] = \
+    #                                     inv_line.third_party_id.vat
+    #
+    #                         total_otros_cargos += inv_line.price_total
+    #
+    #                     else:
+    #                         line_number += 1
+    #                         price = inv_line.price_unit
+    #                         quantity = inv_line.quantity
+    #                         if not quantity:
+    #                             continue
+    #
+    #                         line_taxes = inv_line.tax_ids.compute_all(
+    #                             price, currency, 1,
+    #                             product=inv_line.product_id,
+    #                             partner=inv_line.move_id.partner_id)
+    #
+    #                         price_unit = round(line_taxes['total_excluded'], 5)
+    #
+    #                         base_line = round(price_unit * quantity, 5)
+    #                         descuento = inv_line.discount and round(
+    #                             price_unit * quantity * inv_line.discount / 100.0,
+    #                             5) or 0.0
+    #
+    #                         subtotal_line = round(base_line - descuento, 5)
+    #
+    #                         # Corregir error cuando un producto trae en el nombre "", por ejemplo: "disco duro"
+    #                         # Esto no debería suceder, pero, si sucede, lo corregimos
+    #                         if inv_line.name[:156].find('"'):
+    #                             detalle_linea = inv_line.name[:160].replace(
+    #                                 '"', '')
+    #
+    #                         line = {
+    #                             "cantidad": quantity,
+    #                             "detalle": escape(detalle_linea),
+    #                             "precioUnitario": price_unit,
+    #                             "montoTotal": base_line,
+    #                             "subtotal": subtotal_line,
+    #                             "BaseImponible": subtotal_line,
+    #                             "unidadMedida": inv_line.product_uom_id and inv_line.product_uom_id.code or 'Sp'
+    #                         }
+    #
+    #                         if inv_line.product_id:
+    #                             line["codigo"] = inv_line.product_id.default_code or ''
+    #                             line["codigoProducto"] = inv_line.product_id.code or ''
+    #                             partner_id = inv_line.move_id.partner_id
+    #                             # if len(partner_id.allowed_cabys_ids) != 0:
+    #                             #     allowed_codes = [code.name for code in partner_id.allowed_cabys_ids]
+    #                             # else:
+    #                             # cabys_codes = self.env['cabys.producto'].sudo().search([])
+    #                             # allowed_codes = [code.codigo for code in cabys_codes]
+    #                             # _logger.info(_("Checking CABYS code: %s") % inv_line.product_id.cabys_code)
+    #                             # if partner_id.has_exoneration and inv_line.product_id.cabys_code not in allowed_codes:
+    #                             #     _no_cabys_code = _("The CABYS code: %s is not approved for exoneration\n") % (inv_line.product_id.cabys_code)
+    #                             #     _no_cabys_code += _("Please check it to be able to issue the document!")
+    #                             #     continue
+    #                             if inv_line.product_id.cabys_code:
+    #                                 line["codigoCabys"] = inv_line.product_id.cabys_code
+    #                             elif inv_line.product_id.categ_id and inv_line.product_id.categ_id.cabys_code:
+    #                                 line["codigoCabys"] = inv_line.product_id.categ_id.cabys_code
+    #                             else:
+    #                                 _no_cabys_code = _(f'Warning!.\nLine without CABYS code: {inv_line.name}')
+    #                                 continue
+    #                         else:
+    #                             _no_cabys_code = _(f'Warning!.\nLine without CABYS code: {inv_line.name}')
+    #                             continue
+    #
+    #                         # Validación: Deberá incluir al menos 12 dígitos cuando se
+    #                         # trate de una FEE, NC o ND que modifiquen una FEE y que el
+    #                         # primer digito del código CABYS sea 0, 1, 2, 3 y 4 (bienes).
+    #                         if inv.tipo_documento == 'FEE' and inv_line.tariff_head and inv_line.product_id.cabys_product_id.cabys_categoria1_id.codigo in ['0','1','2','3','4']:
+    #                             line["partidaArancelaria"] = inv_line.tariff_head
+    #
+    #                         if inv_line.discount and price_unit > 0:
+    #                             total_descuento += descuento
+    #                             line["montoDescuento"] = descuento
+    #                             if inv_line.discount_code_id:
+    #                                 line["codigoDescuento"] = inv_line.discount_code_id.code
+    #                                 if inv_line.discount_code_id.code == '99':
+    #                                     line["codigoDescuentoOTRO"] = inv_line.discount_note
+    #                                     line["naturalezaDescuento"] = inv_line.discount_code_id.display_name
+    #                             else:
+    #                                 raise UserError(_('The discount code is required when apply a discount.'))
+    #
+    #                         # Se generan los impuestos
+    #                         taxes = dict([])
+    #                         _line_tax = 0.0
+    #                         _tax_exoneration = False
+    #                         _percentage_exoneration = 0
+    #                         if inv_line.tax_ids:
+    #                             tax_index = 0
+    #
+    #                             taxes_lookup = {}
+    #                             for i in inv_line.tax_ids:
+    #                                 if i.has_exoneration:
+    #                                     _tax_exoneration = True
+    #                                     _tax_rate = i.tax_root.amount
+    #                                     _tax_exoneration_rate = min(i.percentage_exoneration, _tax_rate)
+    #                                     _percentage_exoneration = _tax_exoneration_rate / _tax_rate
+    #                                     taxes_lookup[i.id] = {
+    #                                         'tax_code': i.tax_root.tax_code,
+    #                                         'tarifa': _tax_rate,
+    #                                         'iva_tax_desc': i.tax_root.iva_tax_desc,
+    #                                         'iva_tax_code': i.tax_root.iva_tax_code,
+    #                                         'exoneration_percentage': _tax_exoneration_rate,
+    #                                         'amount_exoneration': i.amount
+    #                                     }
+    #                                 else:
+    #                                     taxes_lookup[i.id] = {
+    #                                         'tax_code': i.tax_code,
+    #                                         'tarifa': i.amount,
+    #                                         'iva_tax_desc': i.iva_tax_desc,
+    #                                         'iva_tax_code': i.iva_tax_code
+    #                                     }
+    #
+    #                             for i in line_taxes['taxes']:
+    #                                 if taxes_lookup[i['id']]['tax_code'] == 'service':
+    #                                     total_servicio_salon += round(
+    #                                         subtotal_line * taxes_lookup[i['id']]['tarifa'] / 100, 5)
+    #
+    #                                 elif taxes_lookup[i['id']]['tax_code'] != '00':
+    #                                     tax_index += 1
+    #                                     tax_amount = round(subtotal_line * taxes_lookup[i['id']]['tarifa'] / 100, 5)
+    #                                     _line_tax += tax_amount
+    #                                     tax = {
+    #                                         'codigo': taxes_lookup[i['id']]['tax_code'],
+    #                                         'tarifa': taxes_lookup[i['id']]['tarifa'],
+    #                                         'monto': tax_amount,
+    #                                         'iva_tax_desc': taxes_lookup[i['id']]['iva_tax_desc'],
+    #                                         'iva_tax_code': taxes_lookup[i['id']]['iva_tax_code'],
+    #                                     }
+    #                                     # Se agrupan los impuestos segun el codigo para obtener el TotalDesgloceImpuesto
+    #                                     if tax['codigo'] in total_desgloce_impuesto:
+    #                                         if tax['iva_tax_code'] in total_desgloce_impuesto[tax['codigo']]:
+    #                                             total_desgloce_impuesto[tax['codigo']][tax['iva_tax_code']] += round(tax['monto'], 5)
+    #                                         else:
+    #                                             total_desgloce_impuesto[tax['codigo']][tax['iva_tax_code']] = round(tax['monto'], 5)
+    #                                     else:
+    #                                         total_desgloce_impuesto[tax['codigo']] = {tax['iva_tax_code']: round(tax['monto'], 5)}
+    #                                     # Se genera la exoneración si existe para este impuesto
+    #                                     if _tax_exoneration:
+    #                                         exoneration_percentage = taxes_lookup[i['id']]['exoneration_percentage']
+    #                                         _tax_amount_exoneration = round(subtotal_line *
+    #                                                                         exoneration_percentage / 100, 5)
+    #
+    #                                         _line_tax -= _tax_amount_exoneration
+    #
+    #                                         tax["exoneracion"] = {
+    #                                             "montoImpuesto": _tax_amount_exoneration,
+    #                                             "porcentajeCompra": int(exoneration_percentage)
+    #                                         }
+    #
+    #                                     taxes[tax_index] = tax
+    #
+    #                             line["impuesto"] = taxes
+    #                             line["impuestoNeto"] = round(_line_tax, 5)
+    #
+    #
+    #                         # FE versión 4.4 - Servicios Gravados
+    #                         #    Validación: En caso que en el campo “Código de bien o servicio”
+    #                         #    se utilicen códigos que empiecen con: 5,6,7,8,9 de la Categoría
+    #                         #    1 del CAByS y que este gravado con IVA, deberá de cumplir con
+    #                         #    el cálculo de este campo. Caso contrario rechazará el comprobante.
+    #
+    #                         if inv_line.product_id.type == 'service' or inv_line.product_id.cabys_product_id.cabys_categoria1_id.codigo in ['5','6','7','8','9']:
+    #                             if taxes:
+    #                                 if _tax_exoneration:
+    #                                     if _percentage_exoneration < 1:
+    #                                         total_servicio_gravado += (base_line * (1 - _percentage_exoneration))
+    #                                     total_servicio_exonerado += (base_line * _percentage_exoneration)
+    #
+    #                                 else:
+    #                                     for tax in taxes.values():
+    #                                         if tax['tarifa'] == 0:
+    #                                             total_servicio_exento += base_line
+    #                                         else:
+    #                                             total_servicio_gravado += base_line
+    #
+    #                                 total_impuestos += _line_tax
+    #                             else:
+    #                                 total_servicio_exento += base_line
+    #
+    #                         # FE versión 4.4 - Mercancias Gravadas
+    #                         #    Validación: En caso que en el campo “Código de bien o servicio”
+    #                         #    se utilicen códigos que empiecen con: 0,1,2,3,4 de la Categoría
+    #                         #    1 del CAByS y que este gravado con IVA, deberá de cumplir con
+    #                         #    el cálculo de este campo. Caso contrario se rechazará el comprobante.
+    #
+    #                         elif inv_line.product_id.cabys_product_id.cabys_categoria1_id.codigo in ['0','1','2','3','4']:
+    #                             if taxes:
+    #                                 if _tax_exoneration:
+    #                                     if _percentage_exoneration < 1:
+    #                                         total_mercaderia_gravado += (base_line * (1 - _percentage_exoneration))
+    #                                     total_mercaderia_exonerado += (base_line * _percentage_exoneration)
+    #                                 else:
+    #                                     total_mercaderia_gravado += base_line
+    #
+    #                                 total_impuestos += _line_tax
+    #                             else:
+    #                                 total_mercaderia_exento += base_line
+    #
+    #                         base_subtotal += subtotal_line
+    #                         line["montoTotalLinea"] = round(subtotal_line + _line_tax, 5)
+    #                         lines[line_number] = line
+    #
+    #                 if total_servicio_salon:
+    #                     total_servicio_salon = round(total_servicio_salon, 5)
+    #                     total_otros_cargos += total_servicio_salon
+    #                     otros_cargos_id += 1
+    #                     otros_cargos[otros_cargos_id] = {
+    #                         'TipoDocumento': '06',
+    #                         'Detalle': escape('Servicio salon 10%'),
+    #                         'MontoCargo': total_servicio_salon
+    #                     }
+    #
+    #                 # TODO: CORREGIR BUG NUMERO DE FACTURA NO SE
+    #                 # GUARDA EN LA REFERENCIA DE LA NC CUANDO SE CREA MANUALMENTE
+    #                 if inv.invoice_id and not inv.invoice_origin:
+    #                     inv.invoice_origin = inv.invoice_id.display_name
+    #
+    #                 if _no_cabys_code and inv.tipo_documento != 'NC':  # CAByS is not required for financial NCs
+    #                     inv.state_tributacion = 'error'
+    #                     inv.message_post(subject=_('Error'), body=_no_cabys_code)
+    #                     continue
+    #                 document_abs = base_subtotal + total_impuestos + total_otros_cargos
+    #                 _logger.info("******************** ABS 1 %s" % document_abs)
+    #                 document_abs = document_abs - total_iva_devuelto - inv.amount_total
+    #                 _logger.info("******************** ABS 2 %s" % document_abs)
+    #
+    #                 _logger.info("******************** LINEAS\n%s" % lines)
+    #
+    #                 # if abs(document_abs) > 0.5:
+    #                 #     inv.state_tributacion = 'error'
+    #                 #     body_message = _('Invoice amount does not match amount for XML. ')
+    #                 #     body_message += _('Invoice: %s XML:%s base:%s VAT:%s otros_cargos:%s iva_devuelto:%s') % (
+    #                 #         inv.amount_total,
+    #                 #         document_abs,
+    #                 #         base_subtotal,
+    #                 #         total_impuestos,
+    #                 #         total_otros_cargos,
+    #                 #         total_iva_devuelto
+    #                 #     )
+    #                 #     inv.message_post(
+    #                 #         subject=_('Error'),
+    #                 #         body=body_message
+    #                 #     )
+    #                 #     continue
+    #                 total_servicio_gravado = round(total_servicio_gravado, 5)
+    #                 total_servicio_exento = round(total_servicio_exento, 5)
+    #                 total_servicio_exonerado = round(total_servicio_exonerado, 5)
+    #                 total_mercaderia_gravado = round(total_mercaderia_gravado, 5)
+    #                 total_mercaderia_exento = round(total_mercaderia_exento, 5)
+    #                 total_mercaderia_exonerado = round(total_mercaderia_exonerado, 5)
+    #                 total_otros_cargos = round(total_otros_cargos, 5)
+    #                 total_iva_devuelto = round(total_iva_devuelto, 5)
+    #                 base_subtotal = round(base_subtotal, 5)
+    #                 total_impuestos = round(total_impuestos, 5)
+    #                 total_descuento = round(total_descuento, 5)
+    #                 # ESTE METODO GENERA EL XML DIRECTAMENTE DESDE PYTHON
+    #                 xml_string_builder = api_facturae.gen_xml_v43(
+    #                     inv, sale_conditions, total_servicio_gravado,
+    #                     total_servicio_exento, total_servicio_exonerado,
+    #                     total_mercaderia_gravado, total_mercaderia_exento,
+    #                     total_mercaderia_exonerado, total_otros_cargos, total_iva_devuelto, base_subtotal,
+    #                     total_impuestos,total_desgloce_impuesto, total_descuento, lines,
+    #                     otros_cargos, currency_rate, invoice_comments,
+    #                     tipo_documento_referencia, numero_documento_referencia,
+    #                     fecha_emision_referencia, codigo_referencia, razon_referencia)
+    #
+    #                 xml_to_sign = str(xml_string_builder)
+    #                 xml_firmado = api_facturae.sign_xml(
+    #                     inv.company_id.signature,
+    #                     inv.company_id.frm_pin,
+    #                     xml_to_sign)
+    #
+    #                 # inv.xml_comprobante = base64.b64encode(xml_firmado)
+    #                 inv.fname_xml_comprobante = inv.tipo_documento + '_' + inv.number_electronic + '.xml'
+    #                 self.env['ir.attachment'].sudo().create(
+    #                     {
+    #                         'name': inv.fname_xml_comprobante,
+    #                         'type': 'binary',
+    #                         'datas': base64.b64encode(xml_firmado),
+    #                         'res_model': self._name,
+    #                         'res_id': inv.id,
+    #                         'res_field': 'xml_comprobante',
+    #                         'res_name': inv.fname_xml_comprobante,
+    #                         'mimetype': 'text/xml'
+    #                     }
+    #                 )
+    #
+    #                 _logger.info('E-INV CR - SIGNED XML:%s', inv.fname_xml_comprobante)
+    #             else:
+    #                 xml_firmado = inv.xml_comprobante
+    #
+    #             # Get token from Hacienda
+    #             token_m_h = api_facturae.get_token_hacienda(inv, inv.company_id.frm_ws_ambiente)
+    #
+    #             response_json = api_facturae.send_xml_fe(
+    #                 inv,
+    #                 token_m_h,
+    #                 inv.date_issuance,
+    #                 xml_firmado,
+    #                 inv.company_id.frm_ws_ambiente
+    #             )
+    #
+    #             response_status = response_json.get('status')
+    #             response_text = response_json.get('text')
+    #
+    #             if 200 <= response_status <= 299:
+    #                 if inv.tipo_documento == 'FEC':
+    #                     inv.state_tributacion = 'procesando'
+    #                 else:
+    #                     inv.state_tributacion = 'procesando'
+    #                 inv.electronic_invoice_return_message = response_text
+    #             else:
+    #                 if response_text.find('ya fue recibido anteriormente') != -1:
+    #                     if inv.tipo_documento == 'FEC':
+    #                         inv.state_tributacion = 'procesando'
+    #                     else:
+    #                         inv.state_tributacion = 'procesando'
+    #                     inv.message_post(
+    #                         subject=_('Error'),
+    #                         body=_('Already received previously, it is passed to consult')
+    #                     )
+    #                 elif inv.error_count > 10:
+    #                     inv.message_post(
+    #                         subject=_('Error'),
+    #                         body=response_text
+    #                     )
+    #                     inv.electronic_invoice_return_message = response_text
+    #                     inv.state_tributacion = 'error'
+    #                     _logger.error(_('E-INV CR  - Invoice: %s  Status: %s Error sending XML: %s' % (
+    #                         inv.number_electronic,
+    #                         response_status,
+    #                         response_text)
+    #                         )
+    #                     )
+    #                 else:
+    #                     inv.error_count += 1
+    #                     if inv.tipo_documento == 'FEC':
+    #                         inv.state_tributacion = 'procesando'
+    #                     else:
+    #                         inv.state_tributacion = 'procesando'
+    #                     inv.message_post(
+    #                         subject=_('Error'),
+    #                         body=response_text
+    #                     )
+    #                     _logger.error(_('E-INV CR  - Invoice: %s  Status: %s Error sending XML: %s' % (
+    #                         inv.number_electronic,
+    #                         response_status,
+    #                         response_text)
+    #                         )
+    #                     )
+    #         except Exception as error:
+    #             inv.state_tributacion = 'error'
+    #             inv.message_post(
+    #                 subject=_('Error'),
+    #                 body=_('Warning!.\n Error in generate_and_send_invoice: ') + str(error)
+    #             )
+    #             continue
 
     # -------------------------------------------------------------------------
     # BUSINESS METHODS

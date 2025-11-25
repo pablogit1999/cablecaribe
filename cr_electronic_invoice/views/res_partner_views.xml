@@ -46,9 +46,11 @@
             <xpath expr="//page[3]" position="after">
                 <page name="exoneration_config" string="Exoneration" invisible="(has_exoneration != True)">
                     <group col="2">
+                       <field name="type_exoneration"/>
                         <field name="exoneration_number"/>
-                        <field name="type_exoneration"/>
-                        <field name="institution_name"/>
+                        <field name="exoneration_article"/>
+                        <field name="exoneration_incise"/>
+                        <field name="oficial_institution_id"/>
                         <field name="percentage_exoneration"/>
                         <field name="date_issue"/>
                         <field name="date_expiration"/>

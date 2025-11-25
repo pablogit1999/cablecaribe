@@ -15,54 +15,58 @@
                 <!--                <sheet>-->
                 <group>
                     <group class="oe_left" string="Contrato">
-                        <field name="session_id" readonly="1"/>
-                        <field name="contract_id"
-                               options='{"no_open": True, "no_create": True}'/>
-                        <field name="contract_number"
-                               readonly="1"/>
-                        <field name="session_id" invisible="1" force_save="1"/>
-                        <field name="available_contract_ids" invisible="1"/>
-                        <field name="contract_plan" readonly="1"/>
-                        <field name="precinto" readonly="1"/>
-                        <field name="serial_no" readonly="1"/>
-                        <field name="subscription_id" readonly="1"/>
-                        <field name="currency_id" readonly="1"/>
-                        <field name="partner_id" readonly="1"/>
-                        <field name="partner_vat_type" readonly="1"/>
-                        <field name="partner_vat" readonly="1"/>
-                        <field name="partner_mobile" readonly="1"/>
-                        <field name="street" readonly="1"/>
-                        <field name="street2" readonly="1"/>
-                        <field name="country_id" options='{"no_open": True, "no_create": True}' readonly="1"/>
-                        <field name="state_id"
-                               options='{"no_open": True, "no_create": True}'
-                               domain="[('country_id', '=', country_id)]" readonly="1"/>
-                        <field name="city" invisible="country_id == %(base.cr)d" readonly="1"/>
-                        <field name="county_id"
-                               class="o_address_state"
-                               placeholder="Canton"
-                               options='{"no_open": True, "no_create": True}'
-                               invisible="country_id != %(base.cr)d"
-                               domain="[('state_id', '=', state_id)]"
-                               context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}"
-                               readonly="1"/>
-                        <field name="district_id"
-                               class="o_address_state"
-                               placeholder="Distrito"
-                               options='{"no_open": True, "no_create": True}'
-                               invisible="country_id != %(base.cr)d"
-                               domain="[('county_id', '=', county_id)]"
-                               context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'zip': zip}"
-                               readonly="1"/>
-                        <field name="neighborhood_id"
-                               class="o_address_state"
-                               placeholder="Barrio"
-                               options='{"no_open": True, "no_create": True}'
-                               invisible="country_id != %(base.cr)d"
-                               domain="[('district_id', '=', district_id)]"
-                               readonly="1"
-                               context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
-                        <field name="zip" placeholder="ZIP" class="o_address_zip"/>
+                        <field name="session_id" readonly="1" invisible="1"/>
+                        <group>
+                            <field name="contract_id"
+                                   options='{"no_open": True, "no_create": True}'/>
+                            <field name="available_contract_ids" invisible="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="contract_plan" readonly="1"/>
+                            <field name="precinto" readonly="1"/>
+                            <field name="serial_no" readonly="1"/>
+                            <field name="currency_id" readonly="1"/>
+                            <field name="partner_mobile" readonly="1"/>
+                            <field name="street" readonly="1"/>
+                            <field name="street2" readonly="1"/>
+                            <field name="county_id"
+                                   class="o_address_state"
+                                   placeholder="Canton"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('state_id', '=', state_id)]"
+                                   context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}"
+                                   readonly="1"/>
+                            <field name="district_id"
+                                   class="o_address_state"
+                                   placeholder="Distrito"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('county_id', '=', county_id)]"
+                                   context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'zip': zip}"
+                                   readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="contract_number"
+                                   readonly="1"/>
+                            <field name="subscription_id" readonly="1" invisible="1"/>
+                            <field name="partner_vat_type" readonly="1"/>
+                            <field name="partner_vat" readonly="1"/>
+                            <field name="country_id" options='{"no_open": True, "no_create": True}' readonly="1"/>
+                            <field name="state_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('country_id', '=', country_id)]" readonly="1"/>
+                            <field name="city" invisible="country_id == %(base.cr)d" readonly="1"/>
+
+                            <field name="neighborhood_id"
+                                   class="o_address_state"
+                                   placeholder="Barrio"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('district_id', '=', district_id)]"
+                                   readonly="1"
+                                   context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
+                            <field name="zip" placeholder="ZIP" class="o_address_zip"/>
+                        </group>
                     </group>
                     <group class="oe_right" string="Cuotas">
                         <field name="state_filter"/>
@@ -79,9 +83,6 @@
                                 <field name="name"/>
                                 <field name="start" optional="hide"/>
                                 <field name="amount_total" widget="float" digits="[16,2]"/>
-                                <!--                                    <field name="advance" string="Pronto Pago" widget="float" digits="[16,2]"/>-->
-                                <!--                                    <field name="balance"/>-->
-                                <!--                                    <field name="payment_value" widget="float" digits="[16,2]"/>-->
                                 <field name="state" widget="badge"
                                        decoration-info="state == 'pending'"
                                        decoration-success="state == 'paid'"
@@ -104,7 +105,7 @@
                                 <field name="currency_id" invisible="1" optional="hide"/>
                                 <field name="sale_state" invisible="1" optional="hide"/>
                                 <field name="is_overdue_fee" optional="hide"/>
-                                <field name="payment_value" widget="float" digits="[16,2]"/>
+                                <field name="payment_value" widget="float" digits="[16,2]" column_invisible="1"/>
                             </tree>
                         </field>
                         <!--                            <field name="allowed_payment_journal_ids" invisible="1"/>-->
@@ -123,7 +124,7 @@
                         </group>
                         <field name="payment_wizard_ids" nolabel="1" colspan="2" options="{'no_create': True, 'no_create_edit': True}" >
                             <tree create="false" delete="false">
-<!--                                <field name="sequence"/>-->
+                                <!--                                <field name="sequence"/>-->
                                 <field name="journal_id"/>
                                 <field name="amount"/>
                             </tree>

@@ -26,8 +26,7 @@ class PartnerElectronic(models.Model):
     )
     payment_methods_id = fields.Many2one(
         comodel_name="payment.methods",
-        string="Payment Method",
-        default=lambda self: self.env.ref("cr_electronic_invoice.PaymentMethods_1").id
+        string="Payment Method"
     )
     export = fields.Boolean(
         string="It's export",
@@ -72,8 +71,15 @@ class PartnerElectronic(models.Model):
         string="Percentage of VAT Exoneration",
         required=False
     )
-    institution_name = fields.Char(
-        string="Exoneration Issuer"
+    exoneration_article = fields.Char(
+        string="Exoneration Article"
+    )
+    exoneration_incise = fields.Char(
+        string="Exoneration Incise"
+    )
+    oficial_institution_id = fields.Many2one(
+        comodel_name="exo.institution",
+        string="Oficial Exoneration Issuer"
     )
     date_issue = fields.Date(
         string="Issue Date"
@@ -282,7 +288,9 @@ class PartnerElectronic(models.Model):
                     fecha_vencimiento = datetime.strptime(str(contenido.get('fechaVencimiento'))[:10], '%Y-%m-%d')
                     self.date_expiration = fecha_vencimiento
                     self.percentage_exoneration = float(contenido.get('porcentajeExoneracion'))
-                    self.institution_name = contenido.get('nombreInstitucion')
+                    # self.institution_name = contenido.get('nombreInstitucion')
+                    self.oficial_institution_id = self.env.ref(
+                        "cr_electronic_invoice.exo_institution_" + contenido.get('CodigoInstitucion'))
                     if contenido.get('cabys'):
                         self.allowed_cabys_ids = [(0, 0, {'name': code}) for code in contenido.get('cabys')]
 
@@ -292,7 +300,6 @@ class PartnerElectronic(models.Model):
                                                                       '=',
                                                                       tipo_documento.get('codigo')),
                                                                      ('active', '=', True)], limit=1)
-
                     if len(autorizacion) > 0:
                         self.type_exoneration = autorizacion.id
 

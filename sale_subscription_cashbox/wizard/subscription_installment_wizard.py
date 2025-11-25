@@ -419,7 +419,11 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 'contract': contract_ref,
                 'ref': f'Pago cuotas contrato {contract_ref}',
                 'contract_id': self.contract_id.id,
-                'installment_ids': installment_ids
+                'installment_ids': installment_ids,
+                'bank_id': payment_wizard.bank_id.id,
+                'credit_card_id': payment_wizard.credit_card_id.id,
+                'lote': payment_wizard.lot_id.id,
+                'payment_file': payment_wizard.payment_file.id,
             })
             payment.action_post()
 

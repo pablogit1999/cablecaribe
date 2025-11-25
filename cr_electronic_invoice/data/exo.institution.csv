@@ -1,0 +1,14 @@
+id,code,name
+exo_institution_01,01,Ministerio de Hacienda
+exo_institution_02,02,Ministerio de Relaciones Exteriores y Culto
+exo_institution_03,03,Ministerio de Agricultura y Ganadería
+exo_institution_04,04,"Ministerio de Economía, Industria y Comercio"
+exo_institution_05,05,Cruz Roja Costarricense
+exo_institution_06,06,Benemérito Cuerpo de Bomberos de Costa Rica
+exo_institution_07,07,Asociación Obras del Espíritu Santo
+exo_institution_08,08,Federación Cruzada Nacional de protección al Anciano (Fecrunapa)
+exo_institution_09,09,Escuela de Agricultura de la Región Húmeda (EARTH)
+exo_institution_10,10,Instituto Centroamericano de Administración de Empresas (INCAE)
+exo_institution_11,11,Junta de Protección Social (JPS)
+exo_institution_12,12,Autoridad Reguladora de los Servicios Públicos (Aresep)
+exo_institution_99,99,Otros
