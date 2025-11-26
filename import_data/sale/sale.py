@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, date
 import calendar
 import openpyxl
 from decimal import Decimal, ROUND_HALF_UP
+import pandas as pd
+
 
 def rd(value):
     return float(Decimal(value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
@@ -149,6 +151,7 @@ IDX_FECHA_RENOV = 5
 IDX_FECHA_VENC_XLS = 11
 IDX_ESTADO = 14
 IDX_CLIENTE_VAT = 15
+IDX_RAZON_SOCIAL = 16
 IDX_TIPO_PLAN = 22
 IDX_TIPO_CLIENTE = 23
 IDX_PRODUCTO = 44
@@ -188,6 +191,59 @@ tax_cr = PRODUCT.search([('name', '=', 'Timbre de la Cruz Roja')], limit=1)
 payment_term = PAYMENT_TERM.search([('name', '=', 'Pago inmediato')], limit=1)
 journal_id = JOURNAL.search([('name', '=', 'Facturas de cliente')], limit=1)
 
+# Referencias en Odoo para Costa Rica
+_fisica = env.ref("cr_electronic_invoice.Identificationtype_01").id
+_juridica = env.ref("cr_electronic_invoice.Identificationtype_02").id
+_dimex = env.ref("cr_electronic_invoice.Identificationtype_03").id
+_nite = env.ref("cr_electronic_invoice.Identificationtype_04").id
+
+distrito_dic = {
+    449: ['ALEGRIA'],
+    315: ['BATAN'],
+    429: ['EL CAIRO'],
+    358: ['FLORIDA'],
+    400: ['GERMANIA'],
+    230: ['LIMON'],
+    234: ['MATINA'],
+    316: ['MERCEDES'],
+    313: ['PACUARITO'],
+    361: ['POCORA'],
+    232: ['SIQUIRRES']
+}
+
+
+def get_distrito_id_by_name(name):
+    name = name.strip().upper()
+    for key, names in distrito_dic.items():
+        if name in names:
+            return key
+    return None
+
+def excel_a_fecha(valor):
+    """Convierte diferentes formatos a datetime.date:
+       - Si es número (serial Excel) -> convierte asumiendo base 1899-12-30
+       - Si es string -> intenta varios formatos comunes
+       - Si es datetime/date -> lo deja
+    """
+    if valor in (None, '', False):
+        return False
+    if isinstance(valor, (datetime,)):
+        return valor.date()
+    if isinstance(valor, (float, int)):
+        # serial Excel (Windows): base 1899-12-30
+        base = datetime(1899, 12, 30)
+        return (base + timedelta(days=float(valor))).date()
+    if isinstance(valor, str):
+        v = valor.strip()
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%m/%d/%Y"):
+            try:
+                return datetime.strptime(v, fmt).date()
+            except Exception:
+                continue
+    return False
+
+country_cr = env['res.country'].search([('code', '=', 'CR')], limit=1).id
+
 # Procesamiento principal
 for row in sheet.iter_rows(min_row=linea_proceso,
                            values_only=True):  # Empezamos desde la fila 2 para evitar encabezados
@@ -203,6 +259,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         estado = ESTATE_MAP[str(row[IDX_ESTADO]).strip()] if row[IDX_ESTADO] else False
         estado_sale = ESTATE_MAP_SALE[str(row[IDX_ESTADO]).strip()] if row[IDX_ESTADO] else False
         cliente = str(row[IDX_CLIENTE_VAT]).strip() if row[IDX_CLIENTE_VAT] else ''
+        razon_social = str(row[IDX_RAZON_SOCIAL]).strip() if row[IDX_RAZON_SOCIAL] else ''
         tipo_plan = PLAN_TYPE_MAP.get(str(row[IDX_TIPO_PLAN]).strip()) if row[IDX_TIPO_PLAN] else False
         tipo_cliente = CUSTOMER_TYPE_MAP.get(str(row[IDX_TIPO_CLIENTE]).strip()) if row[IDX_TIPO_CLIENTE] else False
         producto_texto = str(row[IDX_PRODUCTO]).strip() if (len(row) > IDX_PRODUCTO and row[IDX_PRODUCTO]) else ''
@@ -298,10 +355,61 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         # Buscar partner por VAT
         partner = PARTNER.search([('vat', '=', cliente)], limit=1)
         if not partner:
-            error_msg = f"[{procesados}] ❌ ERROR | Partner no encontrado para VAT {cliente}."
-            errores.append(error_msg)
-            print(error_msg)
-            continue
+            # Obtener valores de provincia, ciudad y distrito (por código)
+            provincia_codigo = str(row[25])  # Provincia: Número
+            ciudad_codigo = str(row[26])  # Ciudad: Número
+            distrito_codigo = str(row[28])  # Distrito: Número
+
+            distrito_obj = None
+            county_obj = None
+            state_obj = None
+            country_obj = None
+
+            if distrito_codigo:
+                if distrito_codigo == 'Sin parroquia':
+                    distrito_codigo = ciudad_codigo
+                distrito_id = get_distrito_id_by_name(distrito_codigo)
+                distrito_obj = env['res.country.district'].browse(distrito_id) if distrito_id else None
+                if not distrito_obj and distrito_codigo == 'REVENTAZON':
+                    distrito_obj = env['res.country.district'].search([('name', 'ilike', 'Reventazón')], limit=1)
+                county_obj = distrito_obj.county_id if distrito_obj else ''
+                state_obj = county_obj.state_id if county_obj else ''
+                country_obj = state_obj.country_id if state_obj else ''
+            # Crear el contacto con RUC si está presente
+            if len(cliente) == 9:
+                identificacion_ruc = _fisica
+            elif len(cliente) == 10:
+                identificacion_ruc = _juridica
+            elif len(cliente) in [11, 12]:
+                identificacion_ruc = _dimex
+            else:
+                identificacion_ruc = _nite
+            nacimiento = excel_a_fecha((row[17]).strip())
+            partner_data = {
+                'name': razon_social,
+                'vat': cliente,
+                'identification_id': identificacion_ruc,
+                'street': str(row[34]).strip(),
+                'street2': str(row[35]).strip(),
+                'district_id': distrito_obj.id if distrito_obj else False,
+                'county_id': county_obj.id if county_obj else False,
+                'state_id': state_obj.id if state_obj else False,
+                'country_id': country_obj.id if country_obj else country_cr,
+                'email': str(row[36]).strip(),
+                'phone': str(row[37]).strip(),  # Telefono
+                'mobile': str(row[38]).strip() or '',
+                'comment': str(row[2]).strip() or '',  # Contrato
+                'partner_latitude': float(row[63]) if pd.notna(row[63]) else 0,
+                'partner_longitude': float(row[64]) if pd.notna(row[64]) else 0,
+                'active': True,
+                'lang': 'es_CR',
+                'birthdate_date': nacimiento if nacimiento else False,
+                'customer_rank': 1,
+                'quintil_id': env['cc.isp.quintil'].search([('name', '=', quintil_tag)],
+                                                           limit=1).id if quintil_tag else False,
+                'quintil_flag': True if quintil_tag else False,
+            }
+            partner = PARTNER.create(partner_data)
 
         # --- date_order como datetime (12:00 del día) ---
         date_order_dt = False

@@ -34,7 +34,7 @@ __file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\sale\sale.py"
 __file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\sale\location.py"
 
 exec(open(__file__, encoding='utf-8').read())
-20250913.xlsx
+20251126.xlsx
 contratof.xlsx
 
 cable_caribe_quintil
@@ -50,3 +50,6 @@ wget "https://drive.usercontent.google.com/download?id=1DioERCBHTx3R3LarA1RtxMfF
 UPDATE res_users
 SET password = '$pbkdf2-sha512$600000$BEBozTkn5BwDIARACIEQog$DX8rpKrBEuOZmgupOJjjjcXqymsb4HByUvuQDuJ/5Fnr0XBIP/XTNzjIkmper.LX5vVNiNWbv86Ffbe5S95WTg'
 WHERE login != 'admin@manexware.com';
+
+
+207180235.
