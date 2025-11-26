@@ -4,7 +4,7 @@
     <!-- 1) Acción de Servidor que crea el Wizard y lo abre -->
     <record id="action_open_subscription_installment_wizard" model="ir.actions.server">
         <field name="name">Abrir Wizard de Cuotas</field>
-        <field name="model_id" ref="base.model_ir_actions_server"/>
+        <field name="model_id" ref="sale_subscription_isp.model_subscription_installment"/>
         <field name="state">code</field>
         <field name="code">
             <![CDATA[

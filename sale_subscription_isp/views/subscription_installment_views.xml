@@ -156,6 +156,47 @@
         </field>
     </record>
 
+    <record id="view_subscription_additional_service_form" model="ir.ui.view">
+        <field name="name">subscription.installment.additional.service.form</field>
+        <field name="model">subscription.installment</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group string="Información de la Cuota">
+                        <group>
+                            <field name="name"/>
+                            <field name="subscription_id" readonly="1"/>
+                            <field name="contract_number"/>
+                            <field name="partner_id"/>
+                            <field name="is_installation_fee" invisible="1"/>
+                            <field name="promotion_applied" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="start"/>
+                            <field name="end"/>
+                            <field name="due"/>
+                            <field name="month_index"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Valores Base">
+                            <field name="amount_internet"/>
+                            <field name="amount_tv"/>
+                            <field name="amount_subsidy"/>
+                            <field name="amount_sop" invisible="not is_installation_fee"/>
+                        </group>
+                        <group string="Impuestos">
+                            <field name="tax_iva"/>
+                            <field name="tax_911"/>
+                            <field name="tax_red_cross"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <record id="view_subscription_installment_search" model="ir.ui.view">
         <field name="name">subscription.installment.search</field>
         <field name="model">subscription.installment</field>

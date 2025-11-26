@@ -79,6 +79,7 @@ class SubscriptionInstallment(models.Model):
     )
     payment_ids = fields.One2many('subscription.installment.payment', 'subscription_installment_id', string="Pagos")
     payment_value = fields.Monetary('Pago')
+    product_id = fields.Many2one('product.template', string="Producto")
 
     @api.depends('name', 'is_installation_fee', 'is_overdue_fee')
     def _compute_installment_observation(self):

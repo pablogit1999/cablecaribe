@@ -186,7 +186,14 @@
 
                     <button name="action_change_plan"
                             type="object"
-                            icon="fa-refresh"
+                            icon="fa-exchange"
+                            class="btn-success"
+                            string="Cambiar Plan"
+                            context="{'tipo': 'DELETE'}"
+                            invisible="False"/>
+                    <button name="action_add_additional_services"
+                            type="object"
+                            icon="fa fa-map-o"
                             class="btn-success"
                             string="Cambiar Plan"
                             context="{'tipo': 'DELETE'}"

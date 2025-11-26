@@ -25,7 +25,7 @@ class CashboxSession(models.Model):
     deposit_journal_id = fields.Many2one(
         'account.journal',
         string="Diario de Depósito",
-        required=True,
+        required=False,
         default=lambda self: self.env['cashbox.cashier_journal'].search([('user_id', '=', self.env.user.id)],
                                                                         limit=1).deposit_journal_id.id if self.env[
             'cashbox.cashier_journal'].search([('user_id', '=', self.env.user.id)], limit=1) else False,

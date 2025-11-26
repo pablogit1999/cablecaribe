@@ -442,6 +442,19 @@ class SaleOrder(models.Model):
             sub.message_post(body=_('Cuotas actualizadas correctamente.'))
             # TODO actualizar velocidad smartolt
 
+    def action_add_additional_services(self):
+        view = self.env.ref('sale_subscription_isp.view_subscription_additional_service_form')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Mi formulario',
+            'res_model': 'subscription.installment',
+            'view_mode': 'form',
+            'view_id': view.id,
+            'target': 'new',  # o 'current'
+            'context': { # conservar contexto actual (opcional pero recomendado)
+                'default_subscription_id': self.id,
+            }
+        }
 
     def update_address(self):
         if self.was_imported:
