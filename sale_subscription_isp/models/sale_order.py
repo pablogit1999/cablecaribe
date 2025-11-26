@@ -66,11 +66,13 @@ class SaleOrder(models.Model):
         selection=[('simple', 'Internet'),
                    ('duo', 'Internet + CATV'),
                    ('tv', 'CATV'), ],
+        tracking=True,
         default='simple',
         required=True, )
     sale_plan_id = fields.Many2one(
         comodel_name='smartolt.plan',
         string="Producto",
+        tracking=True,
         required=False)
     customer_type = fields.Selection([
         ('corporate', 'Corporativo'),
@@ -134,6 +136,7 @@ class SaleOrder(models.Model):
         required=False)
     advance_balance = fields.Monetary("Abonos", compute='compute_advance_balance')
     location_id = fields.Many2one('res.partner', string='Ubicación')
+    amount_total_plan = fields.Monetary('Total Plan')
     # location_id = fields.Many2one('res.partner', compute='compute_location', string='Ubicación')
 
 
@@ -286,11 +289,159 @@ class SaleOrder(models.Model):
         self.create_quotas()
         return res
 
+    @api.onchange('sale_plan_id' , 'plan_type')
+    def calculate_price(self):
+        for sub in self:
+            plan = sub.sale_plan_id
+            quintil_amount = sub.quintil_id.amount if sub.quintil_id else 0.0
+            tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+            tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+            # Obtener tasa de IVA
+            main_product = self.env['product.product'].search([('name', '=', plan.name)], limit=1)
+            tax_rate = main_product.taxes_id[:1].amount if main_product.taxes_id else 13.0
+            tax_multiplier = 1 + (tax_rate / 100)
+            # Tipo de plan
+            is_duo = sub.plan_type == 'duo'
+            is_tv_only = sub.plan_type == 'tv'
+            if is_duo:
+                base_amount = plan.amount_duo
+                sop_percent = plan.sop_percent_duo
+                internet_percent = plan.internet_percent_duo
+                tv_percent = plan.tv_percent_duo
+            else:
+                base_amount = plan.amount
+                sop_percent = plan.sop_percent
+                internet_percent = plan.internet_percent
+                tv_percent = plan.tv_percent
+            sop_ulti = base_amount * (sop_percent / 100.0)
+            sop_amount = sop_ulti / tax_multiplier
+            net_amount = base_amount - quintil_amount - sop_ulti
+
+            # TV e Internet cálculo
+            internet_amount = net_amount * (internet_percent / 100.0) / tax_multiplier
+            tv_amount = net_amount * (tv_percent / 100.0) / tax_multiplier
+            # Plan base sin impuestos
+            plan_base_amount = internet_amount + tv_amount
+            # Calcular impuestos adicionales
+            tax_911_amount = 0.0
+            tax_red_cross_amount = 0.0
+            if not is_tv_only:
+                tax_911_rate = tax_911_product.list_price if tax_911_product else 0.0
+                tax_red_cross_rate = tax_red_cross_product.list_price if tax_red_cross_product else 0.0
+                tax_911_amount = internet_amount * (tax_911_rate / 100.0)
+                tax_red_cross_amount = internet_amount * (tax_red_cross_rate / 100.0)
+            # Soporte
+            sop_final = sop_amount
+            pre_calculated = plan_base_amount + sop_final
+            # Calcular IVA sobre el plan base
+            iva_amount = pre_calculated * (tax_rate / 100.0)
+            # Obtener producto de instalación (PASUB)
+            pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
+            tax_rate_pasub = pasub_product.taxes_id[:1].amount if pasub_product.taxes_id else 13.0
+            pasub_price = pasub_product.list_price if pasub_product else 0.0
+            sub.price_internet = internet_amount
+            sub.price_tv = tv_amount
+            sub.amount_total_plan = net_amount
+
+
     def action_create_quotas(self):
         if not self.installment_ids:
             self.create_quotas()
         else:
             pass  # TODO: adicionar comportamiento cuando se cambia de plan se debe actualizar las cuotas que tengan vigencia en la fecha de cambio de plan
+
+    def action_change_plan(self):
+        for sub in self:
+            # Calcular fecha de inicio con regla de >15 días
+            start_date = self._calculate_billing_start_date()
+            # Crear meses de cuotas según quintil
+            months_to_create_with_quintil = 37  # 1 instalación + 36 cuotas de servicio
+            months_to_create_not_quintil = 13  # 1 instalación + 12 cuotas de servicio
+            plan = sub.sale_plan_id
+            if not plan:
+                continue
+            # Datos base para cálculos
+            quintil_amount = sub.quintil_id.amount if sub.quintil_id else 0.0
+            tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+            tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+            # Obtener tasa de IVA
+            main_product = self.env['product.product'].search([('name', '=', plan.name)], limit=1)
+            tax_rate = main_product.taxes_id[:1].amount if main_product.taxes_id else 13.0
+            tax_multiplier = 1 + (tax_rate / 100)
+            # Tipo de plan
+            is_duo = sub.plan_type == 'duo'
+            is_tv_only = sub.plan_type == 'tv'
+            if is_duo:
+                base_amount = plan.amount_duo
+                sop_percent = plan.sop_percent_duo
+                internet_percent = plan.internet_percent_duo
+                tv_percent = plan.tv_percent_duo
+            else:
+                base_amount = plan.amount
+                sop_percent = plan.sop_percent
+                internet_percent = plan.internet_percent
+                tv_percent = plan.tv_percent
+            sop_ulti = base_amount * (sop_percent / 100.0)
+            sop_amount = sop_ulti / tax_multiplier
+            net_amount = base_amount - quintil_amount - sop_ulti
+
+            # TV e Internet cálculo
+            internet_amount = net_amount * (internet_percent / 100.0) / tax_multiplier
+            tv_amount = net_amount * (tv_percent / 100.0) / tax_multiplier
+            # Plan base sin impuestos
+            plan_base_amount = internet_amount + tv_amount
+            # Calcular impuestos adicionales
+            tax_911_amount = 0.0
+            tax_red_cross_amount = 0.0
+            if not is_tv_only:
+                tax_911_rate = tax_911_product.list_price if tax_911_product else 0.0
+                tax_red_cross_rate = tax_red_cross_product.list_price if tax_red_cross_product else 0.0
+                tax_911_amount = internet_amount * (tax_911_rate / 100.0)
+                tax_red_cross_amount = internet_amount * (tax_red_cross_rate / 100.0)
+            # Soporte
+            sop_final = sop_amount
+            pre_calculated = plan_base_amount + sop_final
+            # Calcular IVA sobre el plan base
+            iva_amount = pre_calculated * (tax_rate / 100.0)
+            # Obtener producto de instalación (PASUB)
+            pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
+            tax_rate_pasub = pasub_product.taxes_id[:1].amount if pasub_product.taxes_id else 13.0
+            pasub_price = pasub_product.list_price if pasub_product else 0.0
+            # Instalación y primera cuota con MISMA fecha
+            current_date = start_date
+            months_to_create = months_to_create_with_quintil if quintil_amount > 0 else months_to_create_not_quintil
+            for line in sub.installment_ids.filtered(lambda x: x.state in 'pending' and x.name.startswith('2')):
+                # Cuotas de servicio mensual
+                service_base = plan_base_amount + sop_final
+                # Aplicar promoción automáticamente
+                promotion_result = self._apply_promotion_discount_auto(service_base, line.month_index)
+                service_total = promotion_result['final_amount']
+                has_promotion = promotion_result['has_promotion']
+                service_iva = service_total * (tax_rate / 100.0)
+                final_total = service_total + service_iva + tax_911_amount + tax_red_cross_amount
+                vals = {
+                    'subscription_id': sub.id,
+                    'contract_number': sub.contract_number,
+                    'partner_id': sub.partner_id.id,
+                    'currency_id': sub.company_id.currency_id.id,
+                        'amount_internet': internet_amount,
+                    'amount_tv': tv_amount,
+                    'amount_sop': sop_final,
+                    'tax_iva': service_iva,
+                    'tax_911': tax_911_amount,
+                    'tax_red_cross': tax_red_cross_amount,
+                    'amount_total': float_round(int(final_total), 2),
+                    'promotion_applied': has_promotion,
+                }
+                if sub.promotion_id and self.promotion_id.promo_type == 'disc' and self.final_total == 0:
+                    vals.update({
+                        'state': 'paid',
+                        'payment_date': fields.Date.today()
+                    })
+                line.write(vals)
+            sub.message_post(body=_('Cuotas actualizadas correctamente.'))
+            # TODO actualizar velocidad smartolt
+
 
     def update_address(self):
         if self.was_imported:

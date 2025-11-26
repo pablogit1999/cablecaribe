@@ -58,6 +58,7 @@
                 <field name="price_internet"/>
                 <field name="price_tv"/>
                 <field name="penalidad"/>
+                <field name="amount_total_plan"/>
                 <field name="advance_balance"/>
                 <field name="type_contract"/>
                 <span class="o_form_label o_td_label" name="address_name">
@@ -182,6 +183,14 @@
                             context="{'tipo': 'DELETE'}"
                             invisible="False"
                             options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
+
+                    <button name="action_change_plan"
+                            type="object"
+                            icon="fa-refresh"
+                            class="btn-success"
+                            string="Cambiar Plan"
+                            context="{'tipo': 'DELETE'}"
+                            invisible="False"/>
                     <field name="installment_ids" readonly="1">
                         <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
                               decoration-danger="state == 'cancelled'" create="false" edit="false" delete="false">
