@@ -422,7 +422,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 'installment_ids': installment_ids,
                 'bank_id': payment_wizard.bank_id.id,
                 'credit_card_id': payment_wizard.credit_card_id.id,
-                'lote': payment_wizard.lot_id.id,
+                'lote': payment_wizard.lote,
                 'payment_file': payment_wizard.payment_file.id,
             })
             payment.action_post()
