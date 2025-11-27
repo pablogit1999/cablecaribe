@@ -10,9 +10,6 @@
                 <field name="state"/>
                 <field name="date_open"/>
                 <field name="date_close"/>
-                <field name="start_balance"/>
-                <field name="end_balance"/>
-                <field name="difference"/>
             </tree>
         </field>
     </record>
@@ -26,14 +23,15 @@
                 <header>
                     <button name="action_open" type="object" string="Abrir Sesión" invisible="state not in ['draft']"
                             class="btn-primary"/>
-                    <button name="action_open_subscription_wizard" type="object" string="Facturación"
-                            invisible="state not in ['open']" class="btn-warning"/>
+                    <!--                    <button name="action_open_subscription_wizard" type="object" string="Facturación"-->
+                    <!--                            invisible="state not in ['open']" class="btn-warning"/>-->
                     <!--                    <button name="action_create_totals" type="object" string="Totales"  class="btn-warning"/>-->
                     <button name="action_open_close_wizard" type="object" string="Cerrar Sesión"
                             invisible="state not in ['open']"
                             class="btn-secondary"/>
                     <button name="action_post" type="object" string="Contabilizar" invisible="state not in ['closed']"
                             class="btn-success"/>
+                    <button name="action_reopen" type="object" string="Re abrir" invisible="state in ['draft', 'open']" groups="sale_subscription_cashbox.group_cashbox_accountant"/>
                     <!--                     <button name="action_open_isp_report_wizard" type="object" string="Reporte de Cierre ISP" class="btn-secondary"/>-->
                     <field name="state" widget="statusbar" statusbar_visible="draft,open,closed,posted"/>
                 </header>
@@ -44,6 +42,7 @@
                             <field name="user_id" readonly="state != 'draft'"/>
                             <field name="date_open" readonly="1"/>
                             <field name="date_close" readonly="1"/>
+                            <field name="currency_id" readonly="1"/>
                         </group>
                         <group>
                             <field name="start_balance" readonly="state != 'draft'"/>
@@ -78,6 +77,36 @@
                                 </tree>
                             </field>
                         </page>
+                        <page string="Efectivo">
+                            <group>
+                                <field name="cash_real_total"/>
+                            </group>
+                            <group col="3">
+
+                            </group>
+                            <table class="table table-bordered table-striped">
+                                <thead>
+                                    <th>Denominación</th>
+                                    <th>Cantidad</th>
+                                    <th>Total</th>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Billete de CRC ₡ 20.000</td><td><field name="b_20k_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_20k_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 10.000</td><td><field name="b_10k_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_10k_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 5.000</td><td><field name="b_5k_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_5k_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 2.000</td><td><field name="b_2k_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_2k_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 1.000</td><td><field name="b_1k_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_1k_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 500</td><td><field name="b_500_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_500_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 100</td><td><field name="b_100_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_100_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 50</td><td><field name="b_50_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_50_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 25</td><td><field name="b_25_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_25_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 10</td><td><field name="b_10_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_10_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+                                    <tr><td>Billete de CRC ₡ 5</td><td><field name="b_5_amount" nolabel="1" readonly="state in ['closed', 'posted']"/></td><td class="text-end"><field name="b_5_total" nolabel="1" readonly="state in ['closed', 'posted']"/></td></tr>
+
+                                </tbody>
+                            </table>
+
+                        </page>
                         <page string="Gastos">
                             <field name="expenses_ids" readonly="state != 'open'">
                                 <tree editable="top">
@@ -93,7 +122,7 @@
                                 <tree create="0" delete="0" editable="1">
                                     <field name="journal_id" readonly="1"/>
                                     <field name="theoretical_total" readonly="1"/>
-                                    <field name="real_total" readonly="0"/>
+                                    <field name="real_total" readonly="1"/>
                                     <field name="difference" readonly="1"/>
                                     <field name="company_id" column_invisible="1"/>
                                     <field name="currency_id" column_invisible="1"/>
@@ -113,10 +142,10 @@
             <form string="Cierre de Caja">
                 <!--                <group string="Totales">-->
                 <field name="cashbox_totals_ids" nolabel="1">
-                    <tree create="0" editable="1">
+                    <tree create="0" delete="1" editable="1">
                         <field name="journal_id" readonly="1"/>
                         <field name="theoretical_total" readonly="1" column_invisible="1"/>
-                        <field name="real_total" readonly="0"/>
+                        <field name="real_total" readonly="1"/>
                         <field name="difference" readonly="1" column_invisible="1"/>
                         <field name="company_id" column_invisible="1"/>
                         <field name="currency_id" column_invisible="1"/>

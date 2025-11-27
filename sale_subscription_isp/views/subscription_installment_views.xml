@@ -192,6 +192,9 @@
                             <field name="tax_red_cross"/>
                         </group>
                     </group>
+                    <group>
+                        <field name="amount_total"/>
+                    </group>
                 </sheet>
             </form>
         </field>

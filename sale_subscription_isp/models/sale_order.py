@@ -111,7 +111,7 @@ class SaleOrder(models.Model):
     penalidad = fields.Float(string="Penalidad")
 
     # CAMPOS DE PROMOCIÓN
-    promotion_id = fields.Many2one('subscription.promotion', string='Promoción Aplicada')
+    promotion_id = fields.Many2one('subscription.promotion', string='Promoción Aplicada', tracking=True)
 
     quote_due = fields.Integer(string='Cuotas vencidas')
     balance_payment = fields.Float(string='Saldo a pagar')
@@ -137,6 +137,7 @@ class SaleOrder(models.Model):
     advance_balance = fields.Monetary("Abonos", compute='compute_advance_balance')
     location_id = fields.Many2one('res.partner', string='Ubicación')
     amount_total_plan = fields.Monetary('Total Plan')
+    amount_total_due = fields.Monetary('Total a pagar', compute='compute_amount_total_due')
     # location_id = fields.Many2one('res.partner', compute='compute_location', string='Ubicación')
 
 
@@ -405,8 +406,6 @@ class SaleOrder(models.Model):
             iva_amount = pre_calculated * (tax_rate / 100.0)
             # Obtener producto de instalación (PASUB)
             pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
-            tax_rate_pasub = pasub_product.taxes_id[:1].amount if pasub_product.taxes_id else 13.0
-            pasub_price = pasub_product.list_price if pasub_product else 0.0
             # Instalación y primera cuota con MISMA fecha
             current_date = start_date
             months_to_create = months_to_create_with_quintil if quintil_amount > 0 else months_to_create_not_quintil
@@ -424,7 +423,7 @@ class SaleOrder(models.Model):
                     'contract_number': sub.contract_number,
                     'partner_id': sub.partner_id.id,
                     'currency_id': sub.company_id.currency_id.id,
-                        'amount_internet': internet_amount,
+                    'amount_internet': internet_amount,
                     'amount_tv': tv_amount,
                     'amount_sop': sop_final,
                     'tax_iva': service_iva,
@@ -433,7 +432,15 @@ class SaleOrder(models.Model):
                     'amount_total': float_round(int(final_total), 2),
                     'promotion_applied': has_promotion,
                 }
-                if sub.promotion_id and self.promotion_id.promo_type == 'disc' and self.final_total == 0:
+                if promotion_result['has_promotion']:
+                    vals['amount_internet'] = internet_amount * (1 - (promotion_result['discount_percent'] / 100))
+                    vals['amount_tv'] = tv_amount * (1 - (promotion_result['discount_percent'] / 100))
+                    vals['amount_sop'] = sop_final * (1 - (promotion_result['discount_percent'] / 100))
+                    vals['tax_911'] = tax_911_amount * (1 - (promotion_result['discount_percent'] / 100))
+                    vals['tax_red_cross'] = tax_red_cross_amount * (1 - (promotion_result['discount_percent'] / 100))
+                    final_total = service_total + service_iva + vals['tax_911'] + vals['tax_red_cross']
+                    vals['amount_total'] = float_round(int(final_total), 2)
+                if sub.promotion_id and self.promotion_id.promo_type == 'disc' and final_total == 0:
                     vals.update({
                         'state': 'paid',
                         'payment_date': fields.Date.today()
@@ -626,6 +633,16 @@ class SaleOrder(models.Model):
                         'amount_total': float_round(int(final_total),2),
                         'promotion_applied': has_promotion,
                     }
+                    if promotion_result['has_promotion']:
+                        vals['amount_internet'] = internet_amount * (1 - (promotion_result['discount_percent'] / 100))
+                        vals['amount_tv'] = tv_amount * (1 - (promotion_result['discount_percent'] / 100))
+                        vals['amount_sop'] = sop_final * (1 - (promotion_result['discount_percent'] / 100))
+                        vals['tax_911'] = tax_911_amount * (1 - (promotion_result['discount_percent'] / 100))
+                        vals['tax_red_cross'] = tax_red_cross_amount * (
+                                    1 - (promotion_result['discount_percent'] / 100))
+                        final_total = service_total + service_iva + vals['tax_911'] + vals[
+                            'tax_red_cross']
+                        vals['amount_total'] = float_round(int(final_total), 2)
                     if sub.promotion_id and self.promotion_id.promo_type == 'disc' and self.final_total == 0:
                         vals.update({
                             'state': 'paid',
@@ -678,17 +695,20 @@ class SaleOrder(models.Model):
                 discount_percentage = promotion.fifth_discount
             elif month_index == 7:  # Sexta cuota de servicio (200006)
                 discount_percentage = promotion.sixth_discount
+
+            if promotion.recurrent_discount:
+                discount_percentage = promotion.recurrent_discount_percentage
         # Calcular descuento si aplica
         if discount_percentage == 0.0: return {'final_amount': base_amount, 'has_promotion': False,
                                                'discount_percent': 0.0}
         _logger.info(
             f"Aplicando descuento automático - Mes {month_index}: {discount_percentage} (formato decimal) sobre {base_amount}")
-        discount_amount = base_amount * discount_percentage
+        discount_amount = base_amount * (discount_percentage/100)
         final_amount = base_amount - discount_amount
         return {
             'final_amount': final_amount,
             'has_promotion': True,
-            'discount_percent': discount_percentage * 100,  # Para mostrar como porcentaje en la UI
+            'discount_percent': discount_percentage,  # Para mostrar como porcentaje en la UI
             'discount_amount': discount_amount,
             'original_amount': base_amount
         }
@@ -762,6 +782,16 @@ class SaleOrder(models.Model):
                     if unreconciled > 0:
                         advance_total += unreconciled
             record.advance_balance =  round(advance_total,2)
+
+    @api.depends('installment_ids', 'installment_ids.state' , 'installment_ids.amount_total')
+    def compute_amount_total_due(self):
+        """Saldo a fecha actual"""
+        for record in self:
+            amount_total_due = 0
+            for installment in record.installment_ids.filtered(lambda x: x.due <= fields.Date.today() and
+                                                                          x.state in ['pending' , 'mora']):
+                amount_total_due += installment.amount_total
+            record.amount_total_due = round(amount_total_due,2)
 
     # def _after_payment_automations(self):
     #     for rec in self:

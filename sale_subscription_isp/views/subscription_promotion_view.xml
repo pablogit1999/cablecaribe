@@ -71,6 +71,10 @@
                                 descuentos se aplicarán secuencialmente desde el primer mes hasta el mes seleccionado
                                 por el cliente.
                             </div>
+                            <group>
+                                <field name="recurrent_discount"/>
+                                <field name="recurrent_discount_percentage"/>
+                            </group>
                             <group string="Meses 1 - 3">
                                 <field name="first_discount" widget="percentage"/>
                                 <field name="second_discount" widget="percentage"/>

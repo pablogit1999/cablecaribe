@@ -49,6 +49,50 @@ class CashboxSession(models.Model):
     invoice_ids = fields.One2many('account.move', 'session_id')
     expenses_ids = fields.One2many('cashbox.expenses', 'session_id')
 
+    b_20k_amount = fields.Integer('Billete CRC 20.000')
+    b_20k_total = fields.Monetary('Total Billetes CRC 20.000', compute='compute_cash_real_total')
+    b_10k_amount = fields.Integer('Billete CRC 10.000')
+    b_10k_total = fields.Monetary('Total Billetes CRC 10.000', compute='compute_cash_real_total')
+    b_5k_amount = fields.Integer('Billete CRC 5.000')
+    b_5k_total = fields.Monetary('Total Billetes CRC 5.000', compute='compute_cash_real_total')
+    b_2k_amount = fields.Integer('Billete CRC 2.000')
+    b_2k_total = fields.Monetary('Total Billetes CRC 2.000', compute='compute_cash_real_total')
+    b_1k_amount = fields.Integer('Billete CRC 1.000')
+    b_1k_total = fields.Monetary('Total Billetes CRC 1.000', compute='compute_cash_real_total')
+    b_500_amount = fields.Integer('Billete CRC 500')
+    b_500_total = fields.Monetary('Total Billetes CRC 500', compute='compute_cash_real_total')
+    b_100_amount = fields.Integer('Billete CRC 100')
+    b_100_total = fields.Monetary('Total Billetes CRC 100', compute='compute_cash_real_total')
+    b_50_amount = fields.Integer('Billete CRC 50')
+    b_50_total = fields.Monetary('Total Billetes CRC 50', compute='compute_cash_real_total')
+    b_25_amount = fields.Integer('Billete CRC 25')
+    b_25_total = fields.Monetary('Total Billetes CRC 25', compute='compute_cash_real_total')
+    b_10_amount = fields.Integer('Billete CRC 10')
+    b_10_total = fields.Monetary('Total Billetes CRC 10', compute='compute_cash_real_total')
+    b_5_amount = fields.Integer('Billete CRC 5')
+    b_5_total = fields.Monetary('Total Billetes CRC 5', compute='compute_cash_real_total')
+
+    cash_real_total = fields.Monetary('Total Efectivo', compute='compute_cash_real_total')
+
+    @api.depends('b_20k_amount','b_10k_amount','b_5k_amount','b_2k_amount',
+                 'b_1k_amount','b_500_amount','b_100_amount','b_50_amount','b_25_amount','b_10_amount',
+                 'b_5_amount')
+    def compute_cash_real_total(self):
+        for session in self:
+            session.b_20k_total = session.b_20k_amount * 20000
+            session.b_10k_total = session.b_10k_amount * 10000
+            session.b_5k_total = session.b_5k_amount * 5000
+            session.b_2k_total = session.b_2k_amount * 2000
+            session.b_1k_total = session.b_1k_amount * 1000
+            session.b_500_total = session.b_500_amount * 500
+            session.b_100_total = session.b_100_amount * 100
+            session.b_50_total = session.b_50_amount * 50
+            session.b_25_total = session.b_25_amount * 25
+            session.b_10_total = session.b_10_amount * 10
+            session.b_5_total = session.b_5_amount * 5
+            session.cash_real_total = session.b_20k_total + session.b_10k_total + session.b_5k_total + session.b_2k_total + session.b_1k_total + session.b_500_total + session.b_100_total + session.b_50_total + session.b_25_total + session.b_10_total + session.b_5_total
+
+
     @api.model
     def create(self, vals):
         if 'user_id' in vals and 'cash_journal_id' not in vals:
@@ -70,12 +114,15 @@ class CashboxSession(models.Model):
         return super().create(vals)
 
 
-    @api.depends('start_balance', 'end_balance', 'payment_ids')
+    @api.depends('start_balance', 'cash_real_total', 'payment_ids')
     def _compute_difference(self):
         for session in self:
-            total_payments = sum(session.payment_ids.mapped('amount'))
-            expected = session.start_balance + total_payments
-            session.difference = session.end_balance - expected
+            total_payments = sum(session.payment_ids.filtered(lambda x:x.journal_id.type == 'cash').mapped('amount'))
+            total_expense = 0
+            for expense in session.expenses_ids:
+                total_expense += expense.amount
+            expected = session.start_balance + total_payments - total_expense
+            session.difference = session.cash_real_total - expected
 
     def action_open(self):
         for session in self:
@@ -127,6 +174,10 @@ class CashboxSession(models.Model):
             move.action_post()
 
             session.state = 'posted'
+
+    def action_reopen(self):
+        for record in self:
+            record.state = 'open'
 
     def action_open_close_wizard(self):
         self.action_create_totals()
@@ -202,7 +253,7 @@ class CashboxSession(models.Model):
             for data in totals:
                 real = totals[data]
                 if cash_journal.id == data:
-                    real = 0
+                    real = record.cash_real_total
                 new_totals.append(Command.create({
                     'journal_id': data,
                     'theoretical_total': totals[data],

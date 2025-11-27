@@ -23,6 +23,8 @@ class SubscriptionPromotion(models.Model):
         comodel_name='res.partner',
         string='Vendedores'
     )
+    recurrent_discount = fields.Boolean()
+    recurrent_discount_percentage = fields.Float(string="Porcentaje de descuento recurrentes", default=0.0)
     # Campos de porcentaje de descuento para cada mes
     first_discount = fields.Float(string="Primer mes (%)", default=0.0, help="Porcentaje de descuento para primer mes")
     second_discount = fields.Float(string="Segundo mes (%)", default=0.0,
@@ -87,13 +89,14 @@ class SubscriptionPromotion(models.Model):
                 raise ValidationError("La fecha de fin no puede ser anterior a la fecha de inicio")
 
     @api.constrains('first_discount', 'second_discount', 'third_discount', 'fourth_discount', 'fifth_discount',
-                    'sixth_discount')
+                    'sixth_discount', 'recurrent_discount_percentage')
     def _check_discount_percentages(self):
         """Validar que los porcentajes de descuento estén en un rango válido"""
         for record in self:
             discounts = [
                 record.first_discount, record.second_discount, record.third_discount,
-                record.fourth_discount, record.fifth_discount, record.sixth_discount
+                record.fourth_discount, record.fifth_discount, record.sixth_discount,
+                record.recurrent_discount_percentage
             ]
             for discount in discounts:
                 if discount < 0 or discount > 100:
