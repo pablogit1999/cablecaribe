@@ -3,6 +3,8 @@
 import logging
 from odoo import models, fields, api, _
 from num2words import num2words
+from pytz import timezone
+
 
 _logger = logging.getLogger(__name__)
 
@@ -16,7 +18,8 @@ class AccountMove(models.Model):
 
 
     def _get_ticket_values(self):
-        hora_local = self.create_date.astimezone().strftime("%I:%M:%S %p")
+        user_tz = self.env.user.tz or 'UTC'
+        hora_local = self.create_date.astimezone(timezone(user_tz)).strftime("%I:%M:%S %p")
         create_time = hora_local.replace("AM", "a. m.").replace("PM", "p. m.")
         lines = []
         subtotal = 0
@@ -45,7 +48,7 @@ class AccountMove(models.Model):
 
         abono_sgt = 0.0
         if self.amount_cashbox_payment > total:
-            abono_sgt = self.amount_cashbox_payment - total + self.advance
+            abono_sgt = self.amount_cashbox_payment -self.change - total + self.advance
 
         # if self.advance:
         #     lines.append({'description': "Abono previo", "period": ' ', 'amount': '%.3f' %  self.advance})
@@ -56,19 +59,24 @@ class AccountMove(models.Model):
 
         # Convertir número a texto en español
         letras = num2words(entero, lang='es').upper()
+        next_installment = self.contract_id.installment_ids.filtered(lambda x: x.state in ['pending', 'mora']).sorted(key=lambda x: x.due)[:1]
 
         # Armar texto final
         amount_in_text = f"{letras} {decimal:02d}/100 COLONES"
         values = {'lines': lines,
                   'amount_in_text': amount_in_text,
-                  'subtotal': '%.3f' % subtotal,
-                  '911': '%.3f' % tax_911,
-                  'cruz_roja': '%.3f' % cruz_roja,
-                  'iva': '%.3f' % iva,
-                  'total':'%.3f' % total,
+                  'subtotal': '%.2f' % subtotal,
+                  '911': '%.2f' % tax_911,
+                  'cruz_roja': '%.2f' % cruz_roja,
+                  'iva': '%.2f' % iva,
+                  'total':'%.2f' % total,
                   'create_time': create_time,
-                  'abono_next': '%.3f' % abono_sgt,
-                  'abono_previo': '%.3f' % self.advance}
+                  'total_payment': '%.2f' % self.amount_cashbox_payment,
+                  'abono_next': '%.2f' % abono_sgt,
+                  'abono_previo': '%.2f' % self.advance,
+                  'next_pay_date': next_installment[0].due.strftime("%d/%m/%Y") if next_installment else '',
+                  'next_quote_date': next_installment[0].start.strftime("%d/%m/%Y") if next_installment else '',
+                  'change': '%.2f' % self.change}
 
         return values
 

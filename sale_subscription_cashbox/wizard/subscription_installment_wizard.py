@@ -81,7 +81,19 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         store=False,
     )
     payment_wizard_ids = fields.One2many('subscription.payment.wizard','wizard_id', string='Pagos')
+    change = fields.Monetary("Cambio", compute='compute_change')
 
+    @api.depends('payment_wizard_ids.amount')
+    def compute_change(self):
+        for wizard in self:
+            other_payments = sum(
+                wizard.payment_wizard_ids.filtered(lambda x: x.type != 'cash').mapped('amount'))
+            wizard.change = 0
+            for rec in wizard.payment_wizard_ids:
+                if rec.type == 'cash' and rec.amount > 0:
+                    change = rec.amount + other_payments - (wizard.total_selected - wizard.advance)
+                    if change > 0:
+                        wizard.change = change
 
     @api.depends('session_id')
     def _compute_allowed_payment_journal_ids(self):
@@ -109,7 +121,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     @api.depends('advance', 'total_tx', 'total_selected', 'currency_id')
     def _compute_balance_box(self):
         for w in self:
-            bal = (w.total_tx or 0.0) + (w.advance or 0.0) - (w.total_selected or 0.0)
+            bal = (w.total_tx or 0.0) + (w.advance or 0.0) - (w.total_selected or 0.0) - (w.change or 0.0)
             w.balance = bal
 
             currency = w.currency_id or w.env.company.currency_id
@@ -319,12 +331,15 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             payment_mayor = max(self.payment_wizard_ids, key=lambda p: p.amount)
             invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice,
                                                                                  payment_mayor.journal_id.payment_methods_id.id,
-                                                                                 self.total_tx + self.advance)
+                                                                                 self.total_tx, self.change)
             for payment_wizard in self.payment_wizard_ids:
                 if payment_wizard.amount <= 0:
                     continue
                 if invoice:
-                    payment = self._create_payment_from_invoice(invoice, payment_wizard.amount, payment_wizard)
+                    payment_amount = payment_wizard.amount
+                    if payment_wizard.type == 'cash':
+                        payment_amount = payment_wizard.amount - self.change
+                    payment = self._create_payment_from_invoice(invoice, payment_amount, payment_wizard)
                     invoice.session_id = self.session_id
                 else:
                     payment = self._create_payment(self.contract_id, payment_wizard.amount, payment_wizard.journal_id.code)
@@ -340,6 +355,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 service_message += f" Se crearon {installation_count} servicios de instalación."
             vals = {}
             for payment in self.payment_wizard_ids:
+                payment.amount_received = 0
                 payment.amount = 0
             for name, field in self._fields.items():
                 if name in ('id', 'create_uid', 'create_date', 'write_uid',

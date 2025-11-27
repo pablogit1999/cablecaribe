@@ -362,7 +362,7 @@ class SubscriptionInstallment(models.Model):
             }
         return False
 
-    def _create_invoice_from_installments(self, installments, payment_method_id=False, total_cashbox_payment=0.0):
+    def _create_invoice_from_installments(self, installments, payment_method_id=False, total_cashbox_payment=0.0, change=0):
         if not installments:
             return False
         if not payment_method_id:
@@ -374,7 +374,8 @@ class SubscriptionInstallment(models.Model):
             'payment_methods_id': payment_method_id,
             'contract_id': installments[0].subscription_id.id,
             'advance': installments[0].subscription_id.advance_balance,
-            'amount_cashbox_payment': total_cashbox_payment
+            'amount_cashbox_payment': total_cashbox_payment,
+            'change': change
         }
 
         # Agrupar por tipo de componente

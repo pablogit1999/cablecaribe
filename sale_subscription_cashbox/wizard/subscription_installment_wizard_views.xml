@@ -121,6 +121,7 @@
                         <group>
                             <field name="advance"/>
                             <field name="total_tx" widget="monetary"/>
+                            <field name="change"/>
                         </group>
                         <field name="payment_wizard_ids" nolabel="1" colspan="2" options="{'no_create': True, 'no_create_edit': True}" >
                             <tree create="false" delete="false">
@@ -136,9 +137,8 @@
                                     <field name="credit_card_id" required="is_tc and amount > 0" invisible="not is_tc"/>
                                     <field name="lote" required="is_tc and amount > 0" invisible="not is_tc"/>
                                     <field name="payment_file" invisible="type == 'cash'"/>
-                                    <field name="amount_received" invisible="type != 'cash'"/>
-                                    <field name="change" invisible="type != 'cash'"/>
-                                    <field name="amount" readonly="type == 'cash'"/>
+                                    <field name="amount_received" invisible="1"/>
+                                    <field name="amount"/>
                                     <field name="is_tc" invisible="1"/>
                                     <field name="is_check" invisible="1"/>
                                     <field name="is_bank_transfer" invisible="1"/>

@@ -12,6 +12,7 @@ class AccountMove(models.Model):
     decimal_move_id = fields.Many2one('account.move')
     contract_id = fields.Many2one('sale.order', string="Contrato")
     amount_cashbox_payment = fields.Monetary()
+    change = fields.Monetary()
 
     def _post(self, soft=True):
         vals = super(AccountMove, self)._post(soft=soft)

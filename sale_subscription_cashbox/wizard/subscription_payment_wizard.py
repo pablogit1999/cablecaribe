@@ -23,7 +23,6 @@ class SubscriptionPaymentWizard(models.TransientModel):
     is_tc = fields.Boolean("Es TC", related='journal_id.is_tc')
     is_check = fields.Boolean("Es cheque", related='journal_id.is_check')
     is_bank_transfer = fields.Boolean("Es Transferencia bancaria", related='journal_id.is_bank_transfer')
-    change = fields.Monetary('Cambio')
 
 
     @api.onchange('amount')
@@ -32,15 +31,10 @@ class SubscriptionPaymentWizard(models.TransientModel):
         self.write({'amount': self.amount})
         self.wizard_id.compute_total_tx()
 
-    @api.onchange('amount_received')
-    def _onchange_amount_received(self):
-        if self.type == 'cash':
-            self.change =self.amount_received -  (self.wizard_id.total_selected - self.wizard_id.advance)
-            self.amount = self.amount_received - self.change
 
     def action_save(self):
         self.ensure_one()
-        self.write({'amount': self.amount})
+        self.write({'amount': self.amount,'amount_received': self.amount_received})
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'subscription.installment.wizard',
