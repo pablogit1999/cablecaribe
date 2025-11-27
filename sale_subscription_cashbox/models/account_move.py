@@ -45,7 +45,7 @@ class AccountMove(models.Model):
 
         abono_sgt = 0.0
         if self.amount_cashbox_payment > total:
-            abono_sgt = self.amount_total - total + self.advance
+            abono_sgt = self.amount_cashbox_payment - total + self.advance
 
         # if self.advance:
         #     lines.append({'description': "Abono previo", "period": ' ', 'amount': '%.3f' %  self.advance})
