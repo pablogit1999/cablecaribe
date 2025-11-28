@@ -643,6 +643,7 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     payment_date = fields.Date(related='installment_id.payment_date', string='Fecha Pago')
     invoice_id = fields.Many2one(related='installment_id.invoice_id', string='Factura')
     sale_state = fields.Selection(related='installment_id.subscription_id.state', string='Estado Venta')
+    product_id = fields.Many2one(related='installment_id.product_id')
     promotion_discount_percent = fields.Float(related='installment_id.promotion_discount_percent', string="% Descuento Aplicado",)
 
     balance = fields.Float('Saldo', related='installment_id.balance')
@@ -660,5 +661,7 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
         for record in self:
             if record.is_overdue_fee or record.is_installation_fee:
                 record.name = record.installment_id.installment_observation + '\n' + record.start.strftime('%d/%m/%Y')
+            elif record.installment_id.name.startswith('4'):
+                record.name = record.installment_id.installment_observation or '' + '\n' + record.start.strftime('%d/%m/%Y')
             else:
                 record.name = record.start.strftime('%d/%m/%Y')

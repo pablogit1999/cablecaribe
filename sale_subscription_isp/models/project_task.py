@@ -8,6 +8,8 @@ _logger = logging.getLogger(__name__)
 class ProjectTask(models.Model):
     _inherit = "project.task"
 
+    contract_id = fields.Many2one('sale.order', string="Contrato")
+
     subs_street = fields.Char(string='Calle')
     subs_street2 = fields.Char(string='Calle 2')
     subs_zip = fields.Char(string='Código postal', change_default=True)
@@ -23,3 +25,28 @@ class ProjectTask(models.Model):
     subs_partner_longitude = fields.Float(string='Longitud', digits=(10, 7))
 
     it_is_an_installation = fields.Boolean(_('Es una instalación'))
+
+    service_type = fields.Selection(
+        string='Tipo Servicio',
+        selection=[
+            ('install', 'Instalación'),
+            ('support', 'Soporte'),
+            ('internet', 'Internet'),
+            ('tv', 'TV'),
+            ('transfer', 'Traslado'),
+            ('tb_additional', 'Mano de Obra TV adicional'),
+            ('cut', 'Corte'),
+            ('retire', 'Retiro')
+        ]
+    )
+    reason = fields.Selection(
+        string='Motivo',
+        selection=[
+            ('slow_internet', 'Internet Lento'),
+            ('no_signal', 'Sin Señal'),
+            ('change_password', 'Cambio de Contraseña'),
+            ('bad_internet', 'Internet Lento'),
+            ('bad_wifi', 'Problemas de Wifi'),
+            ('change_onu', 'Cambio de ONU'),
+        ]
+    )

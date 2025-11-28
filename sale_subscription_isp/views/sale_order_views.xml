@@ -60,6 +60,7 @@
                             <field name="advance_balance"/>
                             <field name="amount_total_due"/>
                             <field name="type_contract"/>
+                            <field name="location_id"/>
                             <span class="o_form_label o_td_label" name="address_name">
                                 Dirección
                             </span>
@@ -192,7 +193,7 @@
                                       string="Agregar Servicio"
                                       context="{'tipo': 'DELETE'}"
                                       invisible="False"/>
-                            <field name="installment_ids" readonly="1">
+                            <field name="installment_ids" readonly="1" context="{'form_view_ref':'sale_subscription_isp.view_subscription_installment_form'}">
                                 <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
                                       decoration-danger="state == 'cancelled'" create="false" edit="false" delete="false">
                                     <field name="name"/>
@@ -285,261 +286,6 @@
         </field>
     </record>
 
-    <record id="sale_subscription_primary_form_view_inherit" model="ir.ui.view">
-        <field name="name">sale.subscription.primary.form.view.inherit</field>
-        <field name="model">sale.order</field>
-        <field name="inherit_id" ref="sale_subscription.sale_subscription_primary_form_view"/>
-        <field name="priority">0</field>
-        <field name="arch" type="xml">
-            <xpath expr="//form" position="attributes">
-                <attribute name="default_order">name desc</attribute>
-                <attribute name="create">false</attribute>
-                <attribute name="edit">true</attribute>
-                <attribute name="delete">false</attribute>
-            </xpath>
-            <xpath expr="//field[@name='partner_id']" position="before">
-                <field name="name" readonly="1"/>
-            </xpath>
-            <xpath expr="//div[@class='oe_title']" position="replace">
-                <div class="oe_title">
-                    <h1>
-                        <field name="contract_number" readonly="1"/>
-                    </h1>
-                </div>
-            </xpath>
-
-            <xpath expr="//field[@name='partner_id']" position="after">
-                <field name="customer_type"/>
-                <field name="quintil_flag"/>
-                <field name="alert_flag" invisible="1"/>
-                <field name="quintil_id" invisible="not quintil_flag" readonly="1"/>
-                <field name="price_internet"/>
-                <field name="price_tv"/>
-                <field name="penalidad"/>
-                <field name="amount_total_plan"/>
-                <field name="advance_balance"/>
-                <field name="type_contract"/>
-                <span class="o_form_label o_td_label" name="address_name">
-                    Dirección
-                </span>
-                <div class="o_address_format">
-                    <field name="street" placeholder="Street..." class="o_address_street"
-                           readonly="1"/>
-                    <field name="street2" placeholder="Street 2..." class="o_address_street"
-                           readonly="1"/>
-                    <field name="city" placeholder="City" class="o_address_city" invisible="country_id == %(base.cr)d"
-                           readonly="1"/>
-                    <field name="state_id" class="o_address_state" placeholder="State"
-                           options="{'no_open': True, 'no_quick_create': True}"
-                           readonly="1"
-                           context="{'country_id': country_id, 'default_country_id': country_id, 'zip': zip}"/>
-                    <field name="county_id"
-                           class="o_address_state"
-                           placeholder="Canton"
-                           options='{"no_open": True, "no_create": True}'
-                           readonly="1"
-                           invisible="country_id != %(base.cr)d"
-                           domain="[('state_id', '=', state_id)]"
-                           context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}"/>
-                    <field name="district_id"
-                           class="o_address_state"
-                           placeholder="District"
-                           options='{"no_open": True, "no_create": True}'
-                           readonly="1"
-                           invisible="country_id != %(base.cr)d"
-                           domain="[('county_id', '=', county_id)]"
-                           context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'zip': zip}"/>
-                    <field name="neighborhood_id"
-                           class="o_address_state"
-                           placeholder="Neighborhood"
-                           options='{"no_open": True, "no_create": True}'
-                           readonly="1"
-                           invisible="country_id != %(base.cr)d"
-                           domain="[('district_id', '=', district_id)]"
-                           context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
-                    <field name="zip" placeholder="ZIP" class="o_address_zip"
-                           readonly="1"/>
-                    <div name="partner_address_country" class="d-flex justify-content-between">
-                        <field name="country_id" placeholder="Country" class="o_address_country"
-                               options='{"no_open": True, "no_create": True}'
-                               readonly="1"/>
-                    </div>
-                </div>
-                <label for="partner_latitude" string="Geo Location"/>
-                <div>
-                    <span>Lat : <field name="partner_latitude" nolabel="1" class="oe_inline"/></span>
-                    <br/>
-                    <span>Long: <field name="partner_longitude" nolabel="1" class="oe_inline"/></span>
-                    <br/>
-                </div>
-            </xpath>
-            <xpath expr="//field[@name='payment_term_id']" position="after">
-                <field name="route_type"/>
-                <field name="subsidy_months"/>
-                <field name="duration"/>
-                <field name="activated"/>
-                <field name="company_currency_id" invisible="1"/>
-            </xpath>
-            <xpath expr="//field[@name='date_order']" position="after">
-                <field name="contract_date"/>
-                <field name="plan_type"/>
-                <field name="sale_plan_id"/>
-                <field name="description"/>
-            </xpath>
-
-            <xpath expr="//field[@name='duration']" position="after">
-                <field name="promotion_id" readonly="1" invisible="not promotion_id"/>
-            </xpath>
-            <xpath expr="//notebook" position="before">
-                <br/>
-                <div class="alert alert-info"
-                     role="status"
-                     invisible="not alert_flag"
-                     style="border-left: 4px solid #17a2b8; background-color: #d1ecf1; padding: 12px; margin: 10px 0;">
-                    <i class="fa fa-gift" title="Mes gratis" style="color: #17a2b8; margin-right: 8px;"></i>
-                    <strong>Aplicar quintil:</strong> debe refrescar las líneas de la orden.
-                </div>
-                <div class="o_row o_justify_content_end" style="margin-top:15px; gap:10px;">
-                    <button name="action_create_order_line"
-                            type="object"
-                            icon="fa-refresh"
-                            class="btn-warning"
-                            string="Quintil 1"
-                            context="{'tipo': 'QUINTIL 1'}"
-                            invisible="not quintil_flag"/>
-                    <button name="action_create_order_line"
-                            type="object"
-                            icon="fa-refresh"
-                            class="btn-warning"
-                            string="Quintil 2"
-                            context="{'tipo': 'QUINTIL 2'}"
-                            invisible="not quintil_flag"/>
-                    <button name="action_create_order_line"
-                            type="object"
-                            icon="fa-refresh"
-                            class="btn-warning"
-                            string="Quintil 3"
-                            context="{'tipo': 'QUINTIL 3'}"
-                            invisible="not quintil_flag"/>
-                    <button name="action_create_order_line"
-                            type="object"
-                            icon="fa-refresh"
-                            class="btn-danger"
-                            string="Borrar quintil"
-                            context="{'tipo': 'DELETE'}"
-                            invisible="not quintil_flag"/>
-                </div>
-                <br/>
-            </xpath>
-            <xpath expr="//page[@name='order_lines']" position="after">
-                <page name="installments" string="Historial de pagos/cuotas">
-                    <button name="action_create_quotas"
-                            type="object"
-                            icon="fa-refresh"
-                            class="btn-danger"
-                            string="Crear Quotas"
-                            context="{'tipo': 'DELETE'}"
-                            invisible="False"
-                            options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
-
-                    <button name="action_change_plan"
-                            type="object"
-                            icon="fa-exchange"
-                            class="btn-success"
-                            string="Cambiar Plan"
-                            context="{'tipo': 'DELETE'}"
-                            invisible="False"/>
-                    <button name="action_add_additional_services"
-                            type="object"
-                            icon="fa fa-map-o"
-                            class="btn-success"
-                            string="Cambiar Plan"
-                            context="{'tipo': 'DELETE'}"
-                            invisible="False"/>
-                    <field name="installment_ids" readonly="1">
-                        <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
-                              decoration-danger="state == 'cancelled'" create="false" edit="false" delete="false">
-                            <field name="name"/>
-                            <field name="installment_observation"/>
-                            <field name="subscription_id" optional="hide"/>
-                            <field name="contract_number" optional="hide"/>
-                            <field name="partner_id" optional="hide"/>
-                            <field name="start"/>
-                            <field name="end" optional="hide"/>
-                            <field name="amount_internet" optional="hide"/>
-                            <field name="amount_tv" optional="hide"/>
-                            <field name="amount_subsidy"/>
-                            <field name="amount_total"/>
-                            <field name="payment_date"/>
-                            <field name="state"/>
-                            <field name="invoice_id"/>
-                            <button name="get_invoice_preview" type="object"
-                                    class="oe_stat_button"
-                                    icon="fa-file-text-o"
-                                    invisible="not invoice_id">
-                            </button>
-                            <field name="advance" optional="hide"/>
-                        </tree>
-                    </field>
-                </page>
-                <page name="technical_info" string="Información Adicional">
-                    <notebook>
-                        <page string="Datos de la venta">
-                            <group>
-                                <field name="location_id"/>
-                                <field name="sale_plan_id"/>
-                                <field name="was_imported"/>
-                            </group>
-                        </page>
-                        <page string="Datos técnicos">
-                            <group col="3">
-                                <group>
-                                    <field name="olt" string="OLT"/>
-                                    <field name="router" string="Router"/>
-                                    <field name="box" string="Caja"/>
-                                    <field name="vineta" string="Vineta"/>
-                                    <field name="precinto" string="Precinto"/>
-                                </group>
-                                <group>
-                                    <field name="ips" string="IPv4"/>
-                                    <field name="ipv6s" string="IPv6"/>
-                                    <field name="macs" string="MAC"/>
-                                    <field name="vlan" string="VLAN"/>
-                                    <field name="pppoe" string="PPPoE"/>
-                                </group>
-                                <group>
-                                    <field name="serial_no" string="Serial"/>
-                                    <field name="technology" string="Tecnología"/>
-                                    <field name="nap" string="NAP"/>
-                                </group>
-                            </group>
-                        </page>
-                        <page name="heredity_data" string="Datos Heredados">
-                            <group>
-                                <field name="quote_due"/>
-                                <field name="balance_payment"/>
-                                <field name="quote_due_flag"/>
-                                <field name="days_cut"/>
-                            </group>
-                        </page>
-                        <page name="promotion_details" string="Detalles de Promoción" invisible="not promotion_id">
-                            <group>
-                                <group string="Promoción Aplicada">
-                                    <field name="promotion_id" readonly="1"/>
-                                </group>
-                            </group>
-                            <separator string="Vista de Cuotas con Promoción Aplicada"/>
-                            <field name="installment_ids" invisible="not promotion_id">
-                            </field>
-                        </page>
-                    </notebook>
-
-                </page>
-
-            </xpath>
-        </field>
-    </record>
-
     <record id="sale_subscription_view_tree_inherit" model="ir.ui.view">
         <field name="name">sale.subscription.view.tree.inherit</field>
         <field name="model">sale.order</field>
@@ -599,16 +345,13 @@
         <field name="act_window_id" ref="sale_subscription.sale_subscription_action"/>
     </record>
 
-
-
-
     <record id="sale_subscription_salespeople_action" model="ir.actions.act_window">
         <field name="name">Subscripciones</field>
         <field name="res_model">sale.order</field>
         <field name="view_mode">tree,form</field>
         <field name="view_ids" eval="[(5, 0, 0),
             (0, 0, {'view_mode': 'tree', 'view_id': ref('sale_subscription_isp.sale_subscription_view_tree_inherit')}),
-            (0, 0, {'view_mode': 'form', 'view_id': ref('sale_subscription_isp.sale_subscription_primary_form_view_inherit')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale_subscription_isp.sale_subscription_isp_form')}),
         ]"/>
         <field name="context">
             {

@@ -10,8 +10,12 @@
             <xpath expr="//field[@name='tag_ids']" position="after">
                 <field name="it_is_an_installation" string="Instalación" readonly="1"/>
                 <field name="service_type" invisible="it_is_an_installation"/>
-                <field name="sale_order_id" readonly="it_is_an_installation" string="Contrato / Pedido de Venta"/>
+                <field name="reason" />
+
             </xpath>
+            <field name="partner_id" position="before">
+                <field name="contract_id"  string="Contrato" readonly="state == '1_done'"/>
+            </field>
             <xpath expr="//notebook/page[@name='description_page']" position="after">
                 <page name="installation_tasks_page" string="Instalación Equipos">
                     <div class="oe_button_box" name="button_box">
@@ -106,4 +110,25 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Customizing the search view for the Project Task model -->
+    <record id="view_task_search_form" model="ir.ui.view">
+        <field name="name">project.task.view.search.inherit.advanced.project.management.system</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id"
+               ref="project.view_task_search_form"/>
+        <field name="arch" type="xml">
+            <search string="Tasks">
+                <field name="name" position="after">
+                    <field name="service_type"/>
+                    <field name="reason"/>
+                    <filter string="Tipo Servicio" name="group_service_type"
+                        context="{'group_by': 'service_type'}"/>
+                    <filter string="Reason" name="group_reason"
+                        context="{'group_by': 'reason'}"/>
+                </field>
+            </search>
+        </field>
+    </record>
+
 </odoo>

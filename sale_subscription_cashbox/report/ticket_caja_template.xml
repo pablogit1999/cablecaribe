@@ -122,12 +122,12 @@
                         </div>
                         <hr style="margin:4px 0;"/>
                         <div>
-                            <strong>Recibo:</strong><span t-field="doc.name"/><br/>
+                            <strong>Recibo:</strong><span t-esc="doc.name"/><br/>
                             <strong>Fecha:</strong><span t-field="doc.date"/><br/>
                             <strong>Contrato:</strong><span t-field="doc.contract_id.contract_number"/><br/>
                             <strong>Cliente:</strong><span t-field="doc.partner_id"/><br/>
                             <strong>Ciudad:</strong> <span t-field="doc.partner_id.city"/><br/>
-                            <strong>Cajero:</strong><span t-field="doc.create_uid"/>
+                            <strong>Cajero:</strong><span t-esc="values['cashier']"/>
                         </div>
                         <hr style="margin:4px 0; border-top: 2px solid black;"/>
                         <hr style="margin:4px 0; border-top: 2px solid black;"/>

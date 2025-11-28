@@ -20,9 +20,13 @@
     <record id="salespeople_action" model="ir.actions.act_window">
         <field name="name">Subscripciones</field>
         <field name="res_model">sale.order</field>
-        <field name="view_mode">tree</field>
+        <field name="view_mode">tree,form</field>
         <field name="view_id" ref="sale_subscription_isp.sale_subscription_view_tree_inherit"/>
         <field name="search_view_id" ref="sale_subscription_isp.view_salespeople_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'tree', 'view_id': ref('sale_subscription_isp.sale_subscription_view_tree_inherit')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale_subscription_isp.sale_subscription_isp_form')}),
+        ]"/>
         <field name="context">
             {
                 'search_default_today': 1,

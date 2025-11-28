@@ -39,10 +39,32 @@ class ProjectTask(models.Model):
     service_type = fields.Selection(
         string='Tipo Servicio',
         selection=[
-            ('removal', 'Traslado' ),
+            ('install','Instalación'),
             ('support', 'Soporte'),
+            ('internet', 'Internet'),
+            ('tv', 'TV'),
+            ('transfer', 'Traslado'),
+            ('tb_additional', 'Mano de Obra TV adicional'),
+            ('cut', 'Corte'),
+            ('retire', 'Retiro')
         ]
     )
+    reason = fields.Selection(
+        string='Motivo',
+        selection=[
+            ('slow_internet', 'Internet Lento'),
+            ('no_signal', 'Sin Señal'),
+            ('change_password', 'Cambio de Contraseña'),
+            ('bad_internet', 'Internet Lento'),
+            ('bad_wifi', 'Problemas de Wifi'),
+            ('change_onu', 'Cambio de ONU'),
+        ]
+    )
+    contract_id = fields.Many2one('sale.order', string='Contrato', domain="[]")
+
+    @api.onchange('contract_id')
+    def _onchange_contract_id(self):
+        self.partner_id = self.contract_id.partner_id
 
     @api.depends('user_ids')
     def _compute_onus_domain(self):

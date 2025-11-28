@@ -64,6 +64,7 @@ class AccountMove(models.Model):
         # Armar texto final
         amount_in_text = f"{letras} {decimal:02d}/100 COLONES"
         values = {'lines': lines,
+                  'cashier': self.create_uid.name[0:4],
                   'amount_in_text': amount_in_text,
                   'subtotal': '%.2f' % subtotal,
                   '911': '%.2f' % tax_911,
@@ -76,7 +77,7 @@ class AccountMove(models.Model):
                   'abono_previo': '%.2f' % self.advance,
                   'next_pay_date': next_installment[0].due.strftime("%d/%m/%Y") if next_installment else '',
                   'next_quote_date': next_installment[0].start.strftime("%d/%m/%Y") if next_installment else '',
-                  'change': '%.2f' % self.change}
+                  'change': '%.2f' % abs(self.change)}
 
         return values
 

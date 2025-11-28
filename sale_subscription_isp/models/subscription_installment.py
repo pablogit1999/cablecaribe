@@ -5,6 +5,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import models, fields, api, Command
 from odoo.exceptions import UserError
+from odoo.release import description
 from odoo.tools import float_compare, float_round, float_is_zero, format_datetime
 
 
@@ -79,7 +80,25 @@ class SubscriptionInstallment(models.Model):
     )
     payment_ids = fields.One2many('subscription.installment.payment', 'subscription_installment_id', string="Pagos")
     payment_value = fields.Monetary('Pago')
-    product_id = fields.Many2one('product.template', string="Producto")
+    product_id = fields.Many2one('product.template', string="Producto", domain=[('additional_service', '=', True)],)
+    product_price = fields.Monetary('Precio')
+    additional_service_description = fields.Text('Descripción del Servicio')
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        self.name = "400000"
+        self.installment_observation = self.product_id.name
+        self.product_price = self.product_id.list_price
+        self.tax_iva =  self.product_price * 0.13
+        self.amount_total = self.product_price + self.tax_iva
+        self.partner_id = self.subscription_id.partner_id
+        self.contract_number = self.subscription_id.contract_number
+
+    @api.onchange('start')
+    def _onchange_start(self):
+        if self.name and self.name.startswith('4'):
+            self.end = self.start
+            self.due = self.start
 
     @api.depends('name', 'is_installation_fee', 'is_overdue_fee')
     def _compute_installment_observation(self):
@@ -91,6 +110,9 @@ class SubscriptionInstallment(models.Model):
                 record.installment_observation = "CUOTA DE MORA"
             elif record.name and record.name.startswith('2'):  # Cuotas de servicio (200001, 200002, etc.)
                 record.installment_observation = "CUOTA MENSUAL"
+            elif record.name and record.name.startswith('4'):
+                if record.product_id:
+                    record.installment_observation = record.product_id.name
             else:
                 record.installment_observation = "CUOTA GENERAL"
 
@@ -128,6 +150,10 @@ class SubscriptionInstallment(models.Model):
             if rec.name == '100000' and not rec.service_task_created:
                 rec._create_installation_service()
 
+            if rec.name and rec.name.startswith('4'):
+                rec._create_additional_service()
+
+
             # Actualizar contador de subsidio cuando se paga una cuota de servicio
             # if (rec.subscription_id.quintil_flag and
             #         not rec.is_installation_fee and
@@ -140,10 +166,13 @@ class SubscriptionInstallment(models.Model):
         for rec in self:
             if float_compare(rec.balance, 1, precision_digits=2) == -1:
                 rec.state = 'paid'
+                rec.subscription_id.compute_location()
                 rec.payment_date = fields.Date.today()
                 rec.quintil_tax_verificate()
                 if rec.name == '100000' and not rec.service_task_created:
                     rec._create_installation_service()
+                if rec.name and rec.name.startswith('4'):
+                    rec._create_additional_service()
                 remaining_overdue = self.get_pending_overdue_fees(rec.subscription_id.id)
                 if not remaining_overdue and rec.subscription_id.subscription_state == '8_cut':
                     # No hay más moras pendientes, reactivar servicio
@@ -187,7 +216,50 @@ class SubscriptionInstallment(models.Model):
                 'user_ids': [(4, self.env.user.id)],
                 'it_is_an_installation': True,
                 'planned_date_begin': fields.Date.today(),
-                'date_deadline': fields.Date.today() + timedelta(days=2),
+                'date_deadline': fields.Date.today(),
+                'sale_order_id': record.subscription_id.id,
+                'subs_street': self.subscription_id.street,
+                'subs_street2': self.subscription_id.street2,
+                'subs_city': self.subscription_id.city,
+                'subs_zip': self.subscription_id.zip,
+                'subs_country_id': self.subscription_id.country_id.id,
+                'subs_state_id': self.subscription_id.state_id.id,
+                'subs_county_id': self.subscription_id.county_id.id,
+                'subs_neighborhood_id': self.subscription_id.neighborhood_id.id,
+                'subs_district_id': self.subscription_id.district_id.id,
+                'subs_partner_latitude': self.subscription_id.partner_latitude,
+                'subs_partner_longitude': self.subscription_id.partner_longitude,
+            })
+            record.service_task_created = True
+            return service_task
+        return None
+
+    def _create_additional_service(self):
+        """Crear tarea de servicio cuando se paga la instalación"""
+        for record in self:
+            # Buscar proyecto de servicios externos
+            project = self.env['project.project'].search([('name', 'ilike', 'Servicio externo')], limit=1)
+            if not project:
+                # Crear proyecto si no existe
+                project = self.env['project.project'].create({
+                    'name': 'Servicio externo',
+                    'partner_id': False,
+                })
+            if self.product_id.default_code == 'CAMBIO':
+                service_type = 'transfer'
+                additional_service_description = self.additional_service_description
+            else:
+                continue
+            # Crear tarea de instalación
+            service_task = self.env['project.task'].create({
+                'name': f'{record.installment_observation} - {record.contract_number}',
+                'partner_id': record.partner_id.id,
+                'contract_id': record.subscription_id.id,
+                'description': additional_service_description,
+                'project_id': project.id,
+                'service_type': service_type,
+                'planned_date_begin': fields.Date.today(),
+                'date_deadline': fields.Date.today(),
                 'sale_order_id': record.subscription_id.id,
                 'subs_street': self.subscription_id.street,
                 'subs_street2': self.subscription_id.street2,
@@ -428,6 +500,16 @@ class SubscriptionInstallment(models.Model):
                     'price_unit': installment.amount_sop,
                     'account_id': pasub_product.property_account_income_id.id or pasub_product.categ_id.property_account_income_categ_id.id or income_account.id,
                     'tax_ids': [(6, 0, pasub_product.taxes_id.ids)] if pasub_product else [],
+                }))
+            elif installment.product_id.additional_service:
+                # Cuota de instalación - usar producto PASUB
+                invoice_vals['invoice_line_ids'].append((0, 0, {
+                    'name': f'{installment.product_id.name} - Contrato: {installment.subscription_id.contract_number}',
+                    'product_id': installment.product_id.id if installment.product_id else False,
+                    'quantity': 1,
+                    'price_unit': installment.product_id.list_price,
+                    'account_id': installment.product_id.property_account_income_id.id or installment.product_id.categ_id.property_account_income_categ_id.id or income_account.id,
+                    'tax_ids': [(6, 0, installment.product_id.taxes_id.ids)] if installment.product_id else [],
                 }))
             else:
                 # Cuotas de servicio normal - descomponer en componentes

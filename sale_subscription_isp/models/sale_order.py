@@ -14,6 +14,7 @@ _logger = logging.getLogger(__name__)
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
     _order = 'name desc'
+    _rec_name = 'contract_number'
 
     quintil_flag = fields.Boolean(
         string='Tiene quintil?',
@@ -135,10 +136,10 @@ class SaleOrder(models.Model):
         string='Fue importado',
         required=False)
     advance_balance = fields.Monetary("Abonos", compute='compute_advance_balance')
-    location_id = fields.Many2one('res.partner', string='Ubicación')
+    # location_id = fields.Many2one('res.partner', string='Ubicación')
     amount_total_plan = fields.Monetary('Total Plan')
     amount_total_due = fields.Monetary('Total a pagar', compute='compute_amount_total_due')
-    # location_id = fields.Many2one('res.partner', compute='compute_location', string='Ubicación')
+    location_id = fields.Many2one('res.partner', compute='compute_location', string='Ubicación', store=True)
 
 
     @api.depends('partner_id', 'contract_number')
@@ -202,7 +203,7 @@ class SaleOrder(models.Model):
 
     def get_formview_id(self, access_uid=None):
         """Forzar siempre una vista específica al abrir el formulario."""
-        view = self.env.ref('sale_subscription.sale_subscription_primary_form_view', raise_if_not_found=False)
+        view = self.env.ref('sale_subscription_isp.sale_subscription_isp_form', raise_if_not_found=False)
         if view:
             return view.id
         return super().get_formview_id(access_uid=access_uid)
@@ -460,6 +461,7 @@ class SaleOrder(models.Model):
             'target': 'new',  # o 'current'
             'context': { # conservar contexto actual (opcional pero recomendado)
                 'default_subscription_id': self.id,
+                'default_name': '400000'
             }
         }
 
