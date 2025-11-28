@@ -332,6 +332,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice,
                                                                                  payment_mayor.journal_id.payment_methods_id.id,
                                                                                  self.total_tx, self.change)
+            for inst in installments_to_invoice:
+                inst.installment_id.invoice_id = invoice.id
             for payment_wizard in self.payment_wizard_ids:
                 if payment_wizard.amount <= 0:
                     continue
@@ -644,6 +646,7 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     invoice_id = fields.Many2one(related='installment_id.invoice_id', string='Factura')
     sale_state = fields.Selection(related='installment_id.subscription_id.state', string='Estado Venta')
     product_id = fields.Many2one(related='installment_id.product_id')
+    product_qty = fields.Integer(related='installment_id.product_qty')
     promotion_discount_percent = fields.Float(related='installment_id.promotion_discount_percent', string="% Descuento Aplicado",)
 
     balance = fields.Float('Saldo', related='installment_id.balance')

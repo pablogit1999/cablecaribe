@@ -298,6 +298,8 @@ class SubscriptionInstallmentInvoice(models.Model):
                     payment_total -= inst.amount_total
                     installments_to_invoice |= inst
             invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice, self.payment_method_id.payment_methods_id.id)
+            for inst in installments_to_invoice:
+                inst.installment_id.invoice_id = invoice.id
             if invoice:
                 payment = self._create_payment_from_invoice(invoice, self.total_tx)
             else:

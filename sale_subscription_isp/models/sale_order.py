@@ -152,15 +152,15 @@ class SaleOrder(models.Model):
                 vals = {'name': record.contract_number,
                         'parent_id': record.partner_id.id,
                         'type': 'other',
-                        'street': record.street,
-                        'street2': record.street2,
-                        'zip': record.zip,
-                        'country_id': record.country_id.id,
-                        'county_id': record.county_id.id,
-                        'district_id': record.district_id.id,
-                        'neighborhood_id': record.neighborhood_id.id,
-                        'partner_latitude': record.partner_latitude,
-                        'partner_longitude': record.partner_longitude,}
+                        'street': record.partner_id.street,
+                        'street2': record.partner_id.street2,
+                        'zip': record.partner_id.zip,
+                        'country_id': record.partner_id.country_id.id,
+                        'county_id': record.partner_id.county_id.id,
+                        'district_id': record.partner_id.district_id.id,
+                        'neighborhood_id': record.partner_id.neighborhood_id.id,
+                        'partner_latitude': record.partner_id.partner_latitude,
+                        'partner_longitude': record.partner_id.partner_longitude,}
                 location = self.env['res.partner'].create(vals)
                 record.location_id = location.id
 

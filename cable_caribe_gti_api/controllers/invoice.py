@@ -38,7 +38,7 @@ class InvoiceImpl:
                             period = self.get_period(quote)
                             response_data.append({
                                 "CODIGO": 0,
-                                "MONTO": amount,
+                                "MONTO": float(round(amount, 2)),
                                 "FACTURA": quote.name,
                                 "PERIODO": period,
                                 "NOMBRE": quote.partner_id.name,
@@ -113,15 +113,14 @@ class InvoiceImpl:
                     code = 5
                 # Factura	Identificador de la factura que se desea consultar.	20	String
                 invoice = params.get('Factura')
-                invoice = invoice.rjust(20, '0')
                 if not isinstance(invoice, str) or len(invoice) > 20:
                     code = 5
                 if code == 0:
-                    client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
-                    quote_ids = env['subscription.installment'].sudo().search(
-                        [('partner_id', '=', client_id.id), ('name', '=', invoice)])
-                    if len(quote_ids) == 1:
-                        response_data = client_id.name
+                    quotes = env['subscription.installment'].sudo().search(
+                        [('name', '=', invoice), ('start', '<=', fields.Date.today()),
+                         ('state', 'in', ['mora', 'pending']), ('contract_number', '=', vat)], limit=1)
+                    if len(quotes) == 1:
+                        response_data = quotes.partner_id.name
             except Exception as e:
                 response_data = ''
                 "invalid user {}".format(e)
@@ -149,17 +148,13 @@ class InvoiceImpl:
                                  ('start', '<=', fields.Date.today()),
                                  ('original_installment_id', '=', quote.id)],
                                 order='end asc')
+                            amount = int(round(quote.amount_total, 2))
                             for mora in moras:
-                                response_data.append({
-                                    "CODIGO": 0,
-                                    "CODIGORUBRO": codigo_rubro,
-                                    "VALOR": mora.amount_total,
-                                })
-                                codigo_rubro += 1
+                                amount += int(round(mora.amount_total, 2))
                             response_data.append({
                                 "CODIGO": 0,
                                 "CODIGORUBRO": codigo_rubro,
-                                "VALOR": quote.amount_total,
+                                "VALOR": float(round(amount,2)),
                             })
 
                     else:
@@ -216,7 +211,10 @@ class InvoiceImpl:
                                 mora.payment_value = mora.amount_total
                             quote.payment_value = quote.amount_total
                     if int(amount) == int(round(quote_amount, 2)):
-                        invoice_id = quotes._create_invoice_from_installments(installments)
+                        journal_id = env['account.journal'].sudo().search([('code', '=', 'GTI')], limit=1)
+                        if not journal_id:
+                            return 8
+                        invoice_id = quotes._create_invoice_from_installments(installments, journal_id.payment_methods_id.id)
                         payment = quotes._create_payment_from_invoice(invoice_id, amount, "GTI")
                         quotes._create_subscription_payment_detail(installments, invoice_id, payment)
                         response_data = 0
@@ -244,18 +242,12 @@ class InvoiceImpl:
             try:
                 bank, branch, invoice, response_data, vat = self.get_params_reversar(params, response_data)
                 if response_data != 5:
-                    client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
-                    quote_id = env['subscription.installment'].sudo().search(
-                        [('partner_id', '=', client_id.id), ('name', '=', invoice)])
-                    if quote_id:
-                        invoice_payments = quote_id.invoice_id.invoice_payments_widget['content']
-                        for invoice_payment in invoice_payments:
-                            payment_id = invoice_payment['account_payment_id']
-                            account_payment = env['account.payment'].sudo().search([('id', '=', payment_id)])
-                            account_payment.action_draft()
-                            account_payment.action_cancel()
-                            response_data = 0
-                            quote_id.state='pending'
+                    quotes = env['subscription.installment'].sudo().search(
+                        [('name', '=', invoice), ('start', '<=', fields.Date.today()),
+                         ('state', 'in', ['paid']), ('contract_number', '=', vat)], limit=1)
+                    if quotes:
+                        quotes.action_credit_note()
+                        return 0
                     else:
                         response_data = 3
             except Exception as e:
@@ -335,7 +327,6 @@ class InvoiceImpl:
             response_data = 5
         # Factura	Identificador de la factura que se desea pagar	20	String
         invoice = params.get('Factura')
-        invoice = invoice.rjust(20, '0')
         if not isinstance(invoice, str) or len(invoice) > 20:
             response_data = 5
         # Periodo	de la factura que se desea pagar.	8	String

@@ -44,6 +44,7 @@
                     <button name="compute_balance_advance" type="object"
                             string="Calcular Saldos"
                             class="btn-secondary"/>
+                    <button name="action_credit_note" type="object" class="btn-warning" string="Nota de crédito"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -174,6 +175,7 @@
                         </group>
                         <group>
                             <field name="start" string="Fecha"/>
+                            <field name="product_qty"/>
                             <field name="end" invisible="1" force_save="1"/>
                             <field name="due" invisible="1" force_save="1"/>
                             <field name="name" invisible="1" force_save="1"/>

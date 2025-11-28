@@ -44,7 +44,7 @@ class ProjectTask(models.Model):
             ('internet', 'Internet'),
             ('tv', 'TV'),
             ('transfer', 'Traslado'),
-            ('tb_additional', 'Mano de Obra TV adicional'),
+            ('tv_additional', 'Mano de Obra TV adicional'),
             ('cut', 'Corte'),
             ('retire', 'Retiro')
         ]

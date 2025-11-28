@@ -73,7 +73,7 @@ class AccountMove(models.Model):
                   'total':'%.2f' % total,
                   'create_time': create_time,
                   'total_payment': '%.2f' % self.amount_cashbox_payment,
-                  'abono_next': '%.2f' % abono_sgt,
+                  'abono_next': '%.2f' % abs(abono_sgt),
                   'abono_previo': '%.2f' % self.advance,
                   'next_pay_date': next_installment[0].due.strftime("%d/%m/%Y") if next_installment else '',
                   'next_quote_date': next_installment[0].start.strftime("%d/%m/%Y") if next_installment else '',

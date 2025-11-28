@@ -82,6 +82,7 @@ class SubscriptionInstallment(models.Model):
     payment_value = fields.Monetary('Pago')
     product_id = fields.Many2one('product.template', string="Producto", domain=[('additional_service', '=', True)],)
     product_price = fields.Monetary('Precio')
+    product_qty = fields.Integer('Cantidad', default=1)
     additional_service_description = fields.Text('Descripción del Servicio')
 
     @api.onchange('product_id')
@@ -161,10 +162,10 @@ class SubscriptionInstallment(models.Model):
             #         old_state != 'paid'):  # Solo si cambió de estado
             #     rec.subscription_id.update_subsidy_months_count()
 
-    @api.constrains('balance')
+    @api.constrains('invoice_payment_state')
     def set_quote_state(self):
         for rec in self:
-            if float_compare(rec.balance, 1, precision_digits=2) == -1:
+            if rec.invoice_payment_state == 'paid':
                 rec.state = 'paid'
                 rec.subscription_id.compute_location()
                 rec.payment_date = fields.Date.today()
@@ -247,6 +248,9 @@ class SubscriptionInstallment(models.Model):
                 })
             if self.product_id.default_code == 'CAMBIO':
                 service_type = 'transfer'
+                additional_service_description = self.additional_service_description
+            elif self.product_id.default_code == 'MANO':
+                service_type = 'tv_additional'
                 additional_service_description = self.additional_service_description
             else:
                 continue
@@ -358,6 +362,46 @@ class SubscriptionInstallment(models.Model):
             processed_count += 1
 
         return processed_count
+
+    def action_credit_note(self):
+        for record in self:
+            if record.invoice_id:
+                invoice = record.invoice_id
+
+                for aml in record.invoice_id._get_reconciled_amls():
+                    if aml.move_id.payment_id:
+                        aml.move_id.payment_id.action_draft()
+                        aml.move_id.payment_id.action_cancel()
+                    else:
+                        aml.move_id.button_draft()
+                        aml.move_id.button_cancel()
+                # Make a credit note
+
+                reference_document_id = self.env.ref('cr_electronic_invoice.ReferenceDocument_4')
+                if record.invoice_id.tipo_documento == 'FE':
+                    reference_document_id = self.env.ref(
+                        'cr_electronic_invoice.ReferenceDocument_1')
+                reference_code_id = self.env.ref('cr_electronic_invoice.ReferenceCode_1')
+                credit_note_wizard = self.env['account.move.reversal'].with_context(
+                    {'active_ids': [record.invoice_id.id], 'active_id': record.invoice_id.id,
+                     'active_model': 'account.move'}).create({
+                    'reason': '"Anulación de factura"',
+                    'journal_id': record.invoice_id.journal_id.id,
+                    'reference_document_id': reference_document_id.id,
+                    'reference_code_id': reference_code_id.id,
+                })
+                credit_note_wizard._compute_from_moves()
+                default_vals = {
+                    **credit_note_wizard._prepare_default_reversal(invoice),
+                    # aquí puedes inyectar campos extra
+                }
+                new_moves = invoice._reverse_moves(
+                    default_values_list=[default_vals],
+                    cancel=True,  # 👈 esto hace la conciliación factura <-> NC
+                )
+                return new_moves
+
+
 
     def _create_overdue_fee(self, original_installment):
         """Crear cuota de mora para una cuota vencida"""
@@ -506,7 +550,7 @@ class SubscriptionInstallment(models.Model):
                 invoice_vals['invoice_line_ids'].append((0, 0, {
                     'name': f'{installment.product_id.name} - Contrato: {installment.subscription_id.contract_number}',
                     'product_id': installment.product_id.id if installment.product_id else False,
-                    'quantity': 1,
+                    'quantity': installment.product_qty,
                     'price_unit': installment.product_id.list_price,
                     'account_id': installment.product_id.property_account_income_id.id or installment.product_id.categ_id.property_account_income_categ_id.id or income_account.id,
                     'tax_ids': [(6, 0, installment.product_id.taxes_id.ids)] if installment.product_id else [],
