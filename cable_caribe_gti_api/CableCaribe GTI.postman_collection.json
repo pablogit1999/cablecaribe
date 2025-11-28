@@ -14,22 +14,35 @@
 				{
 					"listen": "test",
 					"script": {
-						"type": "text/javascript",
 						"exec": [
 							"pm.test(\"Successful POST request\", function () {",
 							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
 							"});",
 							""
-						]
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
 					}
 				}
 			],
 			"request": {
 				"method": "POST",
-				"header": [],
+				"header": [
+					{
+						"key": "Usuario",
+						"value": "{{USUARIO}}",
+						"type": "text"
+					},
+					{
+						"key": "Clave",
+						"value": "{{CLAVE}}",
+						"type": "text"
+					}
+				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n\t\"name\": \"Add your name in the body\"\n}",
+					"raw": "{\n    \"Cliente\": 123, \n    \"Contrato\": 156,\n    \"TipoBusqueda\":  \"1\",\n    \"IdDeudor\": \"3754701\"\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -37,7 +50,15 @@
 					}
 				},
 				"url": {
-					"raw": ""
+					"raw": "{{URL}}/api/Conectividad/ConsultaFactura",
+					"host": [
+						"{{URL}}"
+					],
+					"path": [
+						"api",
+						"Conectividad",
+						"ConsultaFactura"
+					]
 				},
 				"description": "This is a POST request, submitting data to an API via the request body. This request submits JSON data, and the data is reflected in the response.\n\nA successful POST request typically returns a `200 OK` or `201 Created` response code."
 			},
@@ -77,7 +98,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n    \"Cliente\": 123, \n    \"Contrato\": 156,\n    \"TipoBusqueda\":  \"1\",\n    \"IdDeudor\": \"0919527739\"\n}",
+					"raw": "{\n    \"Cliente\": 123, \n    \"Contrato\": 156,\n    \"IdDeudor\": \"3754701\",\n    \"Factura\": \"200001\"\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -119,10 +140,21 @@
 			],
 			"request": {
 				"method": "POST",
-				"header": [],
+				"header": [
+					{
+						"key": "Usuario",
+						"value": "{{USUARIO}}",
+						"type": "text"
+					},
+					{
+						"key": "Clave",
+						"value": "{{CLAVE}}",
+						"type": "text"
+					}
+				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n\t\"name\": \"Add your name in the body\"\n}",
+					"raw": "{\n    \"Cliente\": 985, \n    \"Contrato\": 1,\n    \"TipoBusqueda\":  \"1\",\n    \"IdDeudor\": \"3754701\",\n    \"Factura\": \"200001\",\n    \"Periodo\":\"1\"\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -150,22 +182,35 @@
 				{
 					"listen": "test",
 					"script": {
-						"type": "text/javascript",
 						"exec": [
 							"pm.test(\"Successful POST request\", function () {",
 							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
 							"});",
 							""
-						]
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
 					}
 				}
 			],
 			"request": {
 				"method": "POST",
-				"header": [],
+				"header": [
+					{
+						"key": "Usuario",
+						"value": "{{USUARIO}}",
+						"type": "text"
+					},
+					{
+						"key": "Clave",
+						"value": "{{CLAVE}}",
+						"type": "text"
+					}
+				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n\t\"name\": \"Add your name in the body\"\n}",
+					"raw": "{\n\t\"Cliente\": 123, \n    \"Contrato\": 156,\n    \"IdDeudor\": \"3754701\",\n    \"Factura\": \"200001\",\n    \"Periodo\": \"1230\",\n    \"Monto\": 23400.00,\n    \"Banco\": \"12345\",\n    \"Agencia\": \"12345\",\n    \"NotaCredito\": 20221126.00\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -173,7 +218,15 @@
 					}
 				},
 				"url": {
-					"raw": ""
+					"raw": "{{URL}}/api/Conectividad/Pagar",
+					"host": [
+						"{{URL}}"
+					],
+					"path": [
+						"api",
+						"Conectividad",
+						"Pagar"
+					]
 				},
 				"description": "This is a POST request, submitting data to an API via the request body. This request submits JSON data, and the data is reflected in the response.\n\nA successful POST request typically returns a `200 OK` or `201 Created` response code."
 			},
