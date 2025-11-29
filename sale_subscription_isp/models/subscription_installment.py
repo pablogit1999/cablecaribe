@@ -748,3 +748,8 @@ class SubscriptionInstallment(models.Model):
             immediate_term = self.env.ref('account.account_payment_term_immediate', raise_if_not_found=False)
             if immediate_term:
                 invoice.invoice_payment_term_id = immediate_term.id
+
+    def unlink(self):
+        for record in self:
+            if record.state == 'paid':
+                raise UserError("No se puede eliminar una cuota pagado.")

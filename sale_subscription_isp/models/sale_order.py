@@ -293,6 +293,7 @@ class SaleOrder(models.Model):
         self.create_quotas()
         return res
 
+
     @api.onchange('sale_plan_id' , 'plan_type')
     def calculate_price(self):
         for sub in self:
