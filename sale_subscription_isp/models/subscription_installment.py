@@ -219,6 +219,7 @@ class SubscriptionInstallment(models.Model):
                 'planned_date_begin': fields.Date.today(),
                 'date_deadline': fields.Date.today(),
                 'sale_order_id': record.subscription_id.id,
+                'contract_id': record.subscription_id.id,
                 'subs_street': self.subscription_id.street,
                 'subs_street2': self.subscription_id.street2,
                 'subs_city': self.subscription_id.city,

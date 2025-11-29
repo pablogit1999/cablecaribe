@@ -6,11 +6,11 @@
         <field name="model">project.task</field>
         <field name="inherit_id" ref="project.view_task_form2"/>
         <field name="arch" type="xml">
-             <!-- Colocamos el widget (el botón) en el header, por ejemplo -->
+            <!-- Colocamos el widget (el botón) en el header, por ejemplo -->
             <xpath expr="//field[@name='tag_ids']" position="after">
                 <field name="it_is_an_installation" string="Instalación" readonly="1"/>
                 <field name="service_type" invisible="it_is_an_installation"/>
-                <field name="reason" />
+                <field name="reason_id" />
 
             </xpath>
             <field name="partner_id" position="before">
@@ -111,23 +111,71 @@
         </field>
     </record>
 
+    <record id="project_task_view_list_fsm" model="ir.ui.view">
+        <field name="name">project.task.view.list.fsm.isp</field>
+        <field name="model">project.task</field>
+        <!-- Ajusta el ref si tu vista base es otra -->
+        <field name="inherit_id" ref="industry_fsm.project_task_view_list_fsm"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='user_ids']" position="after">
+                <field name="subs_street"/>
+                <field name="subs_county_id"/>
+                <field name="subs_district_id"/>
+                <field name="subs_neighborhood_id"/>
+            </xpath>
+        </field>
+    </record>
+
     <!-- Customizing the search view for the Project Task model -->
-    <record id="view_task_search_form" model="ir.ui.view">
-        <field name="name">project.task.view.search.inherit.advanced.project.management.system</field>
+    <record id="project_task_view_search_fsm" model="ir.ui.view">
+        <field name="name">project_task_view_search_fsm.isp</field>
         <field name="model">project.task</field>
         <field name="inherit_id"
-               ref="project.view_task_search_form"/>
+               ref="industry_fsm.project_task_view_search_fsm"/>
         <field name="arch" type="xml">
-            <search string="Tasks">
-                <field name="name" position="after">
-                    <field name="service_type"/>
-                    <field name="reason"/>
-                    <filter string="Tipo Servicio" name="group_service_type"
+            <field name="name" position="after">
+                <field name="service_type"/>
+                <field name="reason_id"/>
+
+                <field name="subs_street" string="Calle"/>
+                <field name="subs_street2" string="Calle 2"/>
+                <field name="subs_zip" string="Código Postal"/>
+                <field name="subs_city" string="Ciudad"/>
+                <field name="subs_state_id" string="Provincia"/>
+                <field name="subs_country_id" string="País"/>
+                <field name="subs_county_id" string="Cantón"/>
+                <field name="subs_district_id" string="Distrito"/>
+                <field name="subs_neighborhood_id" string="Barrio"/>
+                <field name="subs_partner_latitude" string="Latitud"/>
+                <field name="subs_partner_longitude" string="Longitud"/>
+                <filter string="Tipo Servicio" name="group_service_type"
                         context="{'group_by': 'service_type'}"/>
-                    <filter string="Reason" name="group_reason"
-                        context="{'group_by': 'reason'}"/>
-                </field>
-            </search>
+                <filter string="Reason" name="group_reason"
+                        context="{'group_by': 'reason_id'}"/>
+                <filter name="group_by_subs_city"
+                        string="Ciudad"
+                        context="{'group_by': 'subs_city'}"/>
+
+                <filter name="group_by_subs_state"
+                        string="Provincia"
+                        context="{'group_by': 'subs_state_id'}"/>
+
+                <filter name="group_by_subs_country"
+                        string="País"
+                        context="{'group_by': 'subs_country_id'}"/>
+
+                <filter name="group_by_subs_county"
+                        string="Cantón"
+                        context="{'group_by': 'subs_county_id'}"/>
+
+                <filter name="group_by_subs_district"
+                        string="Distrito"
+                        context="{'group_by': 'subs_district_id'}"/>
+
+                <filter name="group_by_subs_neighborhood"
+                        string="Barrio"
+                        context="{'group_by': 'subs_neighborhood_id'}"/>
+            </field>
         </field>
     </record>
 

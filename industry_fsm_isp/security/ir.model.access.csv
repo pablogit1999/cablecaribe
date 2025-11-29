@@ -5,3 +5,6 @@ access_fsm_material_line,fsm_material_line,model_fsm_add_material_line,base.grou
 access_fsm_checklist_template,access_fsm_checklist_template,model_fsm_checklist_template,base.group_user,1,0,0,0
 access_fsm_checklist_item,access_fsm_checklist_item,model_fsm_checklist_item,base.group_user,1,0,0,0
 access_fsm_sla_rule,access_fsm_sla_rule,model_fsm_sla_rule,base.group_user,1,0,0,0
+
+access_task_reason_manager,access_task_reason_manager,model_task_reason,industry_fsm.group_fsm_manager,1,1,1,1
+access_task_reason_user,access_task_reason_user,model_task_reason,industry_fsm.group_fsm_user,1,0,0,0

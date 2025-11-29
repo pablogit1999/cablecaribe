@@ -7,6 +7,8 @@ from dateutil.relativedelta import relativedelta
 from odoo import fields, models, api, _
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_round
+from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
+
 
 _logger = logging.getLogger(__name__)
 
@@ -448,6 +450,21 @@ class SaleOrder(models.Model):
                     })
                 line.write(vals)
             sub.message_post(body=_('Cuotas actualizadas correctamente.'))
+            if not self.serial_no:
+                raise UserError('Contrato sin Serie')
+            company = self.company_id
+            conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+            upload_speed_profile_name = self.sale_plan_id.speed_profile_up
+            download_speed_profile_name = self.sale_plan_id.speed_profile_down
+            # _logger.info("Payload authorize_onu: %s", payload_authorize)
+            json_data_authorize = conn.update_onu_speed_profiles(self.serial_no,
+                                                                 upload_speed_profile_name,
+                                                                 download_speed_profile_name)
+            _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
+            if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
+                sub.message_post(body=_('Velocidad actualizada en Smar'))
+            else:
+                sub.message_post(body=_('Velocidad actualizada'))
             # TODO actualizar velocidad smartolt
 
     def action_add_additional_services(self):

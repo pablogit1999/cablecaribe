@@ -25,6 +25,7 @@
         'wizards/fsm_add_material.xml',
         "views/project_task_views.xml",
         "views/res_config_settings_views.xml",
+        "views/task_reason_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

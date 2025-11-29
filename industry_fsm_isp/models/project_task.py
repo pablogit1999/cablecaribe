@@ -49,17 +49,8 @@ class ProjectTask(models.Model):
             ('retire', 'Retiro')
         ]
     )
-    reason = fields.Selection(
-        string='Motivo',
-        selection=[
-            ('slow_internet', 'Internet Lento'),
-            ('no_signal', 'Sin Señal'),
-            ('change_password', 'Cambio de Contraseña'),
-            ('bad_internet', 'Internet Lento'),
-            ('bad_wifi', 'Problemas de Wifi'),
-            ('change_onu', 'Cambio de ONU'),
-        ]
-    )
+    reason_id = fields.Many2one('task.reason', string='Motivo', domain="[('service_type', '=', service_type)]")
+
     contract_id = fields.Many2one('sale.order', string='Contrato', domain="[]")
 
     @api.onchange('contract_id')
@@ -128,8 +119,8 @@ class ProjectTask(models.Model):
                                 # _logger.info("vlan_dict: %s", vlan_dict)
                                 vlan = vlan_dict['vlan']
                                 # _logger.info("vlan: %s", vlan)
-                                upload_speed_profile_name = self.sale_order_id.sale_plan_id.speed_profile_up
-                                download_speed_profile_name = self.sale_order_id.sale_plan_id.speed_profile_down
+                                upload_speed_profile_name = self.contract_id.sale_plan_id.speed_profile_up
+                                download_speed_profile_name = self.contract_id.sale_plan_id.speed_profile_down
                                 payload_authorize = {
                                     'olt_id': olt_id,
                                     'pon_type': onu_id['pon_type'],
@@ -150,7 +141,7 @@ class ProjectTask(models.Model):
                                 # _logger.info("Payload authorize_onu: %s", payload_authorize)
                                 json_data_authorize = conn.authorize_onu(payload_authorize)
                                 _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
-                                if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
+                                if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
                                     self.authorize_state = True
                                 else:
                                     self.authorize_state = False
@@ -281,8 +272,9 @@ class ProjectTask(models.Model):
             # self.sale_order_id.serial_no = self.onu_serial_no
             self.sale_order_id.nap = self.nap
             self.sale_order_id.precinto = self.precinto
-        self.sale_order_id.partner_latitude = self.subs_partner_latitude
-        self.sale_order_id.partner_longitude = self.subs_partner_longitude
+        self.contract_id.partner_latitude = self.subs_partner_latitude
+        self.contract_id.partner_longitude = self.subs_partner_longitude
+        self.stage_id = self.env.ref('industry_fsm.planning_project_stage_3')
         return res
 
     @api.onchange('sale_order_id')
