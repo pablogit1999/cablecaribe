@@ -240,7 +240,7 @@ class CashboxSession(models.Model):
             if not cash_journal:
                 raise UserError("No hay diario de efectivo configurado para caja chica.")
             totals[cash_journal.id] = record.start_balance
-            for p in record.payment_ids:
+            for p in record.payment_ids.filtered(lambda x:x.state == 'posted'):
                 totals[p.journal_id.id] += p.amount
             total_expense = 0
             for expense in record.expenses_ids:

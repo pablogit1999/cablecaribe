@@ -165,7 +165,7 @@
                 <sheet>
                     <group string="Información de la Cuota">
                         <group>
-                            <field name="product_id"/>
+                            <field name="product_id" options="{'no_create': True, 'no_create_edit': True, 'no_quick_create': True}"/>
                             <field name="installment_observation" />
                             <field name="subscription_id" readonly="1" invisible="1"/>
                             <field name="contract_number" invisible="1"/>
@@ -182,6 +182,79 @@
                             <field name="partner_id" invisible="1"/>
                             <field name="contract_number" invisible="1"/>
                             <field name="additional_service_description"/>
+                        </group>
+                        <group string="Dirección Actual">
+                            <field name="street"/>
+                            <field name="street2"/>
+                            <field name="country_id" options='{"no_open": True, "no_create": True}'/>
+                            <field name="state_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('country_id', '=', country_id)]"/>
+                            <field name="city" invisible="country_id == %(base.cr)d"/>
+                            <field name="county_id"
+                                   class="o_address_state"
+                                   placeholder="Canton"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('state_id', '=', state_id)]"
+                                   context="{'country_id': country_id, 'state_id': state_id}"/>
+                            <field name="district_id"
+                                   class="o_address_state"
+                                   placeholder="District"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('county_id', '=', county_id)]"
+                                   context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id}"/>
+                            <field name="neighborhood_id"
+                                   class="o_address_state"
+                                   placeholder="Neighborhood"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="country_id != %(base.cr)d"
+                                   domain="[('district_id', '=', district_id)]"
+                                   context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id}"/>
+                            <label for="partner_latitude" string="Geo Location"/>
+                            <div>
+                                <span>Lat : <field name="partner_latitude" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                                <span>Long: <field name="partner_longitude" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                            </div>
+                        </group>
+                        <group string="Nueva Dirección">
+                            <field name="new_street"/>
+                            <field name="new_street2"/>
+                            <field name="new_country_id" options='{"no_open": True, "no_create": True}'/>
+                            <field name="new_state_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('country_id', '=', new_country_id)]"/>
+                            <field name="new_city" invisible="new_country_id == %(base.cr)d"/>
+                            <field name="new_county_id"
+                                   class="o_address_state"
+                                   placeholder="Canton"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('state_id', '=', new_state_id)]"
+                                   context="{'country_id': new_county_id, 'state_id': new_state_id}"/>
+                            <field name="new_district_id"
+                                   class="o_address_state"
+                                   placeholder="District"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="new_country_id != %(base.cr)d"
+                                   domain="[('county_id', '=', new_county_id)]"
+                                   context="{'country_id': new_country_id, 'state_id': new_state_id, 'county_id': new_county_id}"/>
+                            <field name="new_neighborhood_id"
+                                   class="o_address_state"
+                                   placeholder="Neighborhood"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="new_country_id != %(base.cr)d"
+                                   domain="[('district_id', '=', new_district_id)]"
+                                   context="{'country_id': new_country_id, 'state_id': new_state_id, 'county_id': new_county_id, 'district_id': new_district_id}"/>
+                            <label for="new_partner_latitude" string="Geo Location"/>
+                            <div>
+                                <span>Lat : <field name="new_partner_latitude" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                                <span>Long: <field name="new_partner_longitude" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                            </div>
                         </group>
                     </group>
 

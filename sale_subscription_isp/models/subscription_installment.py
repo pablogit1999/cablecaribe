@@ -85,6 +85,45 @@ class SubscriptionInstallment(models.Model):
     product_qty = fields.Integer('Cantidad', default=1)
     additional_service_description = fields.Text('Descripción del Servicio')
 
+    street = fields.Char(string='Calle', related='subscription_id.location_id.street', readonly=True)
+    street2 = fields.Char(string='Calle 2', related='subscription_id.location_id.street2', readonly=True)
+    zip = fields.Char(string='Código postal', change_default=True, related='subscription_id.location_id.zip', readonly=True)
+    city = fields.Char(string='Ciudad', related='subscription_id.location_id.city', readonly=True)
+    state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
+                               domain="[('country_id', '=?', country_id)]", related='subscription_id.location_id.state_id',
+                               readonly=True)
+    country_id = fields.Many2one('res.country', string='País', ondelete='restrict', related='subscription_id.location_id.country_id',
+                                 readonly=True)
+    country_code = fields.Char(related='country_id.code', string="Código País")
+    county_id = fields.Many2one("res.country.county", string="Canton", related='subscription_id.location_id.county_id', readonly=True)
+    district_id = fields.Many2one("res.country.district", string="Distrito", related='subscription_id.location_id.district_id',
+                                  readonly=True)
+    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Barrio",
+                                      related='subscription_id.location_id.neighborhood_id', readonly=True)
+    partner_latitude = fields.Float(string='Latitud', digits=(10, 7),
+                                    related='subscription_id.location_id.partner_latitude', readonly=True)
+    partner_longitude = fields.Float(string='Longitud', digits=(10, 7),
+                                     related='subscription_id.location_id.partner_longitude', readonly=True)
+
+    new_street = fields.Char(string='Calle', readonly=False)
+    new_street2 = fields.Char(string='Calle 2', readonly=False)
+    new_zip = fields.Char(string='Código postal', change_default=True,
+                      readonly=False)
+    new_city = fields.Char(string='Ciudad', readonly=False)
+    new_state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
+                               domain="[('country_id', '=?', country_id)]",
+                               readonly=False)
+    new_country_id = fields.Many2one('res.country', string='País', ondelete='restrict',
+                                 readonly=False)
+    new_country_code = fields.Char(related='new_country_id.code', string="Código País")
+    new_county_id = fields.Many2one("res.country.county", string="Canton",
+                                readonly=False)
+    new_district_id = fields.Many2one("res.country.district", string="Distrito",
+                                  readonly=False)
+    new_neighborhood_id = fields.Many2one("res.country.neighborhood", string="Barrio", readonly=False)
+    new_partner_latitude = fields.Float(string='Latitud', digits=(10, 7), readonly=False)
+    new_partner_longitude = fields.Float(string='Longitud', digits=(10, 7), readonly=False)
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         self.name = "400000"
@@ -94,6 +133,19 @@ class SubscriptionInstallment(models.Model):
         self.amount_total = self.product_price + self.tax_iva
         self.partner_id = self.subscription_id.partner_id
         self.contract_number = self.subscription_id.contract_number
+        if self.product_id.default_code == 'CAMBIO':
+            self.new_street = self.street
+            self.new_street2 = self.street2
+            self.new_zip = self.zip
+            self.new_city = self.city
+            self.new_state_id = self.state_id
+            self.new_country_id = self.country_id
+            self.new_county_id = self.county_id
+            self.new_district_id = self.district_id
+            self.new_neighborhood_id = self.neighborhood_id
+            self.new_partner_latitude = self.partner_latitude
+            self.new_partner_longitude = self.partner_longitude
+
 
     @api.onchange('start')
     def _onchange_start(self):
@@ -309,7 +361,7 @@ class SubscriptionInstallment(models.Model):
         """Función para procesar cuotas vencidas usando parámetro del sistema"""
         today = fields.Date.today()
 
-        cutoff_day = int(self.env['ir.config_parameter'].sudo().get_param('fecha_vencimiento', '24'))
+        cutoff_day = int(self.env['ir.config_parameter'].sudo().get_param('fecha_vencimiento', '11'))
 
         # Construir fecha de corte: día del parámetro + mes y año actual
         try:

@@ -50,3 +50,43 @@ class ProjectTask(models.Model):
             ('change_onu', 'Cambio de ONU'),
         ]
     )
+
+    # Cambio de domicilio
+    old_street = fields.Char(string='Calle', readonly=True)
+    old_street2 = fields.Char(string='Calle 2', readonly=True)
+    old_zip = fields.Char(string='Código postal', change_default=True,
+                      readonly=True)
+    old_city = fields.Char(string='Ciudad', readonly=True)
+    old_state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
+                               domain="[('country_id', '=?', country_id)]",
+                               readonly=True)
+    old_country_id = fields.Many2one('res.country', string='País', ondelete='restrict',
+                                 readonly=True)
+    old_country_code = fields.Char(related='old_country_id.code', string="Código País")
+    old_county_id = fields.Many2one("res.country.county", string="Canton",
+                                readonly=True)
+    old_district_id = fields.Many2one("res.country.district", string="Distrito",
+                                  readonly=True)
+    old_neighborhood_id = fields.Many2one("res.country.neighborhood", string="Barrio", readonly=True)
+    old_partner_latitude = fields.Float(string='Latitud', digits=(10, 7),
+                                    related='', readonly=True)
+    old_partner_longitude = fields.Float(string='Longitud', digits=(10, 7), readonly=True)
+
+    new_street = fields.Char(string='Calle', readonly=False)
+    new_street2 = fields.Char(string='Calle 2', readonly=False)
+    new_zip = fields.Char(string='Código postal', change_default=True,
+                          readonly=False)
+    new_city = fields.Char(string='Ciudad', readonly=False)
+    new_state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
+                                   domain="[('country_id', '=?', country_id)]",
+                                   readonly=False)
+    new_country_id = fields.Many2one('res.country', string='País', ondelete='restrict',
+                                     readonly=False)
+    new_country_code = fields.Char(related='new_country_id.code', string="Código País")
+    new_county_id = fields.Many2one("res.country.county", string="Canton",
+                                    readonly=False)
+    new_district_id = fields.Many2one("res.country.district", string="Distrito",
+                                      readonly=False)
+    new_neighborhood_id = fields.Many2one("res.country.neighborhood", string="Barrio", readonly=False)
+    new_partner_latitude = fields.Float(string='Latitud', digits=(10, 7), readonly=False)
+    new_partner_longitude = fields.Float(string='Longitud', digits=(10, 7), readonly=False)

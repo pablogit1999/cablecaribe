@@ -49,16 +49,17 @@
                                    widget="res_partner_many2one"
                                    context="{'res_partner_search_mode': 'customer', 'show_address': 0, 'show_vat': True}"
                                    placeholder="Type to find a customer..." readonly="state in ['cancel', 'sale']"/>
+                            <field name="dummy_compute_location"/>
                             <field name="customer_type"/>
                             <field name="quintil_flag"/>
                             <field name="alert_flag" invisible="1"/>
                             <field name="quintil_id" invisible="not quintil_flag" readonly="1"/>
-                            <field name="price_internet"/>
-                            <field name="price_tv"/>
-                            <field name="penalidad"/>
-                            <field name="amount_total_plan"/>
-                            <field name="advance_balance"/>
-                            <field name="amount_total_due"/>
+                            <field name="price_internet" class="text-end"/>
+                            <field name="price_tv" class="text-end"/>
+                            <field name="penalidad" class="text-end"/>
+                            <field name="amount_total_plan" class="text-end"/>
+                            <field name="advance_balance" class="o_text_right"/>
+                            <field name="amount_total_due" widget="monetary"/>
                             <field name="type_contract"/>
                             <field name="location_id"/>
                             <span class="o_form_label o_td_label" name="address_name">
@@ -66,20 +67,20 @@
                             </span>
                             <div class="o_address_format">
                                 <field name="street" placeholder="Street..." class="o_address_street"
-                                       readonly="1"/>
+                                       readonly="0"/>
                                 <field name="street2" placeholder="Street 2..." class="o_address_street"
-                                       readonly="1"/>
+                                       readonly="0"/>
                                 <field name="city" placeholder="City" class="o_address_city" invisible="country_id == %(base.cr)d"
-                                       readonly="1"/>
+                                       readonly="0"/>
                                 <field name="state_id" class="o_address_state" placeholder="State"
                                        options="{'no_open': True, 'no_quick_create': True}"
-                                       readonly="1"
+                                       readonly="0"
                                        context="{'country_id': country_id, 'default_country_id': country_id, 'zip': zip}"/>
                                 <field name="county_id"
                                        class="o_address_state"
                                        placeholder="Canton"
                                        options='{"no_open": True, "no_create": True}'
-                                       readonly="1"
+                                       readonly="0"
                                        invisible="country_id != %(base.cr)d"
                                        domain="[('state_id', '=', state_id)]"
                                        context="{'country_id': country_id, 'state_id': state_id, 'zip': zip}"/>
@@ -87,7 +88,7 @@
                                        class="o_address_state"
                                        placeholder="District"
                                        options='{"no_open": True, "no_create": True}'
-                                       readonly="1"
+                                       readonly="0"
                                        invisible="country_id != %(base.cr)d"
                                        domain="[('county_id', '=', county_id)]"
                                        context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'zip': zip}"/>
@@ -95,29 +96,33 @@
                                        class="o_address_state"
                                        placeholder="Neighborhood"
                                        options='{"no_open": True, "no_create": True}'
-                                       readonly="1"
+                                       readonly="0"
                                        invisible="country_id != %(base.cr)d"
                                        domain="[('district_id', '=', district_id)]"
                                        context="{'country_id': country_id, 'state_id': state_id, 'county_id': county_id, 'district_id': district_id, 'zip': zip}"/>
                                 <field name="zip" placeholder="ZIP" class="o_address_zip"
-                                       readonly="1"/>
+                                       readonly="0"/>
                                 <div name="partner_address_country" class="d-flex justify-content-between">
                                     <field name="country_id" placeholder="Country" class="o_address_country"
                                            options='{"no_open": True, "no_create": True}'
-                                           readonly="1"/>
+                                           readonly="0"/>
                                 </div>
                             </div>
                             <label for="partner_latitude" string="Geo Location"/>
                             <div>
-                                <span>Lat : <field name="partner_latitude" nolabel="1" class="oe_inline"/></span>
+                                <span>Lat : <field name="partner_latitude" nolabel="0" class="oe_inline"/></span>
                                 <br/>
-                                <span>Long: <field name="partner_longitude" nolabel="1" class="oe_inline"/></span>
+                                <span>Long: <field name="partner_longitude" nolabel="0" class="oe_inline"/></span>
                                 <br/>
                             </div>
                         </group>
                         <group>
                             <field name="contract_date"/>
-                            <field name="subscription_state"/>
+                            <field name="subscription_state"
+                                   decoration-success="subscription_state in ['3_progress']"
+                                   decoration-danger="subscription_state in ['8_cut']"
+                                   decoration-primary="subscription_state in ['9_to_install', '10_to_reinstall']"
+                                   decoration-info="subscription_state in ['11_removed', '12_rejected']" readonly="1"/>
                             <field name="contract_date"/>
                             <field name="plan_type"/>
                             <field name="sale_plan_id"/>

@@ -42,8 +42,8 @@ class SaleOrder(models.Model):
 
     activated = fields.Boolean(string="Servicio Activado", default=False)
     cutting_days = fields.Integer(string='Días para corte', default=24)
-    price_internet = fields.Monetary(string='Precio Internet', currency_field='company_currency_id')
-    price_tv = fields.Monetary(string='Precio TV', currency_field='company_currency_id')
+    price_internet = fields.Monetary(string='Precio Internet', compute='calculate_price', store=True)
+    price_tv = fields.Monetary(string='Precio TV', compute='calculate_price', store=True)
     company_currency_id = fields.Many2one(
         comodel_name='res.currency', string="Moneda", required=True,
         default=lambda self: self.env.company.currency_id)
@@ -139,12 +139,12 @@ class SaleOrder(models.Model):
         required=False)
     advance_balance = fields.Monetary("Abonos", compute='compute_advance_balance')
     # location_id = fields.Many2one('res.partner', string='Ubicación')
-    amount_total_plan = fields.Monetary('Total Plan')
+    amount_total_plan = fields.Monetary('Total Plan', compute='calculate_price', store=True)
     amount_total_due = fields.Monetary('Total a pagar', compute='compute_amount_total_due')
     location_id = fields.Many2one('res.partner', compute='compute_location', string='Ubicación', store=True)
+    dummy_compute_location = fields.Boolean('Calcular Ubicación')
 
-
-    @api.depends('partner_id', 'contract_number')
+    @api.depends('partner_id', 'contract_number', 'dummy_compute_location')
     def compute_location(self):
         for record in self:
             locations = record.partner_id.child_ids.filtered(lambda x:x.name == record.contract_number)
@@ -293,61 +293,37 @@ class SaleOrder(models.Model):
         self.create_quotas()
         return res
 
-
-    @api.onchange('sale_plan_id' , 'plan_type')
+    @api.depends('sale_plan_id' , 'plan_type')
     def calculate_price(self):
         for sub in self:
             plan = sub.sale_plan_id
             quintil_amount = sub.quintil_id.amount if sub.quintil_id else 0.0
-            tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
-            tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
             # Obtener tasa de IVA
             main_product = self.env['product.product'].search([('name', '=', plan.name)], limit=1)
             tax_rate = main_product.taxes_id[:1].amount if main_product.taxes_id else 13.0
             tax_multiplier = 1 + (tax_rate / 100)
             # Tipo de plan
             is_duo = sub.plan_type == 'duo'
-            is_tv_only = sub.plan_type == 'tv'
             if is_duo:
                 base_amount = plan.amount_duo
                 sop_percent = plan.sop_percent_duo
                 internet_percent = plan.internet_percent_duo
                 tv_percent = plan.tv_percent_duo
+                net_amount = plan.amount_duo
             else:
                 base_amount = plan.amount
                 sop_percent = plan.sop_percent
                 internet_percent = plan.internet_percent
                 tv_percent = plan.tv_percent
-            sop_ulti = base_amount * (sop_percent / 100.0)
-            sop_amount = sop_ulti / tax_multiplier
-            net_amount = base_amount - quintil_amount - sop_ulti
+                net_amount = plan.amount
 
             # TV e Internet cálculo
             internet_amount = net_amount * (internet_percent / 100.0) / tax_multiplier
             tv_amount = net_amount * (tv_percent / 100.0) / tax_multiplier
-            # Plan base sin impuestos
-            plan_base_amount = internet_amount + tv_amount
-            # Calcular impuestos adicionales
-            tax_911_amount = 0.0
-            tax_red_cross_amount = 0.0
-            if not is_tv_only:
-                tax_911_rate = tax_911_product.list_price if tax_911_product else 0.0
-                tax_red_cross_rate = tax_red_cross_product.list_price if tax_red_cross_product else 0.0
-                tax_911_amount = internet_amount * (tax_911_rate / 100.0)
-                tax_red_cross_amount = internet_amount * (tax_red_cross_rate / 100.0)
-            # Soporte
-            sop_final = sop_amount
-            pre_calculated = plan_base_amount + sop_final
-            # Calcular IVA sobre el plan base
-            iva_amount = pre_calculated * (tax_rate / 100.0)
-            # Obtener producto de instalación (PASUB)
-            pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
-            tax_rate_pasub = pasub_product.taxes_id[:1].amount if pasub_product.taxes_id else 13.0
-            pasub_price = pasub_product.list_price if pasub_product else 0.0
+
             sub.price_internet = internet_amount
             sub.price_tv = tv_amount
             sub.amount_total_plan = net_amount
-
 
     def action_create_quotas(self):
         if not self.installment_ids:
@@ -450,23 +426,37 @@ class SaleOrder(models.Model):
                         'payment_date': fields.Date.today()
                     })
                 line.write(vals)
-            sub.message_post(body=_('Cuotas actualizadas correctamente.'))
             if not self.serial_no:
                 raise UserError('Contrato sin Serie')
             company = self.company_id
             conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
-            upload_speed_profile_name = self.sale_plan_id.speed_profile_up
-            download_speed_profile_name = self.sale_plan_id.speed_profile_down
+            upload_speed_profile_name = self.sale_plan_id.speed_profile_up.name
+            download_speed_profile_name = self.sale_plan_id.speed_profile_down.name
             # _logger.info("Payload authorize_onu: %s", payload_authorize)
             json_data_authorize = conn.update_onu_speed_profiles(self.serial_no,
                                                                  upload_speed_profile_name,
                                                                  download_speed_profile_name)
             _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
+
             if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
-                sub.message_post(body=_('Velocidad actualizada en Smar'))
+                sub.message_post(body='Velocidad actualizada en SmartOLT')
             else:
-                sub.message_post(body=_('Velocidad actualizada'))
-            # TODO actualizar velocidad smartolt
+                sub.message_post(body="No se actualizado la velocidad en SmartOLT, verifique los datos ingresados.")
+
+            if self.plan_type in ['tv', 'duo']:
+                json_data_authorize = conn.enable_catv(self.serial_no)
+                if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
+                    sub.message_post(body='CATV activada en SmartOLT')
+                else:
+                    sub.message_post(body="Error activando CATV en SmartOLT")
+            else:
+                json_data_authorize = conn.disable_catv(self.serial_no)
+                if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
+                    sub.message_post(body='CATV desactivada en SmartOLT')
+                else:
+                    sub.message_post(body="Error desactivando CATV en SmartOLT")
+
+
 
     def action_add_additional_services(self):
         view = self.env.ref('sale_subscription_isp.view_subscription_additional_service_form')
@@ -567,7 +557,7 @@ class SaleOrder(models.Model):
                 if i == 0:  # Cuota de instalación
                     start = current_date
                     end = start + relativedelta(day=31)  # Último día del mes actual
-                    due = end + relativedelta(months=1, day=1)  # Primer día del mes siguiente
+                    due = start + relativedelta(day=11)  # Primer día del mes siguiente
                 else:  # Cuotas de servicio
                     # La primera cuota de servicio usa la MISMA fecha que instalación
                     if i == 1:
@@ -576,7 +566,7 @@ class SaleOrder(models.Model):
                         start = current_date + relativedelta(months=i - 1)  # Meses siguientes
                     start = start.replace(day=1)  # Primer día del mes
                     end = start + relativedelta(day=31)  # Último día del mes
-                    due = end + relativedelta(months=1, day=1)  # Primer día del mes siguiente
+                    due = start.replace(day=11)  # Primer día del mes siguiente
                 month_index = i + 1
                 if month_index == 1:
                     installment_code = "100000"  # Cuota de instalación
@@ -663,7 +653,7 @@ class SaleOrder(models.Model):
                         final_total = service_total + service_iva + vals['tax_911'] + vals[
                             'tax_red_cross']
                         vals['amount_total'] = float_round(int(final_total), 2)
-                    if sub.promotion_id and self.promotion_id.promo_type == 'disc' and self.final_total == 0:
+                    if sub.promotion_id and self.promotion_id.promo_type == 'disc' and final_total == 0:
                         vals.update({
                             'state': 'paid',
                             'payment_date': fields.Date.today()
@@ -813,60 +803,3 @@ class SaleOrder(models.Model):
                 amount_total_due += installment.amount_total
             record.amount_total_due = round(amount_total_due,2)
 
-    # def _after_payment_automations(self):
-    #     for rec in self:
-    #         if rec.concept == "mensualidad" and rec.contract_id:
-    #             sub = rec.contract_id.sudo()
-    #             next_date = sub.recurring_next_date or fields.Date.context_today(self)
-    #             next_date = fields.Date.add(next_date, months=1)
-    #             sub.recurring_next_date = next_date
-    #             try:
-    #                 if getattr(sub, "stage_id", False) and getattr(sub.stage_id, "category", False) in ("closed", "lost"):
-    #                     active_stage = self.env["sale.order.stage"].search([("category","=","progress")], limit=1)
-    #                     if active_stage:
-    #                         sub.stage_id = active_stage.id
-    #             except Exception:
-    #                 pass
-    #             if sub.olt_service_id:
-    #                 resp = self.env["smartolt.api"].enable_service(sub.olt_service_id, company=sub.company_id)
-    #                 rec.smartolt_response = str(resp)
-    #                 try:
-    #                     sub.message_post(body=_("SmartOLT enable/unblock ejecutado: %s") % (rec.smartolt_response,))
-    #                 except Exception:
-    #                     pass
-    #         if rec.concept == "tvbox" and rec.contract_id and rec.product_id:
-    #             self._add_subscription_line(rec)
-    #         if rec.concept == "traslado":
-    #             self._create_fsm_or_task(rec)
-
-    def _add_subscription_line(self, rec):
-        try:
-            rec.contract_id.write({
-                "recurring_invoice_line_ids": [(0,0,{
-                    "product_id": rec.product_id.id,
-                    "quantity": rec.quantity or 1.0,
-                    "price_unit": rec.price_unit or 0.0,
-                })]
-            })
-            rec.contract_id.message_post(body=_("Se añadió TV Box a la suscripción desde caja."))
-        except Exception as e:
-            raise UserError(_("No se pudo añadir la línea de suscripción: %s") % e)
-
-    def _create_fsm_or_task(self, rec):
-        env = self.env
-        ref = False
-        try:
-
-            Task = env["project.task"]
-            vals = {
-                "name": _("Traslado por cobro %s") % (rec.id,),
-                "partner_id": rec.partner_id.id,
-                "description": _("Servicio de traslado de equipo"),
-            }
-            if "is_fsm" in Task._fields:
-                vals["is_fsm"] = True
-            task = Task.create(vals)
-            ref = f"project.task:{task.id}"
-        except Exception as e:
-            raise UserError(_("No se pudo crear la orden de traslado: %s") % e)
-        rec.fsm_order_ref = ref

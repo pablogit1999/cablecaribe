@@ -17,7 +17,7 @@
                 <field name="contract_id"  string="Contrato" readonly="state == '1_done'"/>
             </field>
             <xpath expr="//notebook/page[@name='description_page']" position="after">
-                <page name="installation_tasks_page" string="Instalación Equipos">
+                <page name="installation_tasks_page" string="Información de Equipos">
                     <div class="oe_button_box" name="button_box">
                         <button name="action_authorize_device"
                                 type="object"
@@ -60,6 +60,9 @@
                             <field name="precinto"/>
                             <field name="authorize_state" readonly="True"/>
                             <field name="onu_activated" readonly="True"/>
+                            <field name="fiber_begin"/>
+                            <field name="fiber_end"/>
+                            <field name="total_fiber"/>
                         </group>
                         <group string="Dirección del servicio" readonly="True">
                             <field name="subs_street"/>
@@ -105,6 +108,83 @@
                     </group>
                     <group>
                         <field name="smartolt_message"/>
+                    </group>
+                </page>
+                <page name="change_location" string="Cambio Dirección">
+                    <group>
+                        <group string="Dirección Actual">
+                            <field name="old_street" readonly="1"/>
+                            <field name="old_street2" readonly="1"/>
+                            <field name="old_country_id" options='{"no_open": True, "no_create": True}' readonly="1"/>
+                            <field name="old_state_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('country_id', '=', old_country_id)]" readonly="1"/>
+                            <field name="old_city" invisible="old_country_id == %(base.cr)d" readonly="1"/>
+                            <field name="old_county_id"
+                                   class="o_address_state"
+                                   placeholder="Canton"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="old_country_id != %(base.cr)d"
+                                   domain="[('state_id', '=', old_state_id)]"
+                                   context="{'country_id': old_country_id, 'state_id': old_state_id}" readonly="1"/>
+                            <field name="old_district_id"
+                                   class="o_address_state"
+                                   placeholder="District"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="old_country_id != %(base.cr)d"
+                                   domain="[('county_id', '=', old_county_id)]"
+                                   context="{'country_id': old_country_id, 'state_id': old_state_id, 'county_id': old_county_id}" readonly="1"/>
+                            <field name="old_neighborhood_id"
+                                   class="o_address_state"
+                                   placeholder="Neighborhood"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="old_country_id != %(base.cr)d"
+                                   domain="[('district_id', '=', old_district_id)]"
+                                   context="{'country_id': old_country_id, 'state_id': old_state_id, 'county_id': old_county_id, 'district_id': old_district_id}" readonly="1"/>
+                            <label for="old_partner_latitude" string="Geo Location"/>
+                            <div>
+                                <span>Lat : <field name="old_partner_latitude" nolabel="1" class="oe_inline" readonly="1"/></span>
+                                <br/>
+                                <span>Long: <field name="old_partner_longitude" nolabel="1" class="oe_inline" readonly="1"/></span>
+                                <br/>
+                            </div>
+                        </group>
+                        <group string="Nueva Dirección">
+                            <field name="new_street"/>
+                            <field name="new_street2"/>
+                            <field name="new_country_id" options='{"no_open": True, "no_create": True}'/>
+                            <field name="new_state_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('country_id', '=', new_country_id)]"/>
+                            <field name="new_city" invisible="new_country_id == %(base.cr)d"/>
+                            <field name="new_county_id"
+                                   class="o_address_state"
+                                   placeholder="Canton"
+                                   options='{"no_open": True, "no_create": True}'
+                                   domain="[('state_id', '=', new_state_id)]"
+                                   context="{'country_id': new_county_id, 'state_id': new_state_id}"/>
+                            <field name="new_district_id"
+                                   class="o_address_state"
+                                   placeholder="District"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="new_country_id != %(base.cr)d"
+                                   domain="[('county_id', '=', new_county_id)]"
+                                   context="{'country_id': new_country_id, 'state_id': new_state_id, 'county_id': new_county_id}"/>
+                            <field name="new_neighborhood_id"
+                                   class="o_address_state"
+                                   placeholder="Neighborhood"
+                                   options='{"no_open": True, "no_create": True}'
+                                   invisible="new_country_id != %(base.cr)d"
+                                   domain="[('district_id', '=', new_district_id)]"
+                                   context="{'country_id': new_country_id, 'state_id': new_state_id, 'county_id': new_county_id, 'district_id': new_district_id}"/>
+                            <label for="new_partner_latitude" string="Geo Location"/>
+                            <div>
+                                <span>Lat : <field name="new_partner_latitude" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                                <span>Long: <field name="new_partner_longitude" nolabel="1" class="oe_inline"/></span>
+                                <br/>
+                            </div>
+                        </group>
                     </group>
                 </page>
             </xpath>

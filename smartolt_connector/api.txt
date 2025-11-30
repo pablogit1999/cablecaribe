@@ -7,3 +7,16 @@ enrique.perez@manexware.com
 12345678Ep*
 
 HWTCCF664FBB
+
+curl --location -g 'https://cablecaribe.concable.com.mx.smartolt.com/api/onu/update_onu_speed_profiles/HWTCCF664FBB' \
+--header 'X-Token: {{api_key}}' \
+--form 'upload_speed_profile_name="50M"' \
+--form 'download_speed_profile_name="100M"'
+
+'https://cablecaribe.concable.com.mx/api/onu/update_onu_speed_profiles/HWTCCF664FBB'
+
+'https://cablecaribe.concable.com.mx/api/onu/update_onu_speed_profiles/HWTCCF664FBB'
+'https://cablecaribe.concable.com.mx/api/onu/update_onu_speed_profiles/HWTCCF664FBB'
+
+'{"upload_speed_profile_name": "175M", "download_speed_profile_name": "175M"}'
+'{"upload_speed_profile_name": "175M", "download_speed_profile_name": "175M"}'

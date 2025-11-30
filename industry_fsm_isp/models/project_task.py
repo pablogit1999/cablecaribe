@@ -49,9 +49,19 @@ class ProjectTask(models.Model):
             ('retire', 'Retiro')
         ]
     )
-    reason_id = fields.Many2one('task.reason', string='Motivo', domain="[('service_type', '=', service_type)]")
+    reason_id = fields.Many2one('task.reason', string='Motivo', ondelete='restrict',
+                                domain="[('service_type', '=', service_type)]")
 
     contract_id = fields.Many2one('sale.order', string='Contrato', domain="[]")
+
+    fiber_begin = fields.Integer(string='Fibra Inicial')
+    fiber_end = fields.Integer(string='Fibra Final')
+    total_fiber = fields.Integer(string='Fibra Total', compute='compute_total_fiber')
+
+    @api.depends('fiber_begin', 'fiber_end')
+    def compute_total_fiber(self):
+        for task in self:
+            task.total_fiber = task.fiber_end - task.fiber_begin
 
     @api.onchange('contract_id')
     def _onchange_contract_id(self):
@@ -92,12 +102,12 @@ class ProjectTask(models.Model):
     def action_authorize_device(self):
         self.ensure_one()
         messages = []
-        installment = self.sale_order_id.installment_ids.search([
+        installment = self.contract_id.installment_ids.search([
             ('subscription_id', '=', self.sale_order_id.id),
             ('name', '=', '100000')
         ], limit=1)
 
-        if self.sale_order_id.subscription_state == '3_progress' and installment and installment.state == 'paid':
+        if self.contract_id.subscription_state == '3_progress' and installment and installment.state == 'paid':
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
             state = ''
@@ -119,8 +129,8 @@ class ProjectTask(models.Model):
                                 # _logger.info("vlan_dict: %s", vlan_dict)
                                 vlan = vlan_dict['vlan']
                                 # _logger.info("vlan: %s", vlan)
-                                upload_speed_profile_name = self.contract_id.sale_plan_id.speed_profile_up
-                                download_speed_profile_name = self.contract_id.sale_plan_id.speed_profile_down
+                                upload_speed_profile_name = self.contract_id.sale_plan_id.speed_profile_up.name
+                                download_speed_profile_name = self.contract_id.sale_plan_id.speed_profile_down.name
                                 payload_authorize = {
                                     'olt_id': olt_id,
                                     'pon_type': onu_id['pon_type'],
@@ -145,6 +155,20 @@ class ProjectTask(models.Model):
                                     self.authorize_state = True
                                 else:
                                     self.authorize_state = False
+                                if self.contract_id.plan_type in ['tv', 'duo']:
+                                    json_data_authorize = conn.enable_catv(onu_id['sn'])
+                                    if json_data_authorize.get('status') and json_data_authorize.get(
+                                            'response_code') == 'success':
+                                        self.message_post(body='CATV activada en SmartOLT')
+                                    else:
+                                        self.message_post(body="Error activando CATV en SmartOLT")
+                                else:
+                                    json_data_authorize = conn.disable_catv(onu_id['sn'])
+                                    if json_data_authorize.get('status') and json_data_authorize.get(
+                                            'response_code') == 'success':
+                                        self.message_post(body='CATV desactivada en SmartOLT')
+                                    else:
+                                        self.message_post(body="Error desactivando CATV en SmartOLT")
                 except Exception as e:
                     raise ValueError(f"Error al invocar API SmartOLT: {str(e)}")
 
@@ -272,6 +296,26 @@ class ProjectTask(models.Model):
             # self.sale_order_id.serial_no = self.onu_serial_no
             self.sale_order_id.nap = self.nap
             self.sale_order_id.precinto = self.precinto
+            if self.total_fiber > 150:
+                product = self.env['product.product'].search([('default_code', '=', 'FIBRA')], limit=1)
+                subtotal = product.list_price * self.total_fiber
+                total = subtotal + subtotal * 0.13
+                vals = {'name': '400000',
+                        'installment_observation': product.name,
+                        'product_price': product.list_price,
+                        'tax_iva': subtotal * 0.13,
+                        'amount_total': subtotal + subtotal * 0.13,
+                        'subscription_id': self.contract_id.id,
+                        'partner_id': self.contract_id.partner_id.id,
+                        'contract_number': self.contract_id.contract_number,
+                        'product_id': product.id,
+                        'product_qty': self.total_fiber,
+                        'start': fields.Date.today(),
+                        'end': fields.Date.today(),
+                        'due' : fields.Date.today(),
+                        }
+                self.contract_id.installment_ids.create(vals)
+
         self.contract_id.partner_latitude = self.subs_partner_latitude
         self.contract_id.partner_longitude = self.subs_partner_longitude
         self.stage_id = self.env.ref('industry_fsm.planning_project_stage_3')

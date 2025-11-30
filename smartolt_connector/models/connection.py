@@ -20,7 +20,7 @@ class ConnectionSmartoltApi:
         self.url = url
 
     def get_headers(self):
-        headers = {'X-Token': self.smartolt_api_key}
+        headers = {'X-Token': self.smartolt_api_key,"Content-Type": "application/x-www-form-urlencoded"}
         return headers
 
     def get_smartolt_url(self):
@@ -47,7 +47,7 @@ class ConnectionSmartoltApi:
                 url=url,
                 headers=headers,
                 data=payload,
-                files=files or []
+                files=files
             )
             if data_received.status_code == 200:
                 try:
@@ -772,10 +772,10 @@ class ConnectionSmartoltApi:
         )
 
     def update_onu_speed_profiles(self, onu_external_id, upload_speed_profile_name, download_speed_profile_name):
-        payload = json.dumps({
+        payload = {
             'upload_speed_profile_name': upload_speed_profile_name,
             'download_speed_profile_name': download_speed_profile_name
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_onu_speed_profiles/{onu_external_id}',
             method='POST',
