@@ -10,9 +10,15 @@ _logger = logging.getLogger(__name__)
 class ProjectTask(models.Model):
     _inherit = "project.task"
 
+    @api.model
+    def _default_user_ids(self):
+        return False
+
+
     task_checklist_ok = fields.Boolean(string="Checklist completado")
     onu_serial_domain = fields.Binary(string='onu serial domain', compute='_compute_onus_domain')
-    onu_serial_ids = fields.Many2many(
+    user_ids = fields.Many2many(default=_default_user_ids)
+    onu_serial_id = fields.Many2one(
         comodel_name='stock.lot',
         domain='onu_serial_domain',
         string="ONU",
@@ -40,11 +46,11 @@ class ProjectTask(models.Model):
         string='Tipo Servicio',
         selection=[
             ('install','Instalación'),
-            ('support', 'Soporte'),
-            ('internet', 'Internet'),
-            ('tv', 'TV'),
+            ('support_internet', 'Soporte Internet'),
+            ('support_tv', 'Soporte TV'),
             ('transfer', 'Traslado'),
             ('tv_additional', 'Mano de Obra TV adicional'),
+            ('change_onu', 'Cambio de ONU'),
             ('cut', 'Corte'),
             ('retire', 'Retiro')
         ]
@@ -80,7 +86,7 @@ class ProjectTask(models.Model):
                     ])
                     lot_ids = quants.mapped('lot_id').ids
                     # Quitar ONU's que ya no estén en la bodega
-                    task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
+                    # task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
                     task.onu_serial_domain = [('id', 'in', lot_ids)]
                     continue
                 else:
@@ -92,7 +98,7 @@ class ProjectTask(models.Model):
                         ])
                         lot_ids = quants.mapped('lot_id').ids
                         # Quitar ONU's que ya no estén en la bodega
-                        task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
+                        # task.onu_serial_ids = [(3, lot.id) for lot in task.onu_serial_ids if lot.id not in lot_ids]
                         task.onu_serial_domain = [('id', 'in', lot_ids)]
                         continue
 
@@ -103,7 +109,7 @@ class ProjectTask(models.Model):
         self.ensure_one()
         messages = []
         installment = self.contract_id.installment_ids.search([
-            ('subscription_id', '=', self.sale_order_id.id),
+            ('subscription_id', '=', self.contract_id.id),
             ('name', '=', '100000')
         ], limit=1)
 
@@ -111,7 +117,7 @@ class ProjectTask(models.Model):
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
             state = ''
-            for onu in self.onu_serial_ids:
+            for onu in self.onu_serial_id:
                 try:
                     json_data = conn.unconfigured_onus()
                     # _logger.info("Respuesta unconfigured_onus: %s", json_data)
@@ -142,7 +148,7 @@ class ProjectTask(models.Model):
                                     'vlan': vlan,
                                     'zone': 'SAN',
                                     # 'odb': odb,
-                                    'name': self.sale_order_id.contract_number,
+                                    'name': self.contract_id.contract_number,
                                     'address_or_comment': self.partner_id.street,
                                     # 'onu_external_id': onu_id['sn'],
                                     'upload_speed_profile_name': upload_speed_profile_name,
@@ -198,8 +204,8 @@ class ProjectTask(models.Model):
     def action_activate_device(self):
         self.ensure_one()
         messages = []
-        for onu in self.onu_serial_ids:
-            result_msg, is_activate = self.sale_order_id.action_activate_service(onu.name)
+        for onu in self.onu_serial_id:
+            result_msg, is_activate = self.contract_id.action_activate_service(onu.name)
             messages.append(result_msg)
             self.onu_activated = is_activate
         if messages:
@@ -216,8 +222,8 @@ class ProjectTask(models.Model):
     def action_inactivate_device(self):
         self.ensure_one()
         messages = []
-        for onu in self.onu_serial_ids:
-            result_msg = self.sale_order_id.action_inactivate_service(onu.name)
+        for onu in self.onu_serial_id:
+            result_msg = self.contract_id.action_inactivate_service(onu.name)
             messages.append(result_msg)
         if messages:
             self.smartolt_message = "\n".join(messages)
@@ -233,8 +239,8 @@ class ProjectTask(models.Model):
     def action_delete_device(self):
         self.ensure_one()
         messages = []
-        for onu in self.onu_serial_ids:
-            result_msg = self.sale_order_id.action_delete_service(onu.name)
+        for onu in self.onu_serial_id:
+            result_msg = self.contract_id.action_delete_service(onu.name)
             messages.append(result_msg)
         if messages:
             self.smartolt_message = "\n".join(messages)
@@ -251,51 +257,9 @@ class ProjectTask(models.Model):
         self.ensure_one()
         # Ejecutar validación base
         res = super().action_fsm_validate(stop_running_timers=stop_running_timers)
-        # Si es instalación y hay ONUS
-        if self.it_is_an_installation and not self.onu_serial_ids:
-            raise UserError("Debe seleccionar una ONU")
-        if self.it_is_an_installation and not self.nap:
-            raise UserError("Debe ingresar un nap")
-        if self.it_is_an_installation and not self.precinto:
-            raise UserError("Debe ingresar un precinto")
-        if self.it_is_an_installation and self.onu_serial_ids:
-            tech_location = self.user_ids[0].stock_location_id
-            client_location = self.company_id.customer_location_id
-            picking = self.env['stock.picking'].create({
-                'picking_type_id': self.env.ref('stock.picking_type_internal').id,
-                'location_id': tech_location.id,
-                'location_dest_id': client_location.id,
-                'partner_id': self.partner_id.id,
-                'origin': self.name,
-            })
-            for lot in self.onu_serial_ids:
-                move = self.env['stock.move'].create({
-                    'name': lot.product_id.display_name,
-                    'product_id': lot.product_id.id,
-                    'product_uom_qty': 1,
-                    'product_uom': lot.product_id.uom_id.id,
-                    'picking_id': picking.id,
-                    'location_id': tech_location.id,
-                    'location_dest_id': client_location.id,
-                })
-                self.env['stock.move.line'].create({
-                    'move_id': move.id,
-                    'product_id': lot.product_id.id,
-                    'lot_id': lot.id,
-                    'quantity': 1,
-                    'product_uom_id': lot.product_id.uom_id.id,
-                    'location_id': tech_location.id,
-                    'location_dest_id': client_location.id,
-                })
-                # Actualizar contrato en el lote
-                lot.write({'subscription_id': self.sale_order_id.id})
-                self.sale_order_id.serial_no = lot.name
-            picking.action_confirm()
-            picking.action_assign()
-            picking.button_validate()
-            # self.sale_order_id.serial_no = self.onu_serial_no
-            self.sale_order_id.nap = self.nap
-            self.sale_order_id.precinto = self.precinto
+
+        if self.it_is_an_installation and self.onu_serial_id:
+            self.install_onu()
             if self.total_fiber > 150:
                 product = self.env['product.product'].search([('default_code', '=', 'FIBRA')], limit=1)
                 subtotal = product.list_price * self.total_fiber
@@ -315,7 +279,6 @@ class ProjectTask(models.Model):
                         'due' : fields.Date.today(),
                         }
                 self.contract_id.installment_ids.create(vals)
-
         if self.service_type == 'transfer':
             self.contract_id.location_id.street = self.new_street
             self.contract_id.location_id.street2 = self.new_street2
@@ -330,30 +293,130 @@ class ProjectTask(models.Model):
             self.contract_id.location_id.partner_longitude = self.new_partner_longitude
 
             # Todo comando de activacion de traslado
+        if self.service_type == 'retire':
+            self.retire_onu()
+            self.action_delete_device()
+
+        if self.service_type == 'change_onu':
+            self.install_onu()
+            self.retire_onu()
+            self.action_delete_device()
 
         self.contract_id.partner_latitude = self.subs_partner_latitude
         self.contract_id.partner_longitude = self.subs_partner_longitude
         self.stage_id = self.env.ref('industry_fsm.planning_project_stage_3')
         return res
 
-    @api.onchange('sale_order_id')
-    def _onchange_sale_order_id(self):
-        if self.sale_order_id:
-            self.subs_street = self.sale_order_id.street
-            self.subs_street2 = self.sale_order_id.street2
-            self.subs_country_id = self.sale_order_id.country_id.id
-            self.subs_state_id = self.sale_order_id.state_id.id
-            self.subs_county_id = self.sale_order_id.county_id.id
-            self.subs_district_id = self.sale_order_id.district_id.id
-            self.subs_city = self.sale_order_id.city
-            self.subs_neighborhood_id = self.sale_order_id.neighborhood_id.id
-            self.subs_partner_latitude = self.sale_order_id.partner_latitude
-            self.subs_partner_longitude = self.sale_order_id.partner_longitude
-            self.onu_serial_no = self.sale_order_id.serial_no
-            self.nap = self.sale_order_id.nap
+    @api.onchange('contract_id')
+    def _onchange_contract_id(self):
+        if self.contract_id:
+            self.subs_street = self.contract_id.street
+            self.subs_street2 = self.contract_id.street2
+            self.subs_country_id = self.contract_id.country_id.id
+            self.subs_state_id = self.contract_id.state_id.id
+            self.subs_county_id = self.contract_id.county_id.id
+            self.subs_district_id = self.contract_id.district_id.id
+            self.subs_city = self.contract_id.city
+            self.subs_neighborhood_id = self.contract_id.neighborhood_id.id
+            self.subs_partner_latitude = self.contract_id.partner_latitude
+            self.subs_partner_longitude = self.contract_id.partner_longitude
+            self.onu_serial_no = self.contract_id.serial_no
+            self.nap = self.contract_id.nap
 
-    @api.onchange('onu_serial_ids')
-    def _onchange_onu_serial_ids(self):
-        if self.onu_serial_ids:
-            self.onu_serial_no = self.onu_serial_ids[0].name
+    @api.onchange('onu_serial_id')
+    def _onchange_onu_serial_id(self):
+        if self.onu_serial_id:
+            self.onu_serial_no = self.onu_serial_id.name
+
+    def install_onu(self):
+        # Si es instalación y hay ONUS
+        if not self.onu_serial_id:
+            raise UserError("Debe seleccionar una ONU")
+        if self.nap:
+            raise UserError("Debe ingresar un nap")
+        if not self.precinto:
+            raise UserError("Debe ingresar un precinto")
+        tech_location = self.user_ids[0].stock_location_id
+        client_location = self.company_id.customer_location_id
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.env.ref('stock.picking_type_internal').id,
+            'location_id': tech_location.id,
+            'location_dest_id': client_location.id,
+            'partner_id': self.partner_id.id,
+            'origin': self.name,
+        })
+        for lot in self.onu_serial_id:
+            move = self.env['stock.move'].create({
+                'name': lot.product_id.display_name,
+                'product_id': lot.product_id.id,
+                'product_uom_qty': 1,
+                'product_uom': lot.product_id.uom_id.id,
+                'picking_id': picking.id,
+                'location_id': tech_location.id,
+                'location_dest_id': client_location.id,
+            })
+            self.env['stock.move.line'].create({
+                'move_id': move.id,
+                'product_id': lot.product_id.id,
+                'lot_id': lot.id,
+                'quantity': 1,
+                'product_uom_id': lot.product_id.uom_id.id,
+                'location_id': tech_location.id,
+                'location_dest_id': client_location.id,
+            })
+            # Actualizar contrato en el lote
+            lot.write({'subscription_id': self.contract_id.id})
+            self.contract_id.serial_no = lot.name
+            self.contract_id.onu_serial_id = lot.id
+        picking.action_confirm()
+        picking.action_assign()
+        picking.button_validate()
+        self.contract_id.nap = self.nap
+        self.contract_id.precinto = self.precinto
+
+    def retire_onu(self):
+        tech_location = self.user_ids[0].stock_location_id
+        client_location = self.company_id.customer_location_id
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.env.ref('stock.picking_type_internal').id,
+            'location_id': tech_location.id,
+            'location_dest_id': client_location.id,
+            'partner_id': self.partner_id.id,
+            'origin': self.name,
+        })
+        for lot in self.onu_serial_id:
+            move = self.env['stock.move'].create({
+                'name': lot.product_id.display_name,
+                'product_id': lot.product_id.id,
+                'product_uom_qty': 1,
+                'product_uom': lot.product_id.uom_id.id,
+                'picking_id': picking.id,
+                'location_id': client_location.id,
+                'location_dest_id': tech_location.id,
+            })
+            self.env['stock.move.line'].create({
+                'move_id': move.id,
+                'product_id': lot.product_id.id,
+                'lot_id': lot.id,
+                'quantity': 1,
+                'product_uom_id': lot.product_id.uom_id.id,
+                'location_id': tech_location.id,
+                'location_dest_id': client_location.id,
+            })
+            # Actualizar contrato en el lote
+            lot.write({'subscription_id': self.contract_id.id})
+            self.contract_id.serial_no = lot.name
+            self.contract_id.onu_serial_id = lot.id
+        picking.action_confirm()
+        picking.action_assign()
+        picking.button_validate()
+        self.action_delete_device()
+        self.contract_id.nap = None
+        self.contract_id.precinto = None
+        self.contract_id.serial_no = None
+        self.contract_id.onu_serial_id = None
+
+    def unlink(self):
+        for record in self:
+            raise UserError("No se puede eliminar una Orden de servicio")
 

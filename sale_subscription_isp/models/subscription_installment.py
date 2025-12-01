@@ -813,6 +813,18 @@ class SubscriptionInstallment(models.Model):
             if immediate_term:
                 invoice.invoice_payment_term_id = immediate_term.id
 
+    def adjust_value(self):
+        view = self.env.ref('sale_subscription_isp.view_subscription_adjust_value_form')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Mi formulario',
+            'res_model': 'subscription.installment',
+            'view_mode': 'form',
+            'view_id': view.id,
+            'target': 'new',
+            'res_id': self.id,
+        }
+
     def unlink(self):
         for record in self:
             if record.state == 'paid':

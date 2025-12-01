@@ -468,7 +468,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'subscription_state': '9_to_install',
         }
 
-        self.geo_localize()
+        # self.geo_localize()
         subscription_vals.update({
             'street': self.street,
             'street2': self.street2,
@@ -497,6 +497,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             })
 
         subscription = self.env['sale.order'].create(subscription_vals)
+
         # Confirmar el pedido
         if not subscription.quintil_flag and subscription.state != 'sale':
             try:
@@ -510,9 +511,40 @@ class SubscriptionQuickCreate(models.TransientModel):
                 _logger.warning("No se pudo confirmar la suscripción %s: %s", subscription.name, e)
 
         # Mensaje de éxito con información de la promoción
-        success_message = '🟢 Suscripción creada correctamente.'
+        success_message = '🟢 Suscripción creada correctamente. ' + subscription.contract_number
         if self.promotion_id:
             success_message += f' Con promoción: {self.promotion_id.name}'
+
+        if not subscription.location_id:
+            vals = {'name': subscription.contract_number,
+                    'parent_id': subscription.partner_id.id,
+                    'type': 'other',
+                    'street': self.street,
+                    'street2': self.street2,
+                    'zip': self.zip,
+                    'country_id': self.country_id.id,
+                    'county_id': self.county_id.id,
+                    'district_id': self.district_id.id,
+                    'neighborhood_id': self.neighborhood_id.id,
+                    'partner_latitude': self.partner_latitude,
+                    'partner_longitude': self.partner_longitude, }
+            location = self.env['res.partner'].create(vals)
+            subscription.location_id = location.id
+        else:
+            vals = {'name': subscription.contract_number,
+                    'parent_id': subscription.partner_id.id,
+                    'type': 'other',
+                    'street': self.street,
+                    'street2': self.street2,
+                    'zip': self.zip,
+                    'country_id': self.country_id.id,
+                    'county_id': self.county_id.id,
+                    'district_id': self.district_id.id,
+                    'neighborhood_id': self.neighborhood_id.id,
+                    'partner_latitude': self.partner_latitude,
+                    'partner_longitude': self.partner_longitude, }
+            subscription.location_id.write(vals)
+
 
         self.env['bus.bus']._sendone(
             self.env.user.partner_id,

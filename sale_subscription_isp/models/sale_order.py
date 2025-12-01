@@ -96,6 +96,7 @@ class SaleOrder(models.Model):
     router = fields.Char(string="Router")
     nap = fields.Char(string="Nap")
     serial_no = fields.Char(string="Serial No")
+    onu_serial_id = fields.Many2one('stock.lot')
     ips = fields.Char(string="IPS")
     ipv6s = fields.Char(string="IPv6s")
     macs = fields.Char(string="MACs")
@@ -456,8 +457,6 @@ class SaleOrder(models.Model):
                 else:
                     sub.message_post(body="Error desactivando CATV en SmartOLT")
 
-
-
     def action_add_additional_services(self):
         view = self.env.ref('sale_subscription_isp.view_subscription_additional_service_form')
         return {
@@ -802,4 +801,16 @@ class SaleOrder(models.Model):
                                                                           x.state in ['pending' , 'mora']):
                 amount_total_due += installment.amount_total
             record.amount_total_due = round(amount_total_due,2)
+
+    def action_open_service_orders(self):
+        """Abrir la vista tree de todas las órdenes de servicio."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Órdenes de servicio',
+            'res_model': 'project.task',  # Modelo de las órdenes de servicio
+            'view_mode': 'tree,form',
+            'target': 'current',
+            'domain': [('contract_id', '=', self.id)],        }
+
 
