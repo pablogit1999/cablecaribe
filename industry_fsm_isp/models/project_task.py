@@ -316,6 +316,21 @@ class ProjectTask(models.Model):
                         }
                 self.contract_id.installment_ids.create(vals)
 
+        if self.service_type == 'transfer':
+            self.contract_id.location_id.street = self.new_street
+            self.contract_id.location_id.street2 = self.new_street2
+            self.contract_id.location_id.zip = self.new_zip
+            self.contract_id.location_id.city = self.new_city
+            self.contract_id.location_id.state_id = self.new_state_id
+            self.contract_id.location_id.country_id = self.new_country_id
+            self.contract_id.location_id.county_id = self.new_county_id
+            self.contract_id.location_id.district_id = self.new_district_id
+            self.contract_id.location_id.neighborhood_id = self.new_neighborhood_id
+            self.contract_id.location_id.partner_latitude = self.new_partner_latitude
+            self.contract_id.location_id.partner_longitude = self.new_partner_longitude
+
+            # Todo comando de activacion de traslado
+
         self.contract_id.partner_latitude = self.subs_partner_latitude
         self.contract_id.partner_longitude = self.subs_partner_longitude
         self.stage_id = self.env.ref('industry_fsm.planning_project_stage_3')

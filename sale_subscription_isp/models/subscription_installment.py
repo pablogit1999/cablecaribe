@@ -266,7 +266,7 @@ class SubscriptionInstallment(models.Model):
                                f'Cuota de instalación pagada: {record.amount_total}\n'
                                f'Fecha de pago: {record.payment_date}',
                 'project_id': project.id,
-                'user_ids': [(4, self.env.user.id)],
+                # 'user_ids': [(4, self.env.user.id)],
                 'it_is_an_installation': True,
                 'planned_date_begin': fields.Date.today(),
                 'date_deadline': fields.Date.today(),
@@ -331,6 +331,18 @@ class SubscriptionInstallment(models.Model):
                 'subs_partner_longitude': self.subscription_id.partner_longitude,
             })
             record.service_task_created = True
+            if service_task.service_type == 'transfer':
+                service_task.set_location_info_from_invoice()
+                service_task.new_street = self.new_street
+                service_task.new_street2 = self.new_street2
+                service_task.new_zip = self.new_zip
+                service_task.new_city = self.new_city
+                service_task.new_state_id = self.new_state_id
+                service_task.new_country_id = self.new_country_id
+                service_task.new_county_id = self.new_county_id
+                service_task.new_district_id = self.new_district_id
+                service_task.new_neighborhood_id = self.new_neighborhood_id
+                service_task.new_partner_latitude = self.new_partner_latitude
             return service_task
         return None
 
