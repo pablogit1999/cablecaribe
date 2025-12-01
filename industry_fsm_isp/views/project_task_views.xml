@@ -6,16 +6,16 @@
         <field name="model">project.task</field>
         <field name="inherit_id" ref="project.view_task_form2"/>
         <field name="arch" type="xml">
-            <!-- Colocamos el widget (el botón) en el header, por ejemplo -->
             <xpath expr="//field[@name='tag_ids']" position="after">
-                <field name="it_is_an_installation" string="Instalación" readonly="1"/>
-                <field name="service_type" invisible="it_is_an_installation"/>
-                <field name="reason_id" />
-
+                <field name="it_is_an_installation" string="Instalación" readonly="fsm_done"/>
+                <field name="service_type" invisible="it_is_an_installation" readonly="fsm_done"/>
+                <field name="reason_id" readonly="fsm_done"/>
             </xpath>
+
             <field name="partner_id" position="before">
-                <field name="contract_id"  string="Contrato" readonly="state == '1_done'"/>
+                <field name="contract_id" string="Contrato" readonly="fsm_done"/>
             </field>
+
             <xpath expr="//notebook/page[@name='description_page']" position="after">
                 <page name="installation_tasks_page" string="Información de Equipos">
                     <div class="oe_button_box" name="button_box">
@@ -48,52 +48,62 @@
                                 invisible="not authorize_state"
                                 icon="fa-bolt"/>
                     </div>
+
                     <group>
                         <group string="Equipos instalados">
-                            <field name="onu_serial_domain" invisible="1"/>
+                            <field name="onu_serial_domain" invisible="1" readonly="fsm_done"/>
                             <field name="onu_serial_ids" widget="many2many_tags" readonly="fsm_done"/>
-                            <field name="onu_serial_no" readonly="1"/>
-                            <field name="zone" invisible="1"/>
-                            <field name="odb" invisible="1"/>
-                            <field name="onu_mode"/>
-                            <field name="nap"/>
-                            <field name="precinto"/>
-                            <field name="authorize_state" readonly="True"/>
-                            <field name="onu_activated" readonly="True"/>
-                            <field name="fiber_begin"/>
-                            <field name="fiber_end"/>
-                            <field name="total_fiber"/>
+                            <field name="onu_serial_no" readonly="fsm_done"/>
+                            <field name="zone" invisible="1" readonly="fsm_done"/>
+                            <field name="odb" invisible="1" readonly="fsm_done"/>
+                            <field name="onu_mode" readonly="fsm_done"/>
+                            <field name="nap" readonly="fsm_done"/>
+                            <field name="precinto" readonly="fsm_done"/>
+                            <field name="authorize_state" readonly="fsm_done"/>
+                            <field name="onu_activated" readonly="fsm_done"/>
+                            <field name="fiber_begin" readonly="fsm_done"/>
+                            <field name="fiber_end" readonly="fsm_done"/>
+                            <field name="total_fiber" readonly="fsm_done"/>
                         </group>
-                        <group string="Dirección del servicio" readonly="True">
-                            <field name="subs_street"/>
-                            <field name="subs_street2"/>
-                            <field name="subs_country_id" options='{"no_open": True, "no_create": True}'/>
+
+                        <group string="Dirección del servicio" readonly="1">
+                            <field name="subs_street" readonly="fsm_done"/>
+                            <field name="subs_street2" readonly="fsm_done"/>
+                            <field name="subs_country_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   readonly="fsm_done"/>
                             <field name="subs_state_id"
                                    options='{"no_open": True, "no_create": True}'
-                                   domain="[('country_id', '=', subs_country_id)]"/>
-                            <field name="subs_city" invisible="subs_country_id == %(base.cr)d"/>
+                                   domain="[('country_id', '=', subs_country_id)]"
+                                   readonly="fsm_done"/>
+                            <field name="subs_city"
+                                   invisible="subs_country_id == %(base.cr)d"
+                                   readonly="fsm_done"/>
                             <field name="subs_county_id"
                                    class="o_address_state"
                                    placeholder="Canton"
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="subs_country_id != %(base.cr)d"
                                    domain="[('state_id', '=', subs_state_id)]"
-                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'zip': subs_zip}"/>
+                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'zip': subs_zip}"
+                                   readonly="fsm_done"/>
                             <field name="subs_district_id"
                                    class="o_address_state"
                                    placeholder="District"
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="subs_country_id != %(base.cr)d"
                                    domain="[('county_id', '=', subs_county_id)]"
-                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'county_id': subs_county_id, 'zip': subs_zip}"/>
+                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'county_id': subs_county_id, 'zip': subs_zip}"
+                                   readonly="fsm_done"/>
                             <field name="subs_neighborhood_id"
                                    class="o_address_state"
                                    placeholder="Neighborhood"
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="subs_country_id != %(base.cr)d"
                                    domain="[('district_id', '=', subs_district_id)]"
-                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'county_id': subs_county_id, 'district_id': subs_district_id, 'zip': subs_zip}"/>
-                            <field name="subs_zip" placeholder="ZIP" class="o_address_zip"/>
+                                   context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'county_id': subs_county_id, 'district_id': subs_district_id, 'zip': subs_zip}"
+                                   readonly="fsm_done"/>
+                            <field name="subs_zip" placeholder="ZIP" class="o_address_zip" readonly="fsm_done"/>
 
                             <label for="subs_partner_latitude" string="Geo Location"/>
                             <div>
@@ -102,86 +112,107 @@
                                 <span>Long: <field name="subs_partner_longitude" nolabel="1" class="oe_inline" readonly="fsm_done"/></span>
                                 <br/>
                             </div>
+
                             <widget name="geo_button" invisible="fsm_done" colspan="2"/>
-                            <field name="task_checklist_ok"/>
+                            <field name="task_checklist_ok" readonly="fsm_done"/>
                         </group>
                     </group>
+
                     <group>
-                        <field name="smartolt_message"/>
+                        <field name="smartolt_message" readonly="fsm_done"/>
                     </group>
                 </page>
+
+                <!-- PAGE CAMBIO DE DIRECCIÓN -->
                 <page name="change_location" string="Cambio Dirección">
                     <group>
                         <group string="Dirección Actual">
-                            <field name="old_street" readonly="1"/>
-                            <field name="old_street2" readonly="1"/>
-                            <field name="old_country_id" options='{"no_open": True, "no_create": True}' readonly="1"/>
+                            <field name="old_street" readonly="fsm_done"/>
+                            <field name="old_street2" readonly="fsm_done"/>
+                            <field name="old_country_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   readonly="fsm_done"/>
                             <field name="old_state_id"
                                    options='{"no_open": True, "no_create": True}'
-                                   domain="[('country_id', '=', old_country_id)]" readonly="1"/>
-                            <field name="old_city" invisible="old_country_id == %(base.cr)d" readonly="1"/>
+                                   domain="[('country_id', '=', old_country_id)]"
+                                   readonly="fsm_done"/>
+                            <field name="old_city" invisible="old_country_id == %(base.cr)d" readonly="fsm_done"/>
                             <field name="old_county_id"
                                    class="o_address_state"
                                    placeholder="Canton"
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="old_country_id != %(base.cr)d"
                                    domain="[('state_id', '=', old_state_id)]"
-                                   context="{'country_id': old_country_id, 'state_id': old_state_id}" readonly="1"/>
+                                   context="{'country_id': old_country_id, 'state_id': old_state_id}"
+                                   readonly="fsm_done"/>
                             <field name="old_district_id"
                                    class="o_address_state"
                                    placeholder="District"
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="old_country_id != %(base.cr)d"
                                    domain="[('county_id', '=', old_county_id)]"
-                                   context="{'country_id': old_country_id, 'state_id': old_state_id, 'county_id': old_county_id}" readonly="1"/>
+                                   context="{'country_id': old_country_id, 'state_id': old_state_id, 'county_id': old_county_id}"
+                                   readonly="fsm_done"/>
                             <field name="old_neighborhood_id"
                                    class="o_address_state"
                                    placeholder="Neighborhood"
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="old_country_id != %(base.cr)d"
                                    domain="[('district_id', '=', old_district_id)]"
-                                   context="{'country_id': old_country_id, 'state_id': old_state_id, 'county_id': old_county_id, 'district_id': old_district_id}" readonly="1"/>
+                                   context="{'country_id': old_country_id, 'state_id': old_state_id, 'county_id': old_county_id, 'district_id': old_district_id}"
+                                   readonly="fsm_done"/>
+
                             <label for="old_partner_latitude" string="Geo Location"/>
                             <div>
-                                <span>Lat : <field name="old_partner_latitude" nolabel="1" class="oe_inline" readonly="1"/></span>
+                                <span>Lat : <field name="old_partner_latitude" nolabel="1" class="oe_inline" readonly="fsm_done"/></span>
                                 <br/>
-                                <span>Long: <field name="old_partner_longitude" nolabel="1" class="oe_inline" readonly="1"/></span>
+                                <span>Long: <field name="old_partner_longitude" nolabel="1" class="oe_inline" readonly="fsm_done"/></span>
                                 <br/>
                             </div>
                         </group>
+
                         <group string="Nueva Dirección">
-                            <field name="new_street"/>
-                            <field name="new_street2"/>
-                            <field name="new_country_id" options='{"no_open": True, "no_create": True}'/>
+                            <field name="new_street" readonly="fsm_done"/>
+                            <field name="new_street2" readonly="fsm_done"/>
+                            <field name="new_country_id"
+                                   options='{"no_open": True, "no_create": True}'
+                                   readonly="fsm_done"/>
                             <field name="new_state_id"
                                    options='{"no_open": True, "no_create": True}'
-                                   domain="[('country_id', '=', new_country_id)]"/>
-                            <field name="new_city" invisible="new_country_id == %(base.cr)d"/>
+                                   domain="[('country_id', '=', new_country_id)]"
+                                   readonly="fsm_done"/>
+                            <field name="new_city"
+                                   invisible="new_country_id == %(base.cr)d"
+                                   readonly="fsm_done"/>
                             <field name="new_county_id"
                                    class="o_address_state"
                                    placeholder="Canton"
                                    options='{"no_open": True, "no_create": True}'
                                    domain="[('state_id', '=', new_state_id)]"
-                                   context="{'country_id': new_county_id, 'state_id': new_state_id}"/>
+                                   context="{'country_id': new_country_id, 'state_id': new_state_id}"
+                                   readonly="fsm_done"/>
                             <field name="new_district_id"
                                    class="o_address_state"
                                    placeholder="District"
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="new_country_id != %(base.cr)d"
                                    domain="[('county_id', '=', new_county_id)]"
-                                   context="{'country_id': new_country_id, 'state_id': new_state_id, 'county_id': new_county_id}"/>
+                                   context="{'country_id': new_country_id, 'state_id': new_state_id, 'county_id': new_county_id}"
+                                   readonly="fsm_done"/>
                             <field name="new_neighborhood_id"
                                    class="o_address_state"
                                    placeholder="Neighborhood"
                                    options='{"no_open": True, "no_create": True}'
                                    invisible="new_country_id != %(base.cr)d"
                                    domain="[('district_id', '=', new_district_id)]"
-                                   context="{'country_id': new_country_id, 'state_id': new_state_id, 'county_id': new_county_id, 'district_id': new_district_id}"/>
+                                   context="{'country_id': new_country_id, 'state_id': new_state_id, 'county_id': new_county_id, 'district_id': new_district_id}"
+                                   readonly="fsm_done"/>
+
                             <label for="new_partner_latitude" string="Geo Location"/>
                             <div>
-                                <span>Lat : <field name="new_partner_latitude" nolabel="1" class="oe_inline"/></span>
+                                <span>Lat : <field name="new_partner_latitude" nolabel="1" class="oe_inline" readonly="fsm_done"/></span>
                                 <br/>
-                                <span>Long: <field name="new_partner_longitude" nolabel="1" class="oe_inline"/></span>
+                                <span>Long: <field name="new_partner_longitude" nolabel="1" class="oe_inline" readonly="fsm_done"/></span>
                                 <br/>
                             </div>
                         </group>
