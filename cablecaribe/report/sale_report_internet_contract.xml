@@ -8,106 +8,156 @@
                 <main class="oe_structure">
                     <div class="page">
 
-                        <!-- ENCABEZADO -->
-                        <div style="text-align:center; font-size:14px; font-weight:bold; margin-bottom:5px;">
-                            CABLE CARIBE C.R
-                        </div>
-                        <div style="text-align:center; font-size:11px; margin-bottom:2px;">
-                            Tels.: 27689640 – Tel/Fax: 27688193 – Siquirres, Limón
-                        </div>
-                        <div style="text-align:center; font-size:11px; margin-bottom:10px;">
-                            SIQUIRRES, Tel.: 27587676
-                        </div>
-
-                        <div style="text-align:center; margin-top:5px; margin-bottom:10px; font-size:14px; font-weight:bold;">
-                            ALQUILER DE LÍNEA
-                        </div>
-
-                        <!-- FECHA -->
-                        <table style="width:100%; font-size:11px; text-align:center; margin-bottom:10px;">
+                        <!-- ENCABEZADO EN TRES COLUMNAS HORIZONTALES -->
+                        <table style="width:100%; border-collapse: collapse; margin-bottom:10px;">
                             <tr>
-                                <td>DÍA: 28</td>
-                                <td>MES: 11</td>
-                                <td>AÑO: 2025</td>
+                                <!-- COLUMNA 1: LOGO -->
+                                <td style="vertical-align: top; padding: 5px; width: 20%;">
+                                    <img t-att-src="image_data_uri(res_company.logo)"
+                                                 style="max-height: 350px; max-width: 350px;"
+                                                 class="img img-fluid" alt="Logo" align="center"/>
+                                </td>
+
+                                <!-- COLUMNA 2: TEXTO CENTRAL -->
+                                <td style="vertical-align: top; font-size:16px; font-weight:bold; padding: 5px; text-align: center; width: 60%;">
+                                    <div style="margin-bottom:2px;">
+                                        Tels.: 27689640
+                                    </div>
+                                    <div style="margin-bottom:2px;">
+                                        Tel/Fax: 27688193, SIQUIRRES, LIMÓN
+                                    </div>
+                                    <div style="margin-bottom:10px;">
+                                        SIQUIRRES, Tel.: 27587676
+                                    </div>
+                                    <div style="margin-top:5px; margin-bottom:10px; font-weight:bold;">
+                                        Gracias por Preferirnos
+                                    </div>
+                                </td>
+
+                                <!-- COLUMNA 3: FECHA -->
+                                <!-- COLUMNA 3: FECHA + ALQUILER DE LÍNEA -->
+                                <td style="vertical-align: top; padding: 5px; text-align: right; width: 20%;">
+                                    <!-- ALQUILER DE LÍNEA -->
+                                    <div style="font-size:14px; font-weight:bold; margin-bottom:5px; text-align:center;">
+                                        ALQUILER DE LÍNEA
+                                    </div>
+                                    <!-- TABLA DE FECHA -->
+                                    <table style="border-collapse: collapse; border: 1px solid #000; border-radius: 5px; overflow: hidden; font-size: 11px; margin-top:5px;">
+                                        <tr style="background-color: #000; color: white;">
+                                            <th style="padding: 3px; border: 1px solid #000;">DÍA</th>
+                                            <th style="padding: 3px; border: 1px solid #000;">MES</th>
+                                            <th style="padding: 3px; border: 1px solid #000;">AÑO</th>
+                                        </tr>
+                                        <tr style="color: black;">
+                                            <td style="padding: 3px; text-align: center; border: 1px solid #000;">28</td>
+                                            <td style="padding: 3px; text-align: center; border: 1px solid #000;">11</td>
+                                            <td style="padding: 3px; text-align: center; border: 1px solid #000;">2025</td>
+                                        </tr>
+                                    </table>
+                                </td>
                             </tr>
                         </table>
 
-                        <hr style="border: 1px solid #000; margin: 5px 0;" />
+                        <!-- CONTENEDOR CON ESQUINAS REDONDAS -->
+                        <div style="border:1px solid #000; border-radius:15px; overflow:hidden; width:100%;">
 
-                        <!-- TABLA UNIFICADA: DATOS DEL CLIENTE + SERVICIOS -->
-                        <table style="width:100%; font-size:11px; border-collapse: collapse; margin-bottom:10px; border:1px solid #ccc; border-radius: 10px; overflow: hidden;" border="1">
-                            <tr>
-                                <td colspan="2" style="padding:5px;"><strong>Número de Recibo:</strong> 00098756</td>
-                                <td colspan="2" style="padding:5px;"><strong>Contrato#:</strong> 0041858</td>
-                            </tr>
-                            <tr>
-                                <td colspan="2" style="padding:5px;"><strong>Apellido(s):</strong> BUCARDO LOPEZ</td>
-                                <td colspan="2" style="padding:5px;"><strong>Nombre(s):</strong> ROSA EMILIA</td>
-                            </tr>
-                            <tr>
-                                <td style="padding:5px;"><strong>Iden. Número:</strong> 155819432912</td>
-                                <td style="padding:5px;"><strong>Loc.:</strong> GUACIMO</td>
-                                <td style="padding:5px;"><strong>Manz.:</strong></td>
-                                <td style="padding:5px;"><strong>Dirección:</strong> LIMÓN, GUACIMO POCORA, CARMEN</td>
-                            </tr>
-                            <tr>
-                                <td style="padding:5px;"><strong>Etiqueta y Poste N°:</strong></td>
-                                <td style="padding:5px;"><strong>Barrio:</strong> CARMEN</td>
-                                <td style="padding:5px;"><strong>Teléfono habitación:</strong> 62523147</td>
-                                <td style="padding:5px;"><strong>Teléfono trabajo:</strong> 00000000</td>
-                            </tr>
-                            <tr>
-                                <td colspan="2" style="padding:5px;"><strong>Tarifa:</strong> 13274.34 + IVA</td>
-                                <td colspan="2" style="padding:5px;"><strong>Alquiler adicionales:</strong></td>
-                            </tr>
-                            <!-- CABECERA DE SERVICIOS (FONDO NEGRO) -->
-                            <tr style="background-color:#000; color:#fff;">
-                                <th style="border:1px solid #ccc; padding:5px; text-align:center; border-radius: 10px 10px 0 0;">DESCRIPCIÓN</th>
-                                <th style="border:1px solid #ccc; padding:5px; text-align:center;">TARIFA</th>
-                                <th style="border:1px solid #ccc; padding:5px; text-align:center;">MANTENIM.</th>
-                                <th style="border:1px solid #ccc; padding:5px; text-align:center;">IMP. VENTA</th>
-                                <th style="border:1px solid #ccc; padding:5px; text-align:center; border-radius: 10px 10px 0 0;">MONTO</th>
-                            </tr>
-                            <!-- FILAS DE SERVICIOS -->
-                            <tr>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">50 MEGAS FTTH DUO</td>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">6991.15 + IVA</td>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">1027</td>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">IVA</td>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">7900.00</td>
-                            </tr>
-                            <tr>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">BÁSICO FTTH</td>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">13274.34 + IVA</td>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">1950</td>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">IVA</td>
-                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">15000.00</td>
-                            </tr>
-                            <!-- TOTAL A PAGAR -->
-                            <tr>
-                                <td colspan="4" style="padding:5px; text-align:right; font-weight:bold; font-size:13px;">TOTAL A PAGAR:</td>
-                                <td style="padding:5px; text-align:center; font-weight:bold; font-size:13px;">¢22,900</td>
-                            </tr>
-                        </table>
+                            <!-- TABLA INTERNA (sin border radius, sin overflow) -->
+                            <table style="width:100%; font-size:11px; border-collapse: collapse; margin-bottom:0;" border="1">
 
-                        <hr style="border: 1px solid #000; margin: 5px 0;" />
+                                <tr>
+                                    <td colspan="5" style="padding:5px; border:1px solid #000;"><strong>Número de Recibo:</strong> 00098756</td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="5" style="padding:5px; border:1px solid #000;"><strong>Contrato#:</strong> 0041858</td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="3" style="padding:5px; border:1px solid #000;"><strong>Apellido(s):</strong> BUCARDO LOPEZ</td>
+                                    <td colspan="2" style="padding:5px; border:1px solid #000;"><strong>Nombre(s):</strong> ROSA EMILIA</td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="2" style="padding:5px; border:1px solid #000;"><strong>Iden. Número:</strong> 155819432912</td>
+                                    <td colspan="2" style="padding:5px; border:1px solid #000;"><strong>Loc.:</strong> GUACIMO</td>
+                                    <td style="padding:5px; border:1px solid #000;"><strong>Manz.:</strong></td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="5" style="padding:5px; border:1px solid #000;"><strong>Dirección:</strong> LIMÓN, GUACIMO POCORA, CARMEN</td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="3" style="padding:5px; border:1px solid #000;"><strong>Etiqueta y Poste N°:</strong></td>
+                                    <td colspan="2" style="padding:5px; border:1px solid #000;"><strong>Barrio:</strong> CARMEN</td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="3" style="padding:5px; border:1px solid #000;"><strong>Teléfono habitación:</strong> 62523147</td>
+                                    <td colspan="2" style="padding:5px; border:1px solid #000;"><strong>Teléfono trabajo:</strong> 00000000</td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="5" style="padding:5px; border:1px solid #000;"><strong>Tarifa:</strong> 13274.34 + IVA</td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="5" style="padding:5px; border:1px solid #000;"><strong>Alquiler adicionales:</strong></td>
+                                </tr>
+
+                                <!-- CABECERA NEGRA -->
+                                <tr style="background-color:#000; color:#fff;">
+                                    <th style="border:1px solid #000; padding:5px; text-align:center;">DESCRIPCIÓN</th>
+                                    <th style="border:1px solid #000; padding:5px; text-align:center;">TARIFA</th>
+                                    <th style="border:1px solid #000; padding:5px; text-align:center;">MANTENIM.</th>
+                                    <th style="border:1px solid #000; padding:5px; text-align:center;">IMP. VENTA</th>
+                                    <th style="border:1px solid #000; padding:5px; text-align:center;">MONTO</th>
+                                </tr>
+
+                                <tr>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">50 MEGAS FTTH DUO</td>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">6991.15 + IVA</td>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">1027</td>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">IVA</td>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">7900.00</td>
+                                </tr>
+
+                                <tr>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">BÁSICO FTTH</td>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">13274.34 + IVA</td>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">1950</td>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">IVA</td>
+                                    <td style="border:1px solid #000; padding:5px; text-align:center;">15000.00</td>
+                                </tr>
+
+                                <tr>
+                                    <td colspan="5" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
+                                        TOTAL A PAGAR
+                                    </td>
+                                </tr>
+
+                            </table>
+
+                        </div>
+
+                        <br/><br/>
 
                         <!-- CUADRO CON ESQUINAS REDONDEADAS (DESDE ALQUILER DE LÍNEA HASTA CLÁUSULA DE PERMANENCIA) -->
-                        <div style="border:1px solid #ccc; border-radius: 10px; padding:10px; margin-bottom:10px; background-color:#fff;">
+                        <div style="border:1px solid #000; border-radius: 10px; padding:10px; margin-bottom:10px; background-color:#fff;">
                             <div style="font-size:11px; line-height:1.3; margin-bottom:5px;">
-                                <strong>ALQUILER DE LÍNEA:</strong> ¢5,000<br/>
-                                <strong>CÓDIGO PARA PAGO EN LÍNEA:</strong> 3012501<br/>
-                                <strong>Próximo pago de mensualidad:</strong> Del 1 al 11 de FEBRERO ¢15000.<br/>
+                                <strong>ALQUILER DE LÍNEA:</strong> ¢5,000<br/><br/>
+                                <strong>CÓDIGO PARA PAGO EN LÍNEA:</strong> 3012501<br/><br/>
+                                <strong>Próximo pago de mensualidad:</strong> Del 1 al 11 de FEBRERO ¢15000.<br/><br/>
                                 <strong>PUNTOS DE PAGO:</strong> BANCO NACIONAL, BCR, BN SERVICIOS, TUCÁN, PALI, MAXI, MEGASUPER, SINPE MÓVIL 61968074<br/><br/>
-                                <strong>REPORTES AL:</strong> 27687676 (Extensiones 101, 102, 116, 117) WHATSAPP 27687676 (mensaje de texto)<br/>
-                                <strong>FACEBOOK:</strong> CABLE CARIBE C.R<br/>
+                                <strong>REPORTES AL:</strong> 27687676 (Extensiones 101, 102, 116, 117) WHATSAPP 27687676 (mensaje de texto)<br/><br/>
+                                <strong>FACEBOOK:</strong> CABLE CARIBE C.R<br/><br/>
                                 <strong>LÍNEA GRATUITA:</strong> 800 2768306<br/><br/>
                                 <strong>Nota:</strong> Si su instalación sobrepasa los 150 m de cable de fibra, deberá asumir el pago del cable adicional por un costo de ¢60 el metro.<br/>
                                 En caso de desconexión del servicio, deberá devolver el equipo a la empresa. Este contrato no tiene cláusula de permanencia.
                             </div>
                         </div>
 
-                        <hr style="border: 1px solid #000; margin: 5px 0;" />
+                        <br/>
 
                         <!-- FIRMAS -->
                         <table style="width:100%; text-align:center; margin-top:10px; font-size:11px; border-radius: 5px; overflow: hidden;" border="0">
@@ -125,11 +175,11 @@
                             </tr>
                         </table>
 
-                        <hr style="border: 1px solid #000; margin: 10px 0;" />
+                        <div style="page-break-before: always;"></div>
 
                         <!-- CLÁUSULAS COMPLETAS -->
                         <div style="font-size:10px; text-align:justify; line-height:1.3; margin-top:10px;">
-                            <p style="margin:0;"><strong>CLÁUSULAS QUE RIGEN ESTE CONTRATO</strong></p>
+                            <p style="margin:0; text-align:center;"><strong>CLÁUSULAS QUE RIGEN ESTE CONTRATO</strong></p>
                             <p style="margin:0;">1.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar al momento de la firma de este contrato el Alquiler de la Línea y el Ajuste de la mensualidad del mes correspondiente, posteriormente los días 30 de cada mes que termina la mensualidad del mes siguiente, en el domicilio de CABLE CARIBE/ Esquina sureste del mercado municipal de Siquirres.</p>
                             <p style="margin:0;">2.- Como ABONADO DE CABLE CARIBE, me constituyo depositario del equipo de CABLE CARIBE y me comprometo a cuidarlo con el esmero necesario.</p>
                             <p style="margin:0;">3.- Como ABONADO DE CABLE CARIBE, me obligo a notificar a CABLE CARIBE, cualquier desperfecto en la operación o buen funcionamiento del equipo que se me ha suministrado.</p>
@@ -157,11 +207,9 @@
 
                         <hr style="border: 1px solid #000; margin: 10px 0;" />
 
-                        <!-- PIE DE PÁGINA -->
-                        <div style="text-align:right; font-size:10px; margin-top:15px; color:#666;">
-                            +506 2768 7676 | factura@cablcaribecr.com | 3101182225<br/>
-                            <strong>Página : 1/1</strong>
-                        </div>
+
+                    </div>
+                    <div class="page">
 
                     </div>
                 </main>
