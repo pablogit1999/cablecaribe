@@ -90,3 +90,46 @@ class ProjectTask(models.Model):
     new_neighborhood_id = fields.Many2one("res.country.neighborhood", string="Barrio", readonly=False)
     new_partner_latitude = fields.Float(string='Latitud', digits=(10, 7), readonly=False)
     new_partner_longitude = fields.Float(string='Longitud', digits=(10, 7), readonly=False)
+
+    @api.onchange('contract_id', 'service_type')
+    def _onchange_contract_service(self):
+        if self.service_type == 'transfer':
+            self.set_location_info()
+
+
+    def set_location_info(self):
+        for record in self:
+            record.old_street = record.contract_id.location_id.street
+            record.old_street2 = record.contract_id.location_id.street2
+            record.old_zip = record.contract_id.location_id.zip
+            record.old_city = record.contract_id.location_id.city
+            record.old_state_id = record.contract_id.location_id.state_id
+            record.old_country_id = record.contract_id.location_id.country_id
+            record.old_county_id = record.contract_id.location_id.county_id
+            record.old_district_id = record.contract_id.location_id.district_id
+            record.old_neighborhood_id = record.contract_id.location_id.neighborhood_id
+            record.old_partner_latitude = record.contract_id.location_id.partner_latitude
+
+            record.new_street = record.contract_id.location_id.street
+            record.new_street2 = record.contract_id.location_id.street2
+            record.new_zip = record.contract_id.location_id.zip
+            record.new_city = record.contract_id.location_id.city
+            record.new_state_id = record.contract_id.location_id.state_id
+            record.new_country_id = record.contract_id.location_id.country_id
+            record.new_county_id = record.contract_id.location_id.county_id
+            record.new_district_id = record.contract_id.location_id.district_id
+            record.new_neighborhood_id = record.contract_id.location_id.neighborhood_id
+            record.new_partner_latitude = record.contract_id.location_id.partner_latitude
+
+    def set_location_info_from_invoice(self):
+        for record in self:
+            record.old_street = record.contract_id.location_id.street
+            record.old_street2 = record.contract_id.location_id.street2
+            record.old_zip = record.contract_id.location_id.zip
+            record.old_city = record.contract_id.location_id.city
+            record.old_state_id = record.contract_id.location_id.state_id
+            record.old_country_id = record.contract_id.location_id.country_id
+            record.old_county_id = record.contract_id.location_id.county_id
+            record.old_district_id = record.contract_id.location_id.district_id
+            record.old_neighborhood_id = record.contract_id.location_id.neighborhood_id
+            record.old_partner_latitude = record.contract_id.location_id.partner_latitude
