@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <template id="sale_order_cable_caribe_document">
+            <t t-call="web.external_layout">
+
+                <main class="oe_structure">
+                    <div class="page">
+
+                        <!-- ENCABEZADO -->
+                        <div style="text-align:center; font-size:14px; font-weight:bold; margin-bottom:5px;">
+                            CABLE CARIBE C.R
+                        </div>
+                        <div style="text-align:center; font-size:11px; margin-bottom:2px;">
+                            Tels.: 27689640 – Tel/Fax: 27688193 – Siquirres, Limón
+                        </div>
+                        <div style="text-align:center; font-size:11px; margin-bottom:10px;">
+                            SIQUIRRES, Tel.: 27587676
+                        </div>
+
+                        <div style="text-align:center; margin-top:5px; margin-bottom:10px; font-size:14px; font-weight:bold;">
+                            ALQUILER DE LÍNEA
+                        </div>
+
+                        <!-- FECHA -->
+                        <table style="width:100%; font-size:11px; text-align:center; margin-bottom:10px;">
+                            <tr>
+                                <td>DÍA: 28</td>
+                                <td>MES: 11</td>
+                                <td>AÑO: 2025</td>
+                            </tr>
+                        </table>
+
+                        <hr style="border: 1px solid #000; margin: 5px 0;" />
+
+                        <!-- TABLA UNIFICADA: DATOS DEL CLIENTE + SERVICIOS -->
+                        <table style="width:100%; font-size:11px; border-collapse: collapse; margin-bottom:10px; border:1px solid #ccc; border-radius: 10px; overflow: hidden;" border="1">
+                            <tr>
+                                <td colspan="2" style="padding:5px;"><strong>Número de Recibo:</strong> 00098756</td>
+                                <td colspan="2" style="padding:5px;"><strong>Contrato#:</strong> 0041858</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="padding:5px;"><strong>Apellido(s):</strong> BUCARDO LOPEZ</td>
+                                <td colspan="2" style="padding:5px;"><strong>Nombre(s):</strong> ROSA EMILIA</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:5px;"><strong>Iden. Número:</strong> 155819432912</td>
+                                <td style="padding:5px;"><strong>Loc.:</strong> GUACIMO</td>
+                                <td style="padding:5px;"><strong>Manz.:</strong></td>
+                                <td style="padding:5px;"><strong>Dirección:</strong> LIMÓN, GUACIMO POCORA, CARMEN</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:5px;"><strong>Etiqueta y Poste N°:</strong></td>
+                                <td style="padding:5px;"><strong>Barrio:</strong> CARMEN</td>
+                                <td style="padding:5px;"><strong>Teléfono habitación:</strong> 62523147</td>
+                                <td style="padding:5px;"><strong>Teléfono trabajo:</strong> 00000000</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="padding:5px;"><strong>Tarifa:</strong> 13274.34 + IVA</td>
+                                <td colspan="2" style="padding:5px;"><strong>Alquiler adicionales:</strong></td>
+                            </tr>
+                            <!-- CABECERA DE SERVICIOS (FONDO NEGRO) -->
+                            <tr style="background-color:#000; color:#fff;">
+                                <th style="border:1px solid #ccc; padding:5px; text-align:center; border-radius: 10px 10px 0 0;">DESCRIPCIÓN</th>
+                                <th style="border:1px solid #ccc; padding:5px; text-align:center;">TARIFA</th>
+                                <th style="border:1px solid #ccc; padding:5px; text-align:center;">MANTENIM.</th>
+                                <th style="border:1px solid #ccc; padding:5px; text-align:center;">IMP. VENTA</th>
+                                <th style="border:1px solid #ccc; padding:5px; text-align:center; border-radius: 10px 10px 0 0;">MONTO</th>
+                            </tr>
+                            <!-- FILAS DE SERVICIOS -->
+                            <tr>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">50 MEGAS FTTH DUO</td>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">6991.15 + IVA</td>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">1027</td>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">IVA</td>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">7900.00</td>
+                            </tr>
+                            <tr>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">BÁSICO FTTH</td>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">13274.34 + IVA</td>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">1950</td>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">IVA</td>
+                                <td style="border:1px solid #ccc; padding:5px; text-align:center;">15000.00</td>
+                            </tr>
+                            <!-- TOTAL A PAGAR -->
+                            <tr>
+                                <td colspan="4" style="padding:5px; text-align:right; font-weight:bold; font-size:13px;">TOTAL A PAGAR:</td>
+                                <td style="padding:5px; text-align:center; font-weight:bold; font-size:13px;">¢22,900</td>
+                            </tr>
+                        </table>
+
+                        <hr style="border: 1px solid #000; margin: 5px 0;" />
+
+                        <!-- CUADRO CON ESQUINAS REDONDEADAS (DESDE ALQUILER DE LÍNEA HASTA CLÁUSULA DE PERMANENCIA) -->
+                        <div style="border:1px solid #ccc; border-radius: 10px; padding:10px; margin-bottom:10px; background-color:#fff;">
+                            <div style="font-size:11px; line-height:1.3; margin-bottom:5px;">
+                                <strong>ALQUILER DE LÍNEA:</strong> ¢5,000<br/>
+                                <strong>CÓDIGO PARA PAGO EN LÍNEA:</strong> 3012501<br/>
+                                <strong>Próximo pago de mensualidad:</strong> Del 1 al 11 de FEBRERO ¢15000.<br/>
+                                <strong>PUNTOS DE PAGO:</strong> BANCO NACIONAL, BCR, BN SERVICIOS, TUCÁN, PALI, MAXI, MEGASUPER, SINPE MÓVIL 61968074<br/><br/>
+                                <strong>REPORTES AL:</strong> 27687676 (Extensiones 101, 102, 116, 117) WHATSAPP 27687676 (mensaje de texto)<br/>
+                                <strong>FACEBOOK:</strong> CABLE CARIBE C.R<br/>
+                                <strong>LÍNEA GRATUITA:</strong> 800 2768306<br/><br/>
+                                <strong>Nota:</strong> Si su instalación sobrepasa los 150 m de cable de fibra, deberá asumir el pago del cable adicional por un costo de ¢60 el metro.<br/>
+                                En caso de desconexión del servicio, deberá devolver el equipo a la empresa. Este contrato no tiene cláusula de permanencia.
+                            </div>
+                        </div>
+
+                        <hr style="border: 1px solid #000; margin: 5px 0;" />
+
+                        <!-- FIRMAS -->
+                        <table style="width:100%; text-align:center; margin-top:10px; font-size:11px; border-radius: 5px; overflow: hidden;" border="0">
+                            <tr>
+                                <td style="vertical-align:top; padding-right:40px; text-align:center;">
+                                    ________________________________<br/>
+                                    <span style="font-size:10px;">BUCARDO LOPEZ ROSA EMILIA</span><br/>
+                                    <span style="font-size:10px;">SUSCRIPTOR</span>
+                                </td>
+                                <td style="vertical-align:top; text-align:center;">
+                                    ________________________________<br/>
+                                    <span style="font-size:10px;">OFICINA MATRIZ</span><br/>
+                                    <span style="font-size:10px;">REPRESENTANTE DE VENTAS</span>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <hr style="border: 1px solid #000; margin: 10px 0;" />
+
+                        <!-- CLÁUSULAS COMPLETAS -->
+                        <div style="font-size:10px; text-align:justify; line-height:1.3; margin-top:10px;">
+                            <p style="margin:0;"><strong>CLÁUSULAS QUE RIGEN ESTE CONTRATO</strong></p>
+                            <p style="margin:0;">1.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar al momento de la firma de este contrato el Alquiler de la Línea y el Ajuste de la mensualidad del mes correspondiente, posteriormente los días 30 de cada mes que termina la mensualidad del mes siguiente, en el domicilio de CABLE CARIBE/ Esquina sureste del mercado municipal de Siquirres.</p>
+                            <p style="margin:0;">2.- Como ABONADO DE CABLE CARIBE, me constituyo depositario del equipo de CABLE CARIBE y me comprometo a cuidarlo con el esmero necesario.</p>
+                            <p style="margin:0;">3.- Como ABONADO DE CABLE CARIBE, me obligo a notificar a CABLE CARIBE, cualquier desperfecto en la operación o buen funcionamiento del equipo que se me ha suministrado.</p>
+                            <p style="margin:0;">4.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar los costos de reparación del equipo suministrado por CABLE CARIBE cuando se demuestre que se han causado cambios, que no sean propios del uso normal de CABLE CARIBE. Las reparaciones del equipo de CABLE CARIBE, serán ejecutadas únicamente por sus representantes.</p>
+                            <p style="margin:0;">5.- Como ABONADO DE CABLE CARIBE, en caso de retiro de servicio, autorizo a que dicha empresa pueda retirar el equipo cuando lo considere oportuno.</p>
+                            <p style="margin:0;">6.- Como ABONADO DE CABLE CARIBE, autorizo a CABLE CARIBE a hacer las instalaciones y revisiones necesarias dentro y fuera (casa de habitación o local) por medio de su personal debidamente identificado.</p>
+                            <p style="margin:0;">7.- Como ABONADO DE CABLE CARIBE, me obligo a notificar de inmediato a CABLE CARIBE cualquier cambio de domicilio, que requiera traslado o retiro de equipos.</p>
+                            <p style="margin:0;">8.- Como ABONADO DE CABLE CARIBE, me responsabilizo del equipo de CABLE CARIBE, cuyo valor es de $200 o su equivalente en colones, los cuales pagaré en caso de extravío o destrucción del mismo (robo, incendio u otros).</p>
+                            <p style="margin:0;">9.- CABLE CARIBE instalará el servicio solicitado en este documento, siempre y cuando en el sector del domicilio del abonado exista cobertura de tendido de cable. En caso que para la instalación de este servicio sea necesario ampliar el tendido de cable, CABLE CARIBE le avisará oportunamente para convenir eventual costo adicional o devolución del dinero que haya pagado por este contrato.</p>
+                            <p style="margin:0;">10.- Como ABONADO DE CABLE CARIBE, me obligo en caso de que el sector tenga tendido de cable y después de firmar el contrato, posteriormente decido no instalarlo, a cancelar la suma de ¢2,500 de gastos administrativos deducibles del pago del monto cancelado.</p>
+                            <p style="margin:0;">11.- CABLE CARIBE establece como período o plazo de instalación de este contrato, un lapso de 10 días hábiles.</p>
+                            <p style="margin:0;">12.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar el pago de las cuotas mensuales por servicio de cable las cuales están sujetas a ajustes semestrales (este ajuste se realizará en junio y diciembre cada año).</p>
+                            <p style="margin:0;">13.- Como ABONADO DE CABLE CARIBE, y por ser dicha empresa propietaria del equipo, cuando la misma lo requiera lo autorizo a realizar visitas de inspección del equipo del cual soy depositario en lugar donde se encuentran los mismos.</p>
+                            <p style="margin:0;">14.- Como ABONADO DE CABLE CARIBE, en mi condición de depositario me obligo a que el equipo adicional permanezca en el domicilio señalado en este documento.</p>
+                            <p style="margin:0;">15.- Como ABONADO DE CABLE CARIBE, en mi condición asumo la responsabilidad civil y penal ante CABLE CARIBE del perjuicio que eventualmente pueda ocasionar, por el hecho de que bajo mi conocimiento, un tercero ajeno a este contrato haga uso del equipo para captar la señal del que recibo. Se multa con 300.000 colones.</p>
+                            <p style="margin:0;">16.- CABLE CARIBE, no asume responsabilidad alguna por interrupciones o deficiencias justificadas en calidad del servicio ocasiones por causas ajenas a nuestro control (Caso Fortuito - Fuerza Mayor).</p>
+                            <p style="margin:0;">17.- Como ABONADO DE CABLE CARIBE, en forma expresa asumo la responsabilidad por la eventual solicitud ante esta empresa por programas de televisión selectivos especiales, por lo tanto la libero desde ya de cualquier responsabilidad con relación al contenido dichos programas.</p>
+                            <p style="margin:0;">18.- CABLE CARIBE, se reserva el derecho de cambiar parcial o total la programación sin previo aviso.</p>
+                            <p style="margin:0;">19.- La instalación que realiza CABLE CARIBE será externa y lo mejor disimulada posible.</p>
+                            <p style="margin:0;">20.- Toda condición especial del contrato de suscripción que no se indique en el espacio de observaciones, no será compromiso formal de CABLE CARIBE.</p>
+                            <p style="margin:0;">21.- El incumplimiento de cualquiera de estas cláusulas o el atraso en el pago mensual es motivo suficiente para la suspensión del servicio.</p>
+                            <p style="margin:0;">22.- Después del día 11 del mes en curso, si no se ha cancelado, se cobrará un recargo. SIN EXCEPCIÓN.</p>
+                            <p style="margin:0;">23.- CABLE CARIBE, al instalar correctamente su equipo, lo dará por recibido por él ABONADO en perfecto estado y la firma en la orden de Instalación así lo aprobará. El original de la orden de Instalación, debidamente firmado por el abonado, tendrá los mismos efectos de cobro de la factura comercial, según lo dispuesto por el artículo 460 del Código del Comercio.</p>
+                        </div>
+
+                        <hr style="border: 1px solid #000; margin: 10px 0;" />
+
+                        <!-- PIE DE PÁGINA -->
+                        <div style="text-align:right; font-size:10px; margin-top:15px; color:#666;">
+                            +506 2768 7676 | factura@cablcaribecr.com | 3101182225<br/>
+                            <strong>Página : 1/1</strong>
+                        </div>
+
+                    </div>
+                </main>
+
+            </t>
+        </template>
+
+    </data>
+</odoo>
