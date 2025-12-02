@@ -145,6 +145,14 @@ class SaleOrder(models.Model):
     location_id = fields.Many2one('res.partner', compute='compute_location', string='Ubicación', store=True)
     dummy_compute_location = fields.Boolean('Calcular Ubicación')
 
+    pon = fields.Char()
+    catv = fields.Char()
+    signals = fields.Char()
+    u_outage = fields.Char()
+    u_reconnection = fields.Char()
+    onu_type = fields.Char()
+    onu_state = fields.Char()
+
     @api.depends('partner_id', 'contract_number', 'dummy_compute_location')
     def compute_location(self):
         for record in self:
@@ -814,3 +822,29 @@ class SaleOrder(models.Model):
             'domain': [('contract_id', '=', self.id)],        }
 
 
+    def action_full_status(self):
+        for sub in self:
+            company = sub.company_id
+            conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+            json_data= conn.get_onu_full_status_info(self.serial_no)
+            if json_data and json_data['response_code'] == 'success':
+                data = json_data['data']['full_status_json']
+                signals =  data['Optical status']
+                sub.signals = f"{signals['OLT Rx']} / {signals['ONU Rx']}"
+                catv = data['ONU CATV port']
+                sub.catv = f"{catv['State']}"
+                details = data['ONU details']
+                sub.onu_type = details['Type']
+                sub.pon = details['Current channel']
+                sub.onu_state = f"{details['Phase state']} / {details['Online Duration']}"
+                history = data['History']
+                if history:
+                    last_key = next(reversed(history))
+                    last_value = history[last_key]
+                    sub.u_reconnection = last_value['Auth at']
+                    sub.u_outage = last_value['Offline at']
+            json_data = conn.get_onu_details(self.serial_no)
+            if json_data and json_data['response_code'] == 'success':
+                sub.ips = json_data['data']['onu_details']['ip_address']
+                sub.olt = json_data['data']['onu_details']['olt_name']
+                sub.vlan = json_data['data']['onu_details']['vlan']
