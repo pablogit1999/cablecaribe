@@ -68,6 +68,9 @@ class CableCaribePlan(models.Model):
         string='SOP',
         digits=(16, 6),
         required=False)
+    sop_with_taxes = fields.Float(
+        string='SOP con impuestos',
+    )
     subtotal = fields.Float(
         string='SubTotal',
         digits=(16, 6),
@@ -108,6 +111,9 @@ class CableCaribePlan(models.Model):
         string='SOP',
         digits=(16, 6),
         required=False)
+    sop_with_taxes_duo = fields.Float(
+        string='SOP con impuestos',
+    )
     subtotal_duo = fields.Float(
         string='SubTotal',
         digits=(16, 6),
@@ -244,6 +250,7 @@ class CableCaribePlan(models.Model):
                 'tv_amount': tv_amount,
                 'plan_amount': plan_amount,
                 'sop_amount': sop_amount/ tax_factor,
+                'sop_with_taxes': sop_amount,
                 'subtotal': subtotal,
                 'amount_911': amount_911,
                 'amount_red_cross': amount_red_cross,
@@ -256,6 +263,7 @@ class CableCaribePlan(models.Model):
                 'tv_amount_duo': tv_amount_duo,
                 'plan_amount_duo': plan_amount_duo,
                 'sop_amount_duo': sop_amount_duo/ tax_factor,
+                'sop_with_taxes_duo': sop_amount_duo,
                 'subtotal_duo': subtotal_duo,
                 'amount_911_duo': amount_911_duo,
                 'amount_red_cross_duo': amount_red_cross_duo,
@@ -277,6 +285,7 @@ class CableCaribePlan(models.Model):
                 record.tv = simple['tv_amount']
                 record.plan = simple['plan_amount']
                 record.sop = simple['sop_amount']
+                record.sop_with_taxes = simple['sop_with_taxes']
                 record.subtotal = simple['subtotal']
                 record.iva = simple['iva']
                 record.tax_911 = simple['amount_911']
@@ -291,11 +300,41 @@ class CableCaribePlan(models.Model):
                 record.tv_duo = duo['tv_amount_duo']
                 record.plan_duo = duo['plan_amount_duo']
                 record.sop_duo = duo['sop_amount_duo']
+                record.sop_with_taxes_duo = duo['sop_with_taxes_duo']
                 record.subtotal_duo = duo['subtotal_duo']
                 record.iva_duo = duo['iva_duo']
                 record.tax_911_duo = duo['amount_911_duo']
                 record.tax_red_cross_duo = duo['amount_red_cross_duo']
                 record.total_duo = duo['total_duo']
+
+    @api.model
+    def _get_plan_breakdown_from_dict(self, price_dict, plan_type):
+        """Recibe price_dict y el tipo de plan, y devuelve un dict
+        con los montos normalizados para TV, Internet, SOP e impuestos.
+        """
+        # Determinar si usamos simple o dúo
+        if plan_type in ('tv', 'simple'):
+            src = price_dict.get('simple', {}) or {}
+            return {
+                'amount_tv': src.get('tv_amount', 0.0),
+                'amount_internet': src.get('internet_amount', 0.0),
+                'amount_sop': src.get('sop_amount', 0.0),
+                'amount_sop_with_taxes': src.get('sop_with_taxes', 0.0),
+                'tax_iva': src.get('iva', 0.0),
+                'tax_911': src.get('amount_911', 0.0),
+                'tax_red_cross': src.get('amount_red_cross', 0.0),
+            }
+        else:
+            src = price_dict.get('duo', {}) or {}
+            return {
+                'amount_tv': src.get('tv_amount_duo', 0.0),
+                'amount_internet': src.get('internet_amount_duo', 0.0),
+                'amount_sop': src.get('sop_amount_duo', 0.0),
+                'amount_sop_with_taxes': src.get('sop_with_taxes_duo', 0.0),
+                'tax_iva': src.get('iva_duo', 0.0),
+                'tax_911': src.get('amount_911_duo', 0.0),
+                'tax_red_cross': src.get('amount_red_cross_duo', 0.0),
+            }
 
     def action_calculate_price(self):
         for record in self:
