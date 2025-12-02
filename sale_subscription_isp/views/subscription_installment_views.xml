@@ -77,6 +77,8 @@
                             <field name="subscription_id"/>
                             <field name="contract_number"/>
                             <field name="partner_id"/>
+                            <field name="original_installment_id" invisible="not is_overdue_fee"/>
+                            <field name="is_overdue_fee" invisible="not is_overdue_fee"/>
                             <field name="is_installation_fee" invisible="1"/>
                             <field name="promotion_applied" invisible="1"/>
                         </group>
