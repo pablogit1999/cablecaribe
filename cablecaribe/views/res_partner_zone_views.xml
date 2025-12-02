@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_partner_zone_tree" model="ir.ui.view">
+        <field name="name">res.partner.zone.tree</field>
+        <field name="model">res.partner.zone</field>
+        <field name="arch" type="xml">
+            <tree string="Zonas" editable="bottom">
+                <field name="name"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_res_partner_zone_form" model="ir.ui.view">
+        <field name="name">res.partner.zone.form</field>
+        <field name="model">res.partner.zone</field>
+        <field name="arch" type="xml">
+            <form string="Zona">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <menuitem
+        id="menu_res_partner_zone_root"
+        name="Zonas"
+        parent="contacts.menu_localisation"
+        sequence="6"
+        action="action_res_partner_zone"/>
+
+    <record id="action_res_partner_zone" model="ir.actions.act_window">
+        <field name="name">Zonas</field>
+        <field name="res_model">res.partner.zone</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

@@ -2,8 +2,8 @@
     "name": "Cable Caribe customizations",
     "summary": """""",
     "description": """
-    Personalizaciones para la integración de Cable Caribe con Odoo.
-    """,
+                       Personalizaciones para la integración de Cable Caribe con Odoo.
+                       """,
     "author": "Manexware S.A",
     "website": "https://www.manexware.com/",
     "support": "soporte@manexware.com",
@@ -12,8 +12,12 @@
     "version": "17.0.1.0.1",
     "depends": ["cr_electronic_invoice", "hr", "queue_job"],
     "data": [
+        "security/ir.model.access.csv",
         "data/ir_cron.xml",
         "views/res_partner.xml",
+        "views/res_partner_zone_views.xml",
+        "report/sale_report_internet_contract.xml",
+        "report/sale_report_actions.xml",
     ],
     "cloc_exclude": [
         "./**/*",
