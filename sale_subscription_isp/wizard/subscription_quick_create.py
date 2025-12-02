@@ -435,18 +435,6 @@ class SubscriptionQuickCreate(models.TransientModel):
             }
             partner = self.env['res.partner'].create(partner_vals)
         partner.geo_localize()
-        # Obtener precios del plan
-        prices = self.smartolt_plan_id._calculate_price(self.quintil_flag, None)
-
-        if self.plan_type == 'simple':
-            price_internet = prices['simple']['internet_amount']
-            price_tv = 0.00
-        else:
-            price_internet = prices['duo']['internet_amount_duo']
-            price_tv = prices['duo']['tv_amount_duo']
-        if self.smartolt_plan_id.only_tv:
-            price_internet = 0.00
-            price_tv = prices['simple']['subtotal']
         # Crear la suscripción con promoción aplicada COMPLETAMENTE
         subscription_vals = {
             'partner_id': partner.id,
@@ -456,9 +444,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'payment_term_id': self.payment_term_id.id,
             'next_invoice_date': self.start_date + relativedelta(months=1),
             'start_date': self.start_date,
-            'price_internet': price_internet,
             'plan_type': self.plan_type,
-            'price_tv': price_tv,
             'subsidy_months': 0,
             'contract_number': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
             'customer_type': self.customer_type,
@@ -468,7 +454,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'subscription_state': '9_to_install',
         }
 
-        self.geo_localize()
+        # self.geo_localize()
         subscription_vals.update({
             'street': self.street,
             'street2': self.street2,
@@ -497,6 +483,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             })
 
         subscription = self.env['sale.order'].create(subscription_vals)
+
         # Confirmar el pedido
         if not subscription.quintil_flag and subscription.state != 'sale':
             try:
@@ -510,9 +497,40 @@ class SubscriptionQuickCreate(models.TransientModel):
                 _logger.warning("No se pudo confirmar la suscripción %s: %s", subscription.name, e)
 
         # Mensaje de éxito con información de la promoción
-        success_message = '🟢 Suscripción creada correctamente.'
+        success_message = '🟢 Suscripción creada correctamente. ' + subscription.contract_number
         if self.promotion_id:
             success_message += f' Con promoción: {self.promotion_id.name}'
+
+        if not subscription.location_id:
+            vals = {'name': subscription.contract_number,
+                    'parent_id': subscription.partner_id.id,
+                    'type': 'other',
+                    'street': self.street,
+                    'street2': self.street2,
+                    'zip': self.zip,
+                    'country_id': self.country_id.id,
+                    'county_id': self.county_id.id,
+                    'district_id': self.district_id.id,
+                    'neighborhood_id': self.neighborhood_id.id,
+                    'partner_latitude': self.partner_latitude,
+                    'partner_longitude': self.partner_longitude, }
+            location = self.env['res.partner'].create(vals)
+            subscription.location_id = location.id
+        else:
+            vals = {'name': subscription.contract_number,
+                    'parent_id': subscription.partner_id.id,
+                    'type': 'other',
+                    'street': self.street,
+                    'street2': self.street2,
+                    'zip': self.zip,
+                    'country_id': self.country_id.id,
+                    'county_id': self.county_id.id,
+                    'district_id': self.district_id.id,
+                    'neighborhood_id': self.neighborhood_id.id,
+                    'partner_latitude': self.partner_latitude,
+                    'partner_longitude': self.partner_longitude, }
+            subscription.location_id.write(vals)
+
 
         self.env['bus.bus']._sendone(
             self.env.user.partner_id,

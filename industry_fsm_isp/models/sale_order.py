@@ -215,3 +215,10 @@ class Subscription(models.Model):
 
         self.display_message(_('Eliminar ONU'), message)
         return message
+
+    def action_open_service_orders(self):
+        """Abrir la vista tree de todas las órdenes de servicio."""
+        self.ensure_one()
+        action = self.env["ir.actions.actions"]._for_xml_id('industry_fsm.project_task_action_all_fsm')
+        action['domain'] =  [('contract_id', '=', self.id)]
+        return action

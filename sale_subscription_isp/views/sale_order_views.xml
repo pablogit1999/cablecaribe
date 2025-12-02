@@ -36,6 +36,15 @@
 
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <!-- Smartbutton: Órdenes de servicio -->
+                        <button name="action_open_service_orders"
+                                type="object"
+                                class="oe_stat_button"
+                                string="Órdenes de servicio">
+                            <span class="o_stat_text">Órdenes de servicio</span>
+                        </button>
+                    </div>
                     <div class="oe_title">
                         <h1>
                             <field name="contract_number" readonly="1"/>
@@ -70,7 +79,8 @@
                                        readonly="0"/>
                                 <field name="street2" placeholder="Street 2..." class="o_address_street"
                                        readonly="0"/>
-                                <field name="city" placeholder="City" class="o_address_city" invisible="country_id == %(base.cr)d"
+                                <field name="city" placeholder="City" class="o_address_city"
+                                       invisible="country_id == %(base.cr)d"
                                        readonly="0"/>
                                 <field name="state_id" class="o_address_state" placeholder="State"
                                        options="{'no_open': True, 'no_quick_create': True}"
@@ -130,7 +140,7 @@
                             <field name="route_type"/>
                             <field name="duration"/>
                             <field name="activated"/>
-                            <field name="promotion_id" />
+                            <field name="promotion_id"/>
                         </group>
                     </group>
 
@@ -198,9 +208,11 @@
                                       string="Agregar Servicio"
                                       context="{'tipo': 'DELETE'}"
                                       invisible="False"/>
-                            <field name="installment_ids" readonly="1" context="{'form_view_ref':'sale_subscription_isp.view_subscription_installment_form'}">
+                            <field name="installment_ids" readonly="1"
+                                   context="{'form_view_ref':'sale_subscription_isp.view_subscription_installment_form'}">
                                 <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
-                                      decoration-danger="state == 'cancelled'" create="false" edit="false" delete="false">
+                                      decoration-danger="state == 'cancelled'" create="false" edit="false"
+                                      delete="false">
                                     <field name="name"/>
                                     <field name="installment_observation"/>
                                     <field name="subscription_id" optional="hide"/>
@@ -224,36 +236,50 @@
                                 </tree>
                             </field>
                         </page>
+                        <page string="Datos técnicos">
+                            <button name="action_full_status"
+                                    type="object"
+                                    icon="fa-refresh"
+                                    class="btn-danger"
+                                    string="Actualizar"
+                                    invisible="False"
+                                    options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
+                            <group col="3">
+                                <group>
+                                    <field name="olt" string="OLT"/>
+                                    <field name="serial_no" string="ONU SN"/>
+                                    <field name="onu_type" string="MODELO"/>
+                                    <field name="onu_state" string="ESTADO ONU"/>
+                                    <field name="router" string="Router"/>
+                                    <field name="box" string="Caja"/>
+                                    <field name="vineta" string="Vineta"/>
+                                    <field name="precinto" string="Precinto"/>
+                                </group>
+                                <group>
+                                    <field name="ips" string="Ipv4"/>
+                                    <field name="ipv6s" string="IPv6"/>
+                                    <field name="pon" string="PON"/>
+                                    <field name="catv" string="ESTADO CATV ONU"/>
+                                    <field name="macs" string="MAC"/>
+                                    <field name="vlan" string="VLAN"/>
+                                    <field name="pppoe" string="PPPoE"/>
+                                </group>
+                                <group>
+                                    <field name="signals" string="NIVELES ATENUACIÓN OLT RX / ONU RX"/>
+                                    <field name="u_outage" string="U. Corte"/>
+                                    <field name="u_reconnection" string="U. Reconexión"/>
+                                    <field name="technology" string="Tecnología"/>
+                                    <field name="nap" string="NAP"/>
+                                </group>
+                            </group>
+                        </page>
                         <page name="technical_info" string="Información Adicional">
                             <notebook>
                                 <page string="Datos de la venta">
                                     <group>
-                                        <field name="location_id"/>
                                         <field name="sale_plan_id"/>
                                         <field name="was_imported"/>
-                                    </group>
-                                </page>
-                                <page string="Datos técnicos">
-                                    <group col="3">
-                                        <group>
-                                            <field name="olt" string="OLT"/>
-                                            <field name="router" string="Router"/>
-                                            <field name="box" string="Caja"/>
-                                            <field name="vineta" string="Vineta"/>
-                                            <field name="precinto" string="Precinto"/>
-                                        </group>
-                                        <group>
-                                            <field name="ips" string="IPv4"/>
-                                            <field name="ipv6s" string="IPv6"/>
-                                            <field name="macs" string="MAC"/>
-                                            <field name="vlan" string="VLAN"/>
-                                            <field name="pppoe" string="PPPoE"/>
-                                        </group>
-                                        <group>
-                                            <field name="serial_no" string="Serial"/>
-                                            <field name="technology" string="Tecnología"/>
-                                            <field name="nap" string="NAP"/>
-                                        </group>
+                                        <field name="state"/>
                                     </group>
                                 </page>
                                 <page name="heredity_data" string="Datos Heredados">
@@ -264,7 +290,8 @@
                                         <field name="days_cut"/>
                                     </group>
                                 </page>
-                                <page name="promotion_details" string="Detalles de Promoción" invisible="not promotion_id">
+                                <page name="promotion_details" string="Detalles de Promoción"
+                                      invisible="not promotion_id">
                                     <group>
                                         <group string="Promoción Aplicada">
                                             <field name="promotion_id" readonly="1"/>
@@ -276,9 +303,6 @@
                                 </page>
                             </notebook>
 
-                        </page>
-                        <page string="Información Extra">
-                            <field name="state"/>
                         </page>
                     </notebook>
                 </sheet>

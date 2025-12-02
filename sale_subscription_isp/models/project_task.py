@@ -30,11 +30,11 @@ class ProjectTask(models.Model):
         string='Tipo Servicio',
         selection=[
             ('install', 'Instalación'),
-            ('support', 'Soporte'),
-            ('internet', 'Internet'),
-            ('tv', 'TV'),
+            ('support_internet', 'Soporte Internet'),
+            ('support_tv', 'Soporte TV'),
             ('transfer', 'Traslado'),
             ('tv_additional', 'Mano de Obra TV adicional'),
+            ('change_onu', 'Cambio de ONU'),
             ('cut', 'Corte'),
             ('retire', 'Retiro')
         ]

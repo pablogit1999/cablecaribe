@@ -52,7 +52,7 @@
                     <group>
                         <group string="Equipos instalados">
                             <field name="onu_serial_domain" invisible="1" readonly="fsm_done"/>
-                            <field name="onu_serial_ids" widget="many2many_tags" readonly="fsm_done"/>
+                            <field name="onu_serial_id" readonly="fsm_done"/>
                             <field name="onu_serial_no" readonly="fsm_done"/>
                             <field name="zone" invisible="1" readonly="fsm_done"/>
                             <field name="odb" invisible="1" readonly="fsm_done"/>
@@ -245,9 +245,9 @@
                ref="industry_fsm.project_task_view_search_fsm"/>
         <field name="arch" type="xml">
             <field name="name" position="after">
+                <field name="contract_id"/>
                 <field name="service_type"/>
                 <field name="reason_id"/>
-
                 <field name="subs_street" string="Calle"/>
                 <field name="subs_street2" string="Calle 2"/>
                 <field name="subs_zip" string="Código Postal"/>
@@ -259,6 +259,8 @@
                 <field name="subs_neighborhood_id" string="Barrio"/>
                 <field name="subs_partner_latitude" string="Latitud"/>
                 <field name="subs_partner_longitude" string="Longitud"/>
+                <filter string="Contrato" name="group_contract"
+                        context="{'group_by': 'contract_id'}"/>
                 <filter string="Tipo Servicio" name="group_service_type"
                         context="{'group_by': 'service_type'}"/>
                 <filter string="Reason" name="group_reason"

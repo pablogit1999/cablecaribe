@@ -74,6 +74,7 @@
                                     <field name="tax_911"/>
                                     <field name="tax_red_cross"/>
                                     <field name="total" class="text-dark fs-3 fw-bold"/>
+                                    <field name="sop_with_taxes"/>
                                 </group>
                                 <group string="DUO" invisible="only_tv">
                                     <field name="base_amount_duo" class="text-dark fs-3 fw-bold"/>
@@ -86,6 +87,7 @@
                                     <field name="tax_911_duo"/>
                                     <field name="tax_red_cross_duo"/>
                                     <field name="total_duo" class="text-dark fs-3 fw-bold"/>
+                                    <field name="sop_with_taxes_duo"/>
                                 </group>
                             </group>
                         </page>
