@@ -174,7 +174,7 @@
                                     <tr>
                                         <td colspan="5" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
                                             TOTAL A PAGAR:
-                                            <t t-esc="doc.amount_total"/>
+                                            <t t-esc="'%.2f' % (doc.amount_total if doc.amount_total is not None else 0)"/>
                                         </td>
                                     </tr>
 
