@@ -43,7 +43,7 @@ class InvoiceImpl:
                                 "PERIODO": period,
                                 "NOMBRE": quote.partner_id.name,
                                 "VENCIMIENTO": quote.end.strftime("%d/%m/%Y"),
-                                "IDDEUDOR": quote.partner_id.vat
+                                "IDDEUDOR": vat
                             })
                     else:
                         response_data = {

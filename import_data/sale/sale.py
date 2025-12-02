@@ -112,19 +112,6 @@ def to_float(v, default=0.0):
 
 # uso:
 # tarifa = to_float(row[IDX_TARIFA], 0.0)
-ZONA_TO_ZONE_NAME = {
-                'ALEGRIA': 'Alegria',
-                'EL CAIRO': 'Alegria',
-                'FLORIDA': 'Alegria',
-                'GERMANIA': 'Alegria',
-                'POCORA': 'Alegria',
-                'SIQUIRRES': 'Alegria',
-                'LIMON': 'Limón',
-                'BATAN': 'Batan',
-                'MATINA': 'Batan',
-                'PACUARITO': 'Siquirres',
-                'REVENTAZON': 'Siquirres',
-            }
 
 ESTATE_MAP = {
     'ACTIVO': 'sale',
@@ -234,6 +221,159 @@ distrito_dic = {
     361: ['POCORA'],
     232: ['SIQUIRRES']
 }
+
+ZONA_TO_ZONE_NAME = {
+                'ALEGRIA': 'Alegria',
+                'EL CAIRO': 'Alegria',
+                'FLORIDA': 'Alegria',
+                'GERMANIA': 'Alegria',
+                'POCORA': 'Alegria',
+                'SIQUIRRES': 'Alegria',
+                'LIMON': 'Limón',
+                'BATAN': 'Batan',
+                'MATINA': 'Batan',
+                'PACUARITO': 'Siquirres',
+                'REVENTAZON': 'Siquirres',
+            }
+
+BARRIO_DICT = {
+    "26 MILLAS": ["Milla 26"],
+    "27 MILLAS": ["Milla 27"],
+    "28 MILLAS": ["Milla 28"],
+    "ALEGRIA CENTRO": ["Alegría"],
+    "ALTOS GERMANIA": ["Los Altos"],
+    "ASELICA": [],
+    "BARRIO NUEVO": ["Barrio Nuevo", "Barrionuevo"],
+    "BATAAN CENTRO": [],
+    "BETANIA": ["Betania"],
+    "BROOKLIN ESTE": ["Brooklin"],
+    "BROOKLIN OESTE": ["Brooklin"],
+    "CACAO": ["Cacao"],
+    "CAIRO": ["Cairo"],
+    "CALLE FRANCIA A FLORIDA": ["Francia"],
+    "CALLE FUENTES": ["Fuente", "La Fuente"],
+    "CALLE NUBES": ["Nubes", "Las Nubes"],
+    "CALLE PEJE": ["Peje"],
+    "CALLE PERAZA": ["Peraza"],
+    "CALLE VUELTAS": ["Vueltas"],
+    "CARIBBEAN SONG": [],
+    "CARMEN": ["Carmen"],
+    "CARRETERA TURRIALBA": [],
+    "CENIZARO": ["Cenicero", "Ceniza", "Cenizo"],
+    "CERRO ESPIRITU SANTO": ["Pueblo Santo", "Santo Cristo", "Santo Domingo"],
+    "CIMARRONES": ["Cimarrones"],
+    "CODELA": [],
+    "COLINA": ["Colina"],
+    "COOPEUTBA": ["Cooperativa"],
+    "CORALES 1": ["Corales"],
+    "CORALES 2": ["Corales"],
+    "CORALES 3": ["Corales"],
+    "COSTA RICA": [],
+    "DAVAO": ["Davao"],
+    "EL BAMBU": ["Bambú", "La Bambú"],
+    "EL CARMEN": ["Carmen", "Alto del Carmen", "Carmen (parte)"],
+    "EL CIVIL": ["Jobo Civil", "Pueblo Civil"],
+    "EL COCAL": ["Cocal"],
+    "EL COCO": ["Coco"],
+    "EL COLEGIO": ["Colegios", "Colegios Norte", "Colonia Colegio"],
+    "EL CRUCE": ["El Cruce", "Cruce"],
+    "EL DESTIERRO": ["Destierro"],
+    "EL QUEBRADOR": ["Quebrador", "Quebradón"],
+    "EL TRIUNFO": ["Triunfo"],
+    "FLORIDA": ["Florida", "San Luis (Florida)"],
+    "FREEHOLD": ["Freehold"],
+    "GALILEA": ["Galilea"],
+    "GERMANIA": [],
+    "GOLY": ["Goli"],
+    "GRANO DE ORO": [],
+    "HEREDIANA": ["Herediana", "Alto Herediana"],
+    "IMAS": [],
+    "INDIANAS": ["Indiana Dos", "Indiana Tres", "Indiana Uno"],
+    "INVU NUEVO": ["INVU"],
+    "INVU VIEJO": ["INVU"],
+    "IROQUOIS": ["Iroquois"],
+    "JACKSON": [],
+    "JUAN PABLO II": [],
+    "LA AMELIA": ["Amelia"],
+    "LA ARGENTINA": ["Argentina"],
+    "LA ESMERALDA": ["Esmeralda", "La Esmeralda", "Alto Esmeralda"],
+    "LA FILA": ["Fila"],
+    "LA FRANCIA": ["Francia"],
+    "LA GUARIA": ["La Guaria", "Guaria"],
+    "LA LOLA": ["Lola"],
+    "LA PAZ": ["La Paz", "Jardines de la Paz"],
+    "LA PIEDRA": ["La Piedra"],
+    "LA RADIAL": [],
+    "LA TRINIDAD": ["La Trinidad", "La Trinidad"],
+    "LA UNION": ["La Unión", "Unión"],
+    "LA VICTORIA": ["Victoria", "La Victoria"],
+    "LA Y GRIEGA": ["I Griega"],
+    "LA Y GRIEGA HEREDIANA": ["I Griega"],
+    "LAS LOMAS": ["Lomas"],
+    "LAS MERCEDES": ["Mercedes", "Las Mercedes"],
+    "LAS PALMAS": ["Las Palmas", "Palmas"],
+    "LIMON CENTRO": ["Limón"],
+    "LOS ALMENDROS": ["Almendros"],
+    "LOS CEIBOS": ["Ceibo", "Alto Ceibo", "El Ceibo"],
+    "LOS COCOS": ["Coco", "El Coco"],
+    "LOS LAURELES": ["Laureles"],
+    "LOUISIANA": [],
+    "LUZON": ["Luzón"],
+    "MADRE DE DIOS": ["Madre de Dios"],
+    "MANAGUITA": ["Managua"],
+    "MANGAL": [],
+    "MARIA AGUERO": [],
+    "MARIA AUXILIADORA": ["María Auxiliadora"],
+    "MATINA BOMBA": ["Matina"],
+    "MATINA CENTRO": ["Matina"],
+    "MATINITA 2": ["Matina"],
+    "MILANO": ["Milano"],
+    "MIRAFLORES BATAAN": ["Miraflores"],
+    "MIRAFLORES SIQUIRRES": ["Miraflores"],
+    "MONTE LIBANO": ["Monte"],
+    "MONTEVERDE": ["Monteverde"],
+    "MORAVIA": ["Moravia"],
+    "MUCAP": [],
+    "NAZARETH": ["Nazaret", "Nazareth", "Colonia Nazareth"],
+    "PACUARE NUEVO": ["Pacuare", "Bajo Pacuare (norte)", "Bajo Pacuare (sur)"],
+    "PACUARE VIEJO": ["Pacuare", "Bajo Pacuare (norte)", "Bajo Pacuare (sur)"],
+    "PACUARITO": ["Pacuarito", "Altos de Pacuarito"],
+    "PALMIRAS": ["Palmira", "Palmiras"],
+    "PALMIRAS ABAJO": ["Palmira", "Palmiras"],
+    "PALMIRAS ARRIBA": ["Palmira", "Palmiras"],
+    "PAMBON": [],
+    "PLACERES": [],
+    "POCORA CENTRO": ["Pocora Sur."],
+    "POCORA NORTE": ["Pocora Sur."],
+    "POCORA SUR": ["Pocora Sur."],
+    "PORTON IBERIA": ["Portón"],
+    "PUEBLO NUEVO": ["Pueblo Nuevo"],
+    "RAMAL 7": ["Ramal Siete"],
+    "RIO HONDO": ["Río Hondo"],
+    "ROOSEVELT": ["Roosevelt"],
+    "SAN ALBERTO": ["San Alberto Nuevo", "San Alberto Viejo"],
+    "SAN CARLOS PACUARITO": ["San Carlos"],
+    "SAN ISIDRO": ["San Isidro"],
+    "SAN LUIS DE PACUARITO": ["San Luis"],
+    "SAN MARTIN": [],
+    "SAN RAFAEL": [],
+    "SANTA EDUVIGES": ["Santa Eduviges"],
+    "SANTA EMILIA": ["Emilia", "Calle Emilia"],
+    "SANTA MARTA": ["Santa Marta"],
+    "SANTA ROSA": ["Santa Rosa", "Vaca (Santa Rosa)"],
+    "SIGLO XXI": ["Siglo Veintiuno"],
+    "SIQUIRRES CENTRO": [],
+    "SIQUIRRITOS": [],
+    "TOBIAS BAGLIO": [],
+    "URB MERAYO": [],
+    "URBA EL ESFUERZO": [],
+    "URBANIZACION LOS ANGELES": ["Angeles"],
+    "URBANIZACION PACUARE": ["Pacuare"],
+    "VILLA BONITA": ["Bonita"],
+    "WALTER CESPEDES": [],
+    "ZONA BANDECO": []
+}
+
 
 zona_list = ['Limón', 'Alegria', 'Batan', 'Siquirres']
 
@@ -388,8 +528,9 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         provincia_codigo = str(row[25]).strip() if row[25] else ''
         ciudad_codigo = str(row[26]).strip() if row[26] else ''
         distrito_codigo = str(row[28]).strip() if row[28] else ''
-        zona_codigo_raw = str(row[29]).strip().upper() if row[29] else ''
-        barrio_codigo = str(row[30]).strip() if row[30] else ''
+        zona_codigo_raw = str(row[28]).strip().upper() if row[28] else ''
+        barrio_codigo = str(row[29]).strip() if row[29] else ''
+        barrio_valores = BARRIO_DICT.get(barrio_codigo, [])
 
         distrito_obj = county_obj = state_obj = country_obj = False
 
@@ -420,6 +561,9 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             state_obj = county_obj.state_id if county_obj else False
             country_obj = state_obj.country_id if state_obj else False
 
+        if distrito_obj:
+            barrio_valores = env['res.country.neighborhood'].search([('name', 'in', barrio_valores), ('district_id', '=', distrito_obj.id)], limit=1)
+
         # --- Tipo de identificación ---
         if len(cliente) == 9:
             identificacion_ruc = _fisica
@@ -439,6 +583,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             'street': str(row[34]).strip() if row[34] else '',
             'street2': str(row[35]).strip() if row[35] else '',
             'district_id': distrito_obj.id if distrito_obj else False,
+            'neighborhood_id': barrio_valores.id if barrio_valores else False,
             'county_id': county_obj.id if county_obj else False,
             'state_id': state_obj.id if state_obj else False,
             'country_id': country_obj.id if country_obj else country_cr,
@@ -563,7 +708,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         precio = 0
         total_quintil = 0
         diferencia = 0
-        print('------------>', product_rec, product_tv)
+        # print('------------>', product_rec, product_tv)
         if product_rec or product_tv:
             if tipo_plan == 'tv' and product_tv:
                 soporte_sin_imp = (tarifa * 0.25)
