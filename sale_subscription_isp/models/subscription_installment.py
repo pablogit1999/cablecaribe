@@ -5,6 +5,8 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import models, fields, api, Command
 from odoo.exceptions import UserError
+from lxml import etree
+
 from odoo.release import description
 from odoo.tools import float_compare, float_round, float_is_zero, format_datetime
 
@@ -375,14 +377,12 @@ class SubscriptionInstallment(models.Model):
 
         cutoff_day = int(self.env['ir.config_parameter'].sudo().get_param('fecha_vencimiento', '11'))
 
+        if cutoff_day < 0:
+            cutoff_day = 0
+
         # Construir fecha de corte: día del parámetro + mes y año actual
-        try:
-            cutoff_date = today.replace(day=cutoff_day)
-        except ValueError:
-            # Si el día no existe en el mes actual (ej: 31 en febrero), usar el último día del mes
-            cutoff_date = today.replace(day=1) + relativedelta(months=1, days=-1)
-            if cutoff_date.day > cutoff_day:
-                cutoff_date = today.replace(day=cutoff_day)
+        cutoff_date = today + relativedelta(days=-cutoff_day)
+
 
         # _logger.info(f"Procesando moras con fecha de corte: {cutoff_date} (día {cutoff_day} del sistema)")
 
@@ -857,8 +857,6 @@ class SubscriptionInstallment(models.Model):
             self.tax_iva = price_dict['duo']['iva_duo']
             self.tax_911 = price_dict['duo']['amount_911_duo']
             self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
-
-
 
 
     def unlink(self):
