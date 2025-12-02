@@ -10,6 +10,11 @@
                 <field name="state"/>
                 <field name="date_open"/>
                 <field name="date_close"/>
+                <field name="end_balance" groups="sale_subscription_cashbox.group_cashbox_accountant"/>
+                <field name="cash_real_total"/>
+                <field name="difference" groups="sale_subscription_cashbox.group_cashbox_accountant"/>
+                <button string="Cerrar" groups="sale_subscription_cashbox.group_cashbox_accountant"
+                        name="action_post" type="object"/>
             </tree>
         </field>
     </record>
@@ -29,7 +34,7 @@
                     <button name="action_open_close_wizard" type="object" string="Cerrar Sesión"
                             invisible="state not in ['open']"
                             class="btn-secondary"/>
-                    <button name="action_post" type="object" string="Contabilizar" invisible="state not in ['closed']"
+                    <button name="action_post" groups="sale_subscription_cashbox.group_cashbox_accountant" type="object" string="Contabilizar" invisible="state not in ['closed']"
                             class="btn-success"/>
                     <button name="action_reopen" type="object" string="Re abrir" invisible="state in ['draft', 'open']" groups="sale_subscription_cashbox.group_cashbox_accountant"/>
                     <!--                     <button name="action_open_isp_report_wizard" type="object" string="Reporte de Cierre ISP" class="btn-secondary"/>-->
@@ -39,14 +44,14 @@
                     <group>
                         <group>
                             <field name="name"/>
-                            <field name="user_id" readonly="state != 'draft'"/>
+                            <field name="user_id" readonly="1" force_save="1"/>
                             <field name="date_open" readonly="1"/>
                             <field name="date_close" readonly="1"/>
                             <field name="currency_id" readonly="1"/>
                         </group>
                         <group>
                             <field name="start_balance" readonly="state != 'draft'"/>
-                            <field name="end_balance" readonly="state != 'closed'"/>
+                            <field name="end_balance" readonly="state != 'closed'" groups="sale_subscription_cashbox.group_cashbox_accountant"/>
                             <field name="difference" readonly="1" groups="sale_subscription_cashbox.group_cashbox_accountant"/>
                         </group>
                     </group>
@@ -131,6 +136,10 @@
                         </page>
                     </notebook>
                 </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" />
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>
@@ -160,6 +169,69 @@
         </field>
     </record>
 
+    <record id="view_cashbox_session_search" model="ir.ui.view">
+    <field name="name">cashbox.session.search</field>
+    <field name="model">cashbox.session</field>
+    <field name="arch" type="xml">
+        <search string="Sesiones de Caja Chica">
+            <!-- Búsqueda básica -->
+            <field name="name" string="Sesión"/>
+            <field name="user_id" string="Responsable"/>
+            <field name="state" string="Estado"/>
+            <field name="cash_journal_id" string="Diario de Caja"/>
+            <field name="deposit_journal_id" string="Diario de Depósito"/>
+
+            <!-- Filtros rápidos -->
+            <filter name="filter_my_sessions"
+                    string="Mis sesiones"
+                    domain="[('user_id', '=', uid)]"/>
+
+            <filter name="filter_state_draft"
+                    string="Borrador"
+                    domain="[('state', '=', 'draft')]"/>
+
+            <filter name="filter_state_open"
+                    string="Abiertas"
+                    domain="[('state', '=', 'open')]"/>
+
+            <filter name="filter_state_closed"
+                    string="Cerradas"
+                    domain="[('state', '=', 'closed')]"/>
+
+            <filter name="filter_state_posted"
+                    string="Contabilizadas"
+                    domain="[('state', '=', 'posted')]"/>
+
+            <!-- Por fechas -->
+            <filter name="filter_today_open"
+                    string="Abiertas hoy"
+                    domain="[('date_open', '>=', context_today())]"/>
+
+            <filter name="filter_recent_closed"
+                    string="Cerradas últimos 7 días"
+                    domain="[('date_close', '>=', (context_today() - relativedelta(days=7)))]"/>
+
+            <!-- Agrupar por -->
+            <group expand="0" string="Agrupar por">
+                <filter name="group_user"
+                        string="Responsable"
+                        context="{'group_by': 'user_id'}"/>
+                <filter name="group_state"
+                        string="Estado"
+                        context="{'group_by': 'state'}"/>
+                <filter name="group_cash_journal"
+                        string="Diario de Caja"
+                        context="{'group_by': 'cash_journal_id'}"/>
+                <filter name="group_deposit_journal"
+                        string="Diario de Depósito"
+                        context="{'group_by': 'deposit_journal_id'}"/>
+                <filter name="group_date_open"
+                        string="Fecha Apertura"
+                        context="{'group_by': 'date_open'}"/>
+            </group>
+        </search>
+    </field>
+</record>
 
     <!-- Vista Pivot -->
     <record id="view_cashbox_session_pivot" model="ir.ui.view">

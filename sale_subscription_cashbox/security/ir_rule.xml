@@ -9,4 +9,12 @@
         </field>
         <field name="groups" eval="[(4, ref('sale_subscription_cashbox.group_cashbox_cashier'))]"/>
     </record>
+
+    <record id="rule_cashbox_admin" model="ir.rule">
+        <field name="name">Cajero Administrador</field>
+        <field name="model_id" ref="sale_subscription_cashbox.model_cashbox_session"/>
+        <field name="domain_force">[]
+        </field>
+        <field name="groups" eval="[(4, ref('sale_subscription_cashbox.group_cashbox_accountant'))]"/>
+    </record>
 </odoo>
