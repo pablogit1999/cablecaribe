@@ -825,6 +825,42 @@ class SubscriptionInstallment(models.Model):
             'res_id': self.id,
         }
 
+    @api.onchange('amount_total')
+    def _onchange_amount_total(self):
+        plan_id = self.subscription_id.sale_plan_id
+
+        # Llamamos a la función pura del modelo del plan
+        price_dict = plan_id._get_plan_price_dict(
+            name=plan_id.name,
+            amount=self.amount_total,
+            amount_duo=self.amount_total,
+            internet_percent=plan_id.internet_percent,
+            sop_percent=plan_id.sop_percent,
+            internet_percent_duo=plan_id.internet_percent_duo,
+            sop_percent_duo=plan_id.sop_percent_duo,
+            tv_percent=plan_id.tv_percent,
+            tv_percent_duo=plan_id.tv_percent_duo,
+            quintil_flag=plan_id.quintil_flag,
+            quintil_id=plan_id.quintil_id,
+        )
+        if self.subscription_id.plan_type in ['tv','simple']:
+            self.amount_tv = price_dict['simple']['tv_amount']
+            self.amount_internet = price_dict['simple']['internet_amount']
+            self.amount_sop = price_dict['simple']['sop_amount']
+            self.tax_iva = price_dict['simple']['iva']
+            self.tax_911 = price_dict['simple']['amount_911']
+            self.tax_red_cross = price_dict['simple']['amount_red_cross']
+        else:
+            self.amount_tv = price_dict['duo']['tv_amount_duo']
+            self.amount_internet = price_dict['duo']['internet_amount_duo']
+            self.amount_sop = price_dict['duo']['sop_amount_duo']
+            self.tax_iva = price_dict['duo']['iva_duo']
+            self.tax_911 = price_dict['duo']['amount_911_duo']
+            self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
+
+
+
+
     def unlink(self):
         for record in self:
             if record.state == 'paid':

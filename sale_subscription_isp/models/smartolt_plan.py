@@ -179,106 +179,140 @@ class CableCaribePlan(models.Model):
                     'cabys_code': '86200',
                 })
 
-    def action_calculate_price(self):
-        prices = self._calculate_price(self.quintil_flag, self.quintil_id)
-        if prices:
-            iva = prices['simple']['subtotal'] * prices['tax_rate'] / 100
-            price_unit = prices['simple']['subtotal'] + iva + prices['simple']['amount_911'] + prices['simple']['amount_red_cross']
-            if prices['simple']['subtotal'] > 0.0:
-                self.base_amount = prices['simple']['base_amount']
-                self.internet = prices['simple']['internet_amount']
-                self.tv = prices['simple']['tv_amount']
-                self.plan = prices['simple']['plan_amount']
-                self.sop = prices['simple']['sop_amount']
-                self.subtotal = prices['simple']['subtotal']
-                self.iva = iva
-                self.tax_911 = prices['simple']['amount_911']
-                self.tax_red_cross = prices['simple']['amount_red_cross']
-                self.total = round(price_unit, 0)
+    @api.onchange('quintil_flag')
+    def _onchange_flag(self):
+        if not self.quintil_flag:
+            self.quintil_id = None
 
-            iva_duo = prices['duo']['subtotal_duo'] * prices['tax_rate'] / 100
-            price_unit_duo = prices['duo']['subtotal_duo'] + iva_duo + prices['duo']['amount_911_duo'] + prices['duo'][
-                'amount_red_cross_duo']
-            if prices['duo']['subtotal_duo'] > 0.0:
-                self.base_amount_duo = prices['duo']['base_amount_duo']
-                self.internet_duo = prices['duo']['internet_amount_duo']
-                self.tv_duo = prices['duo']['tv_amount_duo']
-                self.plan_duo = prices['duo']['plan_amount_duo']
-                self.sop_duo = prices['duo']['sop_amount_duo']
-                self.subtotal_duo = prices['duo']['subtotal_duo']
-                self.iva_duo = iva_duo
-                self.tax_911_duo = prices['duo']['amount_911_duo']
-                self.tax_red_cross_duo = prices['duo']['amount_red_cross_duo']
-                self.total_duo = round(price_unit_duo, 0)
+    @api.model
+    def _get_plan_price_dict(self, *, name, amount, amount_duo, internet_percent,
+                             sop_percent, internet_percent_duo, sop_percent_duo, tv_percent, tv_percent_duo,
+                             quintil_flag=False, quintil_id=False):
+        """Devuelve un diccionario con todos los valores calculados del plan,
+        sin escribir nada en la BD.
+        """
 
-    def _calculate_price(self, quintil_flag, quintil_id):
-        """Calcula el precio del plan considerando quintil, impuestos y cargos adicionales"""
+        # Quintil
         quintil = float(quintil_id.amount or 0.0) if (quintil_id and quintil_flag) else 0.0
 
-        # Buscar producto base
-        product = self.env['product.product'].search([('name', '=', self.name)], limit=1)
+        # Producto base (para IVA)
+        product = self.env['product.product'].search([('name', '=', name)], limit=1)
 
-        # Buscar productos adicionales (911 y Cruz Roja) → idealmente deberían ser account.tax
+        # Productos adicionales (911 y Cruz Roja)
         tax_911 = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
         tax_red_cross = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
 
         # IVA principal
         tax_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
+        tax_factor = 1 + (tax_rate / 100.0)
 
-        # Determinar base_amount (plan simple o dúo)
-        amount = self.amount
-        amount_duo = self.amount_duo
-        # Calcular componentes del plan
-        internet_percent = self.internet_percent
-        sop_percent = self.sop_percent
-        internet_percent_duo = self.internet_percent_duo
-        sop_percent_duo = self.sop_percent_duo
-
-        tax = 1 + (tax_rate / 100)
+        # === PLAN SIMPLE ===
         sop_amount = amount * (sop_percent / 100.0)
         base_amount = amount - quintil - sop_amount
-        internet_amount = base_amount * (internet_percent / 100.0) / tax
-        tv_amount = base_amount * (self.tv_percent / 100.0) / tax
+        internet_amount = base_amount * (internet_percent / 100.0) / tax_factor
+        tv_amount = base_amount * (tv_percent / 100.0) / tax_factor
         plan_amount = tv_amount + internet_amount
-        subtotal = plan_amount + (sop_amount / tax)
-        amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100
-        amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+        subtotal = plan_amount + (sop_amount / tax_factor)
 
+        amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100.0
+        amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100.0
+
+        iva = subtotal * tax_rate / 100.0
+        price_unit = subtotal + iva + amount_911 + amount_red_cross
+        total = round(price_unit, 0)
+
+        # === PLAN DÚO ===
         sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
         base_amount_duo = amount_duo - quintil - sop_amount_duo
-        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax
-        tv_amount_duo = base_amount_duo * (self.tv_percent_duo / 100.0) / tax
+        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax_factor
+        tv_amount_duo = base_amount_duo * (tv_percent_duo / 100.0) / tax_factor
         plan_amount_duo = tv_amount_duo + internet_amount_duo
-        subtotal_duo = plan_amount_duo + (sop_amount_duo / tax)
-        amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100
-        amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100
+        subtotal_duo = plan_amount_duo + (sop_amount_duo / tax_factor)
 
-        result = {
+        amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100.0
+        amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100.0
+
+        iva_duo = subtotal_duo * tax_rate / 100.0
+        price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
+        total_duo = round(price_unit_duo, 0)
+
+        return {
             'tax_rate': tax_rate,
             'simple': {
                 'base_amount': base_amount,
                 'internet_amount': internet_amount,
                 'tv_amount': tv_amount,
                 'plan_amount': plan_amount,
-                'sop_amount': sop_amount,
+                'sop_amount': sop_amount/ tax_factor,
                 'subtotal': subtotal,
                 'amount_911': amount_911,
                 'amount_red_cross': amount_red_cross,
+                'iva': iva,
+                'total': total,
             },
-            'duo':{
+            'duo': {
                 'base_amount_duo': base_amount_duo,
                 'internet_amount_duo': internet_amount_duo,
                 'tv_amount_duo': tv_amount_duo,
                 'plan_amount_duo': plan_amount_duo,
-                'sop_amount_duo': sop_amount_duo,
+                'sop_amount_duo': sop_amount_duo/ tax_factor,
                 'subtotal_duo': subtotal_duo,
                 'amount_911_duo': amount_911_duo,
                 'amount_red_cross_duo': amount_red_cross_duo,
-            }
+                'iva_duo': iva_duo,
+                'total_duo': total_duo,
+            },
         }
-        return result
 
-    @api.onchange('quintil_flag')
-    def _onchange_flag(self):
-        if not self.quintil_flag:
-            self.quintil_id = None
+    def _apply_plan_price_dict(self, price_dict):
+        """Recibe el diccionario de precios y actualiza los campos del registro."""
+        for record in self:
+            prices = price_dict
+
+            # SIMPLE
+            simple = prices.get('simple', {}) or {}
+            if simple.get('subtotal', 0.0) > 0.0:
+                record.base_amount = simple['base_amount']
+                record.internet = simple['internet_amount']
+                record.tv = simple['tv_amount']
+                record.plan = simple['plan_amount']
+                record.sop = simple['sop_amount']
+                record.subtotal = simple['subtotal']
+                record.iva = simple['iva']
+                record.tax_911 = simple['amount_911']
+                record.tax_red_cross = simple['amount_red_cross']
+                record.total = simple['total']
+
+            # DÚO
+            duo = prices.get('duo', {}) or {}
+            if duo.get('subtotal_duo', 0.0) > 0.0:
+                record.base_amount_duo = duo['base_amount_duo']
+                record.internet_duo = duo['internet_amount_duo']
+                record.tv_duo = duo['tv_amount_duo']
+                record.plan_duo = duo['plan_amount_duo']
+                record.sop_duo = duo['sop_amount_duo']
+                record.subtotal_duo = duo['subtotal_duo']
+                record.iva_duo = duo['iva_duo']
+                record.tax_911_duo = duo['amount_911_duo']
+                record.tax_red_cross_duo = duo['amount_red_cross_duo']
+                record.total_duo = duo['total_duo']
+
+    def action_calculate_price(self):
+        for record in self:
+            price_dict = self._get_plan_price_dict(
+                name=record.name,
+                amount=record.amount,
+                amount_duo=record.amount_duo,
+                internet_percent=record.internet_percent,
+                sop_percent=record.sop_percent,
+                internet_percent_duo=record.internet_percent_duo,
+                sop_percent_duo=record.sop_percent_duo,
+                tv_percent=record.tv_percent,
+                tv_percent_duo=record.tv_percent_duo,
+                quintil_flag=record.quintil_flag,
+                quintil_id=record.quintil_id,
+            )
+            record._apply_plan_price_dict(price_dict)
+
+
+
