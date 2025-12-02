@@ -6,6 +6,8 @@ from collections import defaultdict
 class CashboxSession(models.Model):
     _name = 'cashbox.session'
     _description = 'Caja Chica de Servicios'
+    _inherit = ['mail.thread']
+    _order = 'date_open desc'
 
     name = fields.Char(string="Sesión", required=True, copy=False, readonly=True, index=True, default='/')
     user_id = fields.Many2one('res.users', string="Responsable", default=lambda self: self.env.user)
@@ -14,11 +16,11 @@ class CashboxSession(models.Model):
         ('open', 'Abierta'),
         ('closed', 'Cerrada'),
         ('posted', 'Contabilizada')
-    ], default='draft')
+    ], string="Estado", default='draft', tracking=True)
     date_open = fields.Datetime("Fecha Apertura")
     date_close = fields.Datetime("Fecha Cierre")
     start_balance = fields.Monetary("Saldo Inicial")
-    end_balance = fields.Monetary("Saldo Final Real")
+    end_balance = fields.Monetary("Saldo Final Teórico", compute='_compute_difference')
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
     payment_ids = fields.One2many('account.payment', 'cashbox_session_id', string="Pagos")
     difference = fields.Monetary("Diferencia", compute="_compute_difference")
@@ -59,18 +61,18 @@ class CashboxSession(models.Model):
     b_2k_total = fields.Monetary('Total Billetes CRC 2.000', compute='compute_cash_real_total')
     b_1k_amount = fields.Integer('Billete CRC 1.000')
     b_1k_total = fields.Monetary('Total Billetes CRC 1.000', compute='compute_cash_real_total')
-    b_500_amount = fields.Integer('Billete CRC 500')
-    b_500_total = fields.Monetary('Total Billetes CRC 500', compute='compute_cash_real_total')
-    b_100_amount = fields.Integer('Billete CRC 100')
-    b_100_total = fields.Monetary('Total Billetes CRC 100', compute='compute_cash_real_total')
-    b_50_amount = fields.Integer('Billete CRC 50')
-    b_50_total = fields.Monetary('Total Billetes CRC 50', compute='compute_cash_real_total')
-    b_25_amount = fields.Integer('Billete CRC 25')
-    b_25_total = fields.Monetary('Total Billetes CRC 25', compute='compute_cash_real_total')
-    b_10_amount = fields.Integer('Billete CRC 10')
-    b_10_total = fields.Monetary('Total Billetes CRC 10', compute='compute_cash_real_total')
-    b_5_amount = fields.Integer('Billete CRC 5')
-    b_5_total = fields.Monetary('Total Billetes CRC 5', compute='compute_cash_real_total')
+    b_500_amount = fields.Integer('Moneda CRC 500')
+    b_500_total = fields.Monetary('Total Monedas CRC 500', compute='compute_cash_real_total')
+    b_100_amount = fields.Integer('Moneda CRC 100')
+    b_100_total = fields.Monetary('Total Monedas CRC 100', compute='compute_cash_real_total')
+    b_50_amount = fields.Integer('Moneda CRC 50')
+    b_50_total = fields.Monetary('Total Monedas CRC 50', compute='compute_cash_real_total')
+    b_25_amount = fields.Integer('Moneda CRC 25')
+    b_25_total = fields.Monetary('Total Monedas CRC 25', compute='compute_cash_real_total')
+    b_10_amount = fields.Integer('Moneda CRC 10')
+    b_10_total = fields.Monetary('Total Monedas CRC 10', compute='compute_cash_real_total')
+    b_5_amount = fields.Integer('Moneda CRC 5')
+    b_5_total = fields.Monetary('Total Monedas CRC 5', compute='compute_cash_real_total')
 
     cash_real_total = fields.Monetary('Total Efectivo', compute='compute_cash_real_total')
 
@@ -122,6 +124,7 @@ class CashboxSession(models.Model):
             for expense in session.expenses_ids:
                 total_expense += expense.amount
             expected = session.start_balance + total_payments - total_expense
+            session.end_balance = expected
             session.difference = session.cash_real_total - expected
 
     def action_open(self):
@@ -154,24 +157,24 @@ class CashboxSession(models.Model):
             if total_payments <= 0:
                 raise UserError("No hay pagos registrados para contabilizar.")
 
-            # Crear asiento contable
-            move = self.env['account.move'].create({
-                'journal_id': session.deposit_journal_id.id,
-                'ref': f'Cierre Caja {session.name}',
-                'line_ids': [
-                    (0, 0, {
-                        'account_id': session.cash_journal_id.default_account_id.id,
-                        'credit': total_payments,
-                        'name': f'Cierre Caja {session.name} - Salida Caja Chica',
-                    }),
-                    (0, 0, {
-                        'account_id': session.deposit_journal_id.default_account_id.id,
-                        'debit': total_payments,
-                        'name': f'Cierre Caja {session.name} - Depósito',
-                    }),
-                ]
-            })
-            move.action_post()
+            # # Crear asiento contable
+            # move = self.env['account.move'].create({
+            #     'journal_id': session.deposit_journal_id.id,
+            #     'ref': f'Cierre Caja {session.name}',
+            #     'line_ids': [
+            #         (0, 0, {
+            #             'account_id': session.cash_journal_id.default_account_id.id,
+            #             'credit': total_payments,
+            #             'name': f'Cierre Caja {session.name} - Salida Caja Chica',
+            #         }),
+            #         (0, 0, {
+            #             'account_id': session.deposit_journal_id.default_account_id.id,
+            #             'debit': total_payments,
+            #             'name': f'Cierre Caja {session.name} - Depósito',
+            #         }),
+            #     ]
+            # })
+            # move.action_post()
 
             session.state = 'posted'
 
