@@ -19,6 +19,18 @@ PRODUCT = env['product.product']
 PAYMENT_TERM = env['account.payment.term']
 JOURNAL = env['account.journal']
 
+# Buscar si ya existe Reventazón
+# Buscar el cantón donde va Reventazón
+county_obj = env['res.country.district'].search([('name', 'ilike', 'Reventazón')], limit=1)
+
+if not county_obj:
+    state_obj = env['res.country.county'].search([('name', 'ilike', 'Siquirres')], limit=1)  # ejemplo
+    county_obj = env['res.country.district'].create({
+        'code': '07',
+        'name': 'Reventazón',
+        'county_id': state_obj.id
+    })
+    env.cr.commit()
 
 # -------------------------
 # Utilidades adicionales
@@ -100,7 +112,19 @@ def to_float(v, default=0.0):
 
 # uso:
 # tarifa = to_float(row[IDX_TARIFA], 0.0)
-
+ZONA_TO_ZONE_NAME = {
+                'ALEGRIA': 'Alegria',
+                'EL CAIRO': 'Alegria',
+                'FLORIDA': 'Alegria',
+                'GERMANIA': 'Alegria',
+                'POCORA': 'Alegria',
+                'SIQUIRRES': 'Alegria',
+                'LIMON': 'Limón',
+                'BATAN': 'Batan',
+                'MATINA': 'Batan',
+                'PACUARITO': 'Siquirres',
+                'REVENTAZON': 'Siquirres',
+            }
 
 ESTATE_MAP = {
     'ACTIVO': 'sale',
@@ -211,6 +235,11 @@ distrito_dic = {
     232: ['SIQUIRRES']
 }
 
+zona_list = ['Limón', 'Alegria', 'Batan', 'Siquirres']
+
+for zona in zona_list:
+    if not env['res.partner.zone'].search([('name', '=', zona)], limit=1):
+        env['res.partner.zone'].create({'name': zona})
 
 def get_distrito_id_by_name(name):
     name = name.strip().upper()
@@ -354,62 +383,92 @@ for row in sheet.iter_rows(min_row=linea_proceso,
 
         # Buscar partner por VAT
         partner = PARTNER.search([('vat', '=', cliente)], limit=1)
-        if not partner:
-            # Obtener valores de provincia, ciudad y distrito (por código)
-            provincia_codigo = str(row[25])  # Provincia: Número
-            ciudad_codigo = str(row[26])  # Ciudad: Número
-            distrito_codigo = str(row[28])  # Distrito: Número
 
-            distrito_obj = None
-            county_obj = None
-            state_obj = None
-            country_obj = None
+        # Obtener valores de provincia, ciudad, distrito, zona, barrio (por código)
+        provincia_codigo = str(row[25]).strip() if row[25] else ''
+        ciudad_codigo = str(row[26]).strip() if row[26] else ''
+        distrito_codigo = str(row[28]).strip() if row[28] else ''
+        zona_codigo_raw = str(row[29]).strip().upper() if row[29] else ''
+        barrio_codigo = str(row[30]).strip() if row[30] else ''
 
-            if distrito_codigo:
-                if distrito_codigo == 'Sin parroquia':
-                    distrito_codigo = ciudad_codigo
-                distrito_id = get_distrito_id_by_name(distrito_codigo)
-                distrito_obj = env['res.country.district'].browse(distrito_id) if distrito_id else None
-                if not distrito_obj and distrito_codigo == 'REVENTAZON':
-                    distrito_obj = env['res.country.district'].search([('name', 'ilike', 'Reventazón')], limit=1)
-                county_obj = distrito_obj.county_id if distrito_obj else ''
-                state_obj = county_obj.state_id if county_obj else ''
-                country_obj = state_obj.country_id if state_obj else ''
-            # Crear el contacto con RUC si está presente
-            if len(cliente) == 9:
-                identificacion_ruc = _fisica
-            elif len(cliente) == 10:
-                identificacion_ruc = _juridica
-            elif len(cliente) in [11, 12]:
-                identificacion_ruc = _dimex
-            else:
-                identificacion_ruc = _nite
-            nacimiento = excel_a_fecha((row[17]).strip())
-            partner_data = {
-                'name': razon_social,
-                'vat': cliente,
-                'identification_id': identificacion_ruc,
-                'street': str(row[34]).strip(),
-                'street2': str(row[35]).strip(),
-                'district_id': distrito_obj.id if distrito_obj else False,
-                'county_id': county_obj.id if county_obj else False,
-                'state_id': state_obj.id if state_obj else False,
-                'country_id': country_obj.id if country_obj else country_cr,
-                'email': str(row[36]).strip(),
-                'phone': str(row[37]).strip(),  # Telefono
-                'mobile': str(row[38]).strip() or '',
-                'comment': str(row[2]).strip() or '',  # Contrato
-                'partner_latitude': float(row[63]) if pd.notna(row[63]) else 0,
-                'partner_longitude': float(row[64]) if pd.notna(row[64]) else 0,
-                'active': True,
-                'lang': 'es_CR',
-                'birthdate_date': nacimiento if nacimiento else False,
-                'customer_rank': 1,
-                'quintil_id': env['cc.isp.quintil'].search([('name', '=', quintil_tag)],
-                                                           limit=1).id if quintil_tag else False,
-                'quintil_flag': True if quintil_tag else False,
-            }
-            partner = PARTNER.create(partner_data)
+        distrito_obj = county_obj = state_obj = country_obj = False
+
+        # --- Zona / zone_id ---
+        zone_rec = False
+        zone_name = ZONA_TO_ZONE_NAME.get(zona_codigo_raw)
+        if zone_name:
+            zone_rec = env['res.partner.zone'].search(
+                [('name', '=', zone_name)],
+                limit=1
+            )
+
+        # --- Distrito / county / state / country ---
+        if distrito_codigo:
+            if distrito_codigo == 'Sin parroquia':
+                distrito_codigo = ciudad_codigo
+
+            distrito_id = get_distrito_id_by_name(distrito_codigo)
+            distrito_obj = env['res.country.district'].browse(distrito_id) if distrito_id else False
+
+            if not distrito_obj and distrito_codigo.upper() == 'REVENTAZON':
+                distrito_obj = env['res.country.district'].search(
+                    [('name', 'ilike', 'Reventazón')],
+                    limit=1
+                )
+
+            county_obj = distrito_obj.county_id if distrito_obj else False
+            state_obj = county_obj.state_id if county_obj else False
+            country_obj = state_obj.country_id if state_obj else False
+
+        # --- Tipo de identificación ---
+        if len(cliente) == 9:
+            identificacion_ruc = _fisica
+        elif len(cliente) == 10:
+            identificacion_ruc = _juridica
+        elif len(cliente) in [11, 12]:
+            identificacion_ruc = _dimex
+        else:
+            identificacion_ruc = _nite
+
+        nacimiento = excel_a_fecha(str(row[17]).strip()) if row[17] else False
+
+        partner_vals = {
+            'name': razon_social,
+            'vat': cliente,
+            'identification_id': identificacion_ruc,
+            'street': str(row[34]).strip() if row[34] else '',
+            'street2': str(row[35]).strip() if row[35] else '',
+            'district_id': distrito_obj.id if distrito_obj else False,
+            'county_id': county_obj.id if county_obj else False,
+            'state_id': state_obj.id if state_obj else False,
+            'country_id': country_obj.id if country_obj else country_cr,
+            'zone_id': zone_rec.id if zone_rec else False,
+            'email': str(row[36]).strip() if row[36] else '',
+            'phone': str(row[37]).strip() if row[37] else '',
+            'mobile': str(row[38]).strip() if row[38] else '',
+            'comment': str(row[2]).strip() if row[2] else '',
+            'partner_latitude': float(row[63]) if (len(row) > 63 and pd.notna(row[63])) else 0,
+            'partner_longitude': float(row[64]) if (len(row) > 64 and pd.notna(row[64])) else 0,
+            'active': True,
+            'lang': 'es_CR',
+            'birthdate_date': nacimiento or False,
+            'customer_rank': 1,
+            'quintil_id': env['cc.isp.quintil'].search(
+                [('name', '=', quintil_tag)],
+                limit=1
+            ).id if quintil_tag else False,
+            'quintil_flag': True if quintil_tag else False,
+        }
+
+        # Crear o actualizar el partner
+        if partner:
+            partner.write(partner_vals)
+            updated_total += 1
+            print(f"[{procesados}] 🔄 ACTUALIZADO Partner {cliente} ({razon_social})")
+        else:
+            partner = PARTNER.create(partner_vals)
+            created_total += 1
+            print(f"[{procesados}] 🆕 CREADO Partner {cliente} ({razon_social})")
 
         # --- date_order como datetime (12:00 del día) ---
         date_order_dt = False
@@ -454,7 +513,8 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             # campos adicionales aquí
             'olt': olt_texto.replace('<br>', ''),
             'router': router_texto.replace('<br>', ''),
-            'nap': nap_texto.replace('<br>', ''),
+            # 'nap': nap_texto.replace('<br>', ''),
+            'nap': box_texto.replace('<br>', ''),
             'serial_no': serial_no_texto.replace('<br>', ''),
             'ips': ips_texto.replace('<br>', ''),
             'ipv6s': ipv6s_texto.replace('<br>', ''),

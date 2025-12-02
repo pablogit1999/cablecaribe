@@ -9,6 +9,12 @@ class ResPartner(models.Model):
     birthdate_date = fields.Date("Fecha de nacimiento")
     age = fields.Integer('Edad', readonly=True, compute="_compute_age")
 
+    zone_id = fields.Many2one(
+        comodel_name="res.partner.zone",
+        string="Zona",
+        help="Zona del contacto."
+    )
+
     @api.depends("birthdate_date")
     def _compute_age(self):
         for record in self:
