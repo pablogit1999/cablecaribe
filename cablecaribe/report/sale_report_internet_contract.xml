@@ -3,62 +3,75 @@
     <data>
 
         <template id="sale_order_cable_caribe_document">
-            <t t-call="web.external_layout">
+            <t t-call="web.basic_layout">
+                <style>
+                    .clausula {
+                        margin: 0;
+                        margin-bottom: 10px;
+                        font-size: 14px;
+                        text-align: justify;
+                        line-height: 1.3;
+                    }
+                    .clausula-title {
+                        text-align: center;
+                        font-weight: bold;
+                        margin-bottom: 50px;
+                    }
+                </style>
 
                 <main class="oe_structure">
                     <div class="page">
 
                         <!-- ENCABEZADO EN TRES COLUMNAS HORIZONTALES -->
-                        <table style="width:100%; border-collapse: collapse; margin-bottom:10px;">
-                            <tr>
+                        <table style="width:100%; border-collapse: collapse; margin-bottom:10px; table-layout: fixed;">
+                            <tr style="height:120px; vertical-align: top;">
+
                                 <!-- COLUMNA 1: LOGO -->
-                                <td style="vertical-align: top; padding: 5px; width: 20%;">
-                                    <img t-att-src="image_data_uri(res_company.logo)"
-                                                 style="max-height: 350px; max-width: 350px;"
-                                                 class="img img-fluid" alt="Logo" align="center"/>
+                                <td style="width:20%; padding: 0; vertical-align: top;">
+                                    <div style="height:120px; display:flex; align-items:flex-start; justify-content:center;">
+                                        <img t-att-src="image_data_uri(res_company.logo)"
+                                             style="max-height:120px; max-width:200px;"/>
+                                    </div>
                                 </td>
 
                                 <!-- COLUMNA 2: TEXTO CENTRAL -->
-                                <td style="vertical-align: top; font-size:16px; font-weight:bold; padding: 5px; text-align: center; width: 60%;">
-                                    <div style="margin-bottom:2px;">
-                                        Tels.: 27689640
-                                    </div>
-                                    <div style="margin-bottom:2px;">
-                                        Tel/Fax: 27688193, SIQUIRRES, LIMÓN
-                                    </div>
-                                    <div style="margin-bottom:10px;">
-                                        SIQUIRRES, Tel.: 27587676
-                                    </div>
-                                    <div style="margin-top:5px; margin-bottom:10px; font-weight:bold;">
-                                        Gracias por Preferirnos
+                                <td style="width:60%; text-align:center; vertical-align: top; padding: 5px;">
+                                    <div style="font-size:16px; font-weight:bold; line-height:1.2;">
+                                        <div>Tels.: 27689640</div>
+                                        <div>Tel/Fax: 27688193, SIQUIRRES, LIMÓN</div>
+                                        <div style="margin-bottom:10px;">SIQUIRRES, Tel.: 27587676</div>
+                                        <div style="margin-top:5px; margin-bottom:10px; font-weight:bold;">
+                                            Gracias por Preferirnos
+                                        </div>
                                     </div>
                                 </td>
 
-                                <!-- COLUMNA 3: FECHA -->
                                 <!-- COLUMNA 3: FECHA + ALQUILER DE LÍNEA -->
-                                <td style="vertical-align: top; padding: 5px; text-align: right; width: 20%;">
-                                    <!-- ALQUILER DE LÍNEA -->
+                                <td style="width:20%; padding: 5px; text-align: right; vertical-align: top;">
+
                                     <div style="font-size:14px; font-weight:bold; margin-bottom:5px; text-align:center;">
                                         ALQUILER DE LÍNEA
                                     </div>
-                                    <!-- TABLA DE FECHA -->
+
                                     <t t-foreach="docs" t-as="doc">
-                                        <table style="border-collapse: collapse; border: 1px solid #000; border-radius: 5px; overflow: hidden; font-size: 11px; margin-top:5px;">
-                                            <tr style="background-color: #000; color: white;">
+                                        <table style="border-collapse: collapse; border: 1px solid #000; border-radius: 5px; overflow: hidden; font-size: 11px; margin-top:5px; width:100%;">
+                                            <tr style="background-color: #000; color: white; text-align:center;">
                                                 <th style="padding: 3px; border: 1px solid #000;">DÍA</th>
                                                 <th style="padding: 3px; border: 1px solid #000;">MES</th>
                                                 <th style="padding: 3px; border: 1px solid #000;">AÑO</th>
                                             </tr>
-                                            <tr style="color: black;">
-                                                <td style="padding: 3px; text-align: center; border: 1px solid #000;"> <t t-esc="doc.contract_date.day"/></td>
-                                                <td style="padding: 3px; text-align: center; border: 1px solid #000;"><t t-esc="doc.contract_date.month"/></td>
-                                                <td style="padding: 3px; text-align: center; border: 1px solid #000;"><t t-esc="doc.contract_date.year"/></td>
+                                            <tr style="color: black; text-align:center;">
+                                                <td style="padding: 3px; border: 1px solid #000;"><t t-esc="doc.contract_date.day"/></td>
+                                                <td style="padding: 3px; border: 1px solid #000;"><t t-esc="doc.contract_date.month"/></td>
+                                                <td style="padding: 3px; border: 1px solid #000;"><t t-esc="doc.contract_date.year"/></td>
                                             </tr>
                                         </table>
                                     </t>
                                 </td>
+
                             </tr>
                         </table>
+
 
                         <!-- CONTENEDOR CON ESQUINAS REDONDAS -->
                         <div style="border:1px solid #000; border-radius:15px; overflow:hidden; width:100%;">
@@ -115,19 +128,21 @@
                                         <td colspan="3" style="padding:5px; border:1px solid #000;">
                                             <strong>Teléfono habitación:</strong> <t t-esc="doc.partner_id.phone"/>
                                         </td>
-                                        <td colspan="2" style="padding:5px; border:1px solid #000;"> <strong>Teléfono trabajo:</strong> <t t-esc="doc.partner_id.mobile"/></td>
+                                        <td colspan="2" style="padding:5px; border:1px solid #000;"><strong>Teléfono trabajo:</strong> <t t-esc="doc.partner_id.mobile"/></td>
                                     </tr>
 
                                     <tr>
-                                        <td colspan="5" style="padding:5px; border:1px solid #000;"><strong>Tarifa:</strong> <t t-esc="str(doc.price_internet) + ' + IVA'"/></td>
+                                        <td colspan="5" style="padding:5px; border:1px solid #000;"><strong>Tarifa:</strong>
+                                            <t t-esc="'%.2f' % (doc.price_internet if doc.price_internet is not None else 0) + ' + IVA'"/>
+                                        </td>
                                     </tr>
 
                                     <tr>
                                         <td colspan="5" style="padding:5px; border:1px solid #000;"><strong>Alquiler adicionales:</strong></td>
                                     </tr>
 
-<!--                            -->
-<!--                                    &lt;!&ndash; CABECERA NEGRA &ndash;&gt;-->
+
+                                    <!-- CABECERA NEGRA -->
                                     <tr style="background-color:#000; color:#fff;">
                                         <th style="border:1px solid #000; padding:5px; text-align:center;">DESCRIPCIÓN</th>
                                         <th style="border:1px solid #000; padding:5px; text-align:center;">TARIFA</th>
@@ -135,15 +150,15 @@
                                         <th style="border:1px solid #000; padding:5px; text-align:center;">IMP. VENTA</th>
                                         <th style="border:1px solid #000; padding:5px; text-align:center;">MONTO</th>
                                     </tr>
-<!--                            -->
-<!--                                    &lt;!&ndash; ITERAR DETALLES DE SERVICIOS &ndash;&gt;-->
+
+                                    <!-- ITERAR DETALLES DE SERVICIOS -->
                                     <t t-foreach="docs.order_line" t-as="line">
                                         <tr>
-                                            <td style="border:1px solid #000; padding:5px; text-align:center;">
+                                            <td style="border:1px solid #000; padding:5px; text-align:left;">
                                                 <t t-esc="line.name"/>
                                             </td>
-                                            <td style="border:1px solid #000; padding:5px; text-align:center;">
-                                                <t t-esc="line.price_unit"/>
+                                            <td style="border:1px solid #000; padding:5px; text-align:right;">
+                                                <t t-esc="'%.2f' % (line.price_unit if line.price_unit is not None else 0)"/>
                                             </td>
                                             <td style="border:1px solid #000; padding:5px; text-align:center;">
                                                 <t t-esc="'0'"/>
@@ -151,8 +166,8 @@
                                             <td style="border:1px solid #000; padding:5px; text-align:center;">
                                                 <t t-esc="', '.join(line.tax_id.mapped('name'))"/>
                                             </td>
-                                            <td style="border:1px solid #000; padding:5px; text-align:center;">
-                                                <t t-esc="line.price_total"/>
+                                            <td style="border:1px solid #000; padding:5px; text-align:right;">
+                                                <t t-esc="'%.2f' % (line.price_total if line.price_total is not None else 0)"/>
                                             </td>
                                         </tr>
                                     </t>
@@ -169,7 +184,7 @@
 
                         </div>
 
-                        <br/><br/>
+                        <br/>
 
                         <div style="border:1px solid #000; border-radius: 10px; padding:10px; margin-bottom:10px; background-color:#fff;">
                             <div style="font-size:11px; line-height:1.3; margin-bottom:5px;">
@@ -185,20 +200,45 @@
                             </div>
                         </div>
 
-                        <br/>
+                        <p style="font-size: 10px">Con mi firma al pie de este documento doy fe que acepto las condiciones estípuladas al reverso del mismo.</p>
 
                         <!-- FIRMAS -->
-                        <table style="width:100%; text-align:center; margin-top:10px; font-size:11px; border-radius: 5px; overflow: hidden;" border="0">
+                        <table style="width:100%; margin-top:10px; font-size:11px; border-collapse: collapse;" border="1">
                             <tr>
-                                <td style="vertical-align:top; padding-right:40px; text-align:center;">
-                                    ________________________________<br/>
-                                    <span style="font-size:10px;"> <t t-esc="doc.partner_id.name"/></span><br/>
-                                    <span style="font-size:10px;">SUSCRIPTOR</span>
+                                <!-- COLUMNA 1: SUSCRIPTOR -->
+                                <td style="vertical-align: center; padding: 0px; text-align: center; width: 33%; height: 80px">
+                                    <span style="font-size:10px; display: block;">
+                                        <t t-esc="doc.partner_id.name"/>
+                                    </span><br/>
                                 </td>
-                                <td style="vertical-align:top; text-align:center;">
-                                    ________________________________<br/>
-                                    <span style="font-size:10px;"> <t t-esc="doc.user_id.name"/></span><br/>
-                                    <span style="font-size:10px;">REPRESENTANTE DE VENTAS</span>
+
+                                <!-- COLUMNA 2: REPRESENTANTE DE VENTAS -->
+                                <td style="vertical-align: center; padding:0px; text-align: center; width: 33%; height: 80px">
+                                    <span style="font-size:10px; display: block;">
+                                        <t t-esc="doc.user_id.name"/>
+                                    </span><br/>
+                                </td>
+
+                                <!-- COLUMNA 3: VO. BO. -->
+                                <td style="vertical-align: center; padding: 0px; text-align: center; width: 33%; height: 80px">
+                                    <span style="font-size:10px; display: block;"></span><br/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div style="background-color:#000; color:#fff; padding:0px; font-weight:bold; font-size:9px; text-align: center;">
+                                        SUSCRIPTOR
+                                    </div>
+                                </td>
+                                <td>
+                                    <div style="background-color:#000; color:#fff; padding:0px; font-weight:bold; font-size:9px; text-align: center;">
+                                        REPRESENTANTE DE VENTAS
+                                    </div>
+                                </td>
+                                <td>
+                                    <div style="background-color:#000; color:#fff; padding:0px; font-weight:bold; font-size:9px; text-align: center;">
+                                        Vo. Bo.
+                                    </div>
                                 </td>
                             </tr>
                         </table>
@@ -206,39 +246,35 @@
                         <div style="page-break-before: always;"></div>
 
                         <!-- CLÁUSULAS COMPLETAS -->
-                        <div style="font-size:10px; text-align:justify; line-height:1.3; margin-top:10px;">
-                            <p style="margin:0; text-align:center;"><strong>CLÁUSULAS QUE RIGEN ESTE CONTRATO</strong></p>
-                            <p style="margin:0;">1.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar al momento de la firma de este contrato el Alquiler de la Línea y el Ajuste de la mensualidad del mes correspondiente, posteriormente los días 30 de cada mes que termina la mensualidad del mes siguiente, en el domicilio de CABLE CARIBE/ Esquina sureste del mercado municipal de Siquirres.</p>
-                            <p style="margin:0;">2.- Como ABONADO DE CABLE CARIBE, me constituyo depositario del equipo de CABLE CARIBE y me comprometo a cuidarlo con el esmero necesario.</p>
-                            <p style="margin:0;">3.- Como ABONADO DE CABLE CARIBE, me obligo a notificar a CABLE CARIBE, cualquier desperfecto en la operación o buen funcionamiento del equipo que se me ha suministrado.</p>
-                            <p style="margin:0;">4.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar los costos de reparación del equipo suministrado por CABLE CARIBE cuando se demuestre que se han causado cambios, que no sean propios del uso normal de CABLE CARIBE. Las reparaciones del equipo de CABLE CARIBE, serán ejecutadas únicamente por sus representantes.</p>
-                            <p style="margin:0;">5.- Como ABONADO DE CABLE CARIBE, en caso de retiro de servicio, autorizo a que dicha empresa pueda retirar el equipo cuando lo considere oportuno.</p>
-                            <p style="margin:0;">6.- Como ABONADO DE CABLE CARIBE, autorizo a CABLE CARIBE a hacer las instalaciones y revisiones necesarias dentro y fuera (casa de habitación o local) por medio de su personal debidamente identificado.</p>
-                            <p style="margin:0;">7.- Como ABONADO DE CABLE CARIBE, me obligo a notificar de inmediato a CABLE CARIBE cualquier cambio de domicilio, que requiera traslado o retiro de equipos.</p>
-                            <p style="margin:0;">8.- Como ABONADO DE CABLE CARIBE, me responsabilizo del equipo de CABLE CARIBE, cuyo valor es de $200 o su equivalente en colones, los cuales pagaré en caso de extravío o destrucción del mismo (robo, incendio u otros).</p>
-                            <p style="margin:0;">9.- CABLE CARIBE instalará el servicio solicitado en este documento, siempre y cuando en el sector del domicilio del abonado exista cobertura de tendido de cable. En caso que para la instalación de este servicio sea necesario ampliar el tendido de cable, CABLE CARIBE le avisará oportunamente para convenir eventual costo adicional o devolución del dinero que haya pagado por este contrato.</p>
-                            <p style="margin:0;">10.- Como ABONADO DE CABLE CARIBE, me obligo en caso de que el sector tenga tendido de cable y después de firmar el contrato, posteriormente decido no instalarlo, a cancelar la suma de ¢2,500 de gastos administrativos deducibles del pago del monto cancelado.</p>
-                            <p style="margin:0;">11.- CABLE CARIBE establece como período o plazo de instalación de este contrato, un lapso de 10 días hábiles.</p>
-                            <p style="margin:0;">12.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar el pago de las cuotas mensuales por servicio de cable las cuales están sujetas a ajustes semestrales (este ajuste se realizará en junio y diciembre cada año).</p>
-                            <p style="margin:0;">13.- Como ABONADO DE CABLE CARIBE, y por ser dicha empresa propietaria del equipo, cuando la misma lo requiera lo autorizo a realizar visitas de inspección del equipo del cual soy depositario en lugar donde se encuentran los mismos.</p>
-                            <p style="margin:0;">14.- Como ABONADO DE CABLE CARIBE, en mi condición de depositario me obligo a que el equipo adicional permanezca en el domicilio señalado en este documento.</p>
-                            <p style="margin:0;">15.- Como ABONADO DE CABLE CARIBE, en mi condición asumo la responsabilidad civil y penal ante CABLE CARIBE del perjuicio que eventualmente pueda ocasionar, por el hecho de que bajo mi conocimiento, un tercero ajeno a este contrato haga uso del equipo para captar la señal del que recibo. Se multa con 300.000 colones.</p>
-                            <p style="margin:0;">16.- CABLE CARIBE, no asume responsabilidad alguna por interrupciones o deficiencias justificadas en calidad del servicio ocasiones por causas ajenas a nuestro control (Caso Fortuito - Fuerza Mayor).</p>
-                            <p style="margin:0;">17.- Como ABONADO DE CABLE CARIBE, en forma expresa asumo la responsabilidad por la eventual solicitud ante esta empresa por programas de televisión selectivos especiales, por lo tanto la libero desde ya de cualquier responsabilidad con relación al contenido dichos programas.</p>
-                            <p style="margin:0;">18.- CABLE CARIBE, se reserva el derecho de cambiar parcial o total la programación sin previo aviso.</p>
-                            <p style="margin:0;">19.- La instalación que realiza CABLE CARIBE será externa y lo mejor disimulada posible.</p>
-                            <p style="margin:0;">20.- Toda condición especial del contrato de suscripción que no se indique en el espacio de observaciones, no será compromiso formal de CABLE CARIBE.</p>
-                            <p style="margin:0;">21.- El incumplimiento de cualquiera de estas cláusulas o el atraso en el pago mensual es motivo suficiente para la suspensión del servicio.</p>
-                            <p style="margin:0;">22.- Después del día 11 del mes en curso, si no se ha cancelado, se cobrará un recargo. SIN EXCEPCIÓN.</p>
-                            <p style="margin:0;">23.- CABLE CARIBE, al instalar correctamente su equipo, lo dará por recibido por él ABONADO en perfecto estado y la firma en la orden de Instalación así lo aprobará. El original de la orden de Instalación, debidamente firmado por el abonado, tendrá los mismos efectos de cobro de la factura comercial, según lo dispuesto por el artículo 460 del Código del Comercio.</p>
+                        <div>
+                            <p class="clausula-title">CLÁUSULAS QUE RIGEN ESTE CONTRATO</p>
+                            <p class="clausula">1.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar al momento de la firma de este contrato el Alquiler de la Línea y el Ajuste de la mensualidad del mes correspondiente, posteriormente los días 30 de cada mes que termina la mensualidad del mes siguiente, en el domicilio de CABLE CARIBE/ Esquina sureste del mercado municipal de Siquirres.</p>
+                            <p class="clausula">2.- Como ABONADO DE CABLE CARIBE, me constituyo depositario del equipo de CABLE CARIBE y me comprometo a cuidarlo con el esmero necesario.</p>
+                            <p class="clausula">3.- Como ABONADO DE CABLE CARIBE, me obligo a notificar a CABLE CARIBE, cualquier desperfecto en la operación o buen funcionamiento del equipo que se me ha suministrado.</p>
+                            <p class="clausula">4.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar los costos de reparación del equipo suministrado por CABLE CARIBE cuando se demuestre que se han causado cambios, que no sean propios del uso normal de CABLE CARIBE. Las reparaciones del equipo de CABLE CARIBE, serán ejecutadas únicamente por sus representantes.</p>
+                            <p class="clausula">5.- Como ABONADO DE CABLE CARIBE, en caso de retiro de servicio, autorizo a que dicha empresa pueda retirar el equipo cuando lo considere oportuno.</p>
+                            <p class="clausula">6.- Como ABONADO DE CABLE CARIBE, autorizo a CABLE CARIBE a hacer las instalaciones y revisiones necesarias dentro y fuera (casa de habitación o local) por medio de su personal debidamente identificado.</p>
+                            <p class="clausula">7.- Como ABONADO DE CABLE CARIBE, me obligo a notificar de inmediato a CABLE CARIBE cualquier cambio de domicilio, que requiera traslado o retiro de equipos.</p>
+                            <p class="clausula">8.- Como ABONADO DE CABLE CARIBE, me responsabilizo del equipo de CABLE CARIBE, cuyo valor es de $200 o su equivalente en colones, los cuales pagaré en caso de extravío o destrucción del mismo (robo, incendio u otros).</p>
+                            <p class="clausula">9.- CABLE CARIBE instalará el servicio solicitado en este documento, siempre y cuando en el sector del domicilio del abonado exista cobertura de tendido de cable. En caso que para la instalación de este servicio sea necesario ampliar el tendido de cable, CABLE CARIBE le avisará oportunamente para convenir eventual costo adicional o devolución del dinero que haya pagado por este contrato.</p>
+                            <p class="clausula">10.- Como ABONADO DE CABLE CARIBE, me obligo en caso de que el sector tenga tendido de cable y después de firmar el contrato, posteriormente decido no instalarlo, a cancelar la suma de ¢2,500 de gastos administrativos deducibles del pago del monto cancelado.</p>
+                            <p class="clausula">11.- CABLE CARIBE establece como período o plazo de instalación de este contrato, un lapso de 10 días hábiles.</p>
+                            <p class="clausula">12.- Como ABONADO DE CABLE CARIBE, me obligo a cancelar el pago de las cuotas mensuales por servicio de cable las cuales están sujetas a ajustes semestrales (este ajuste se realizará en junio y diciembre cada año).</p>
+                            <p class="clausula">13.- Como ABONADO DE CABLE CARIBE, y por ser dicha empresa propietaria del equipo, cuando la misma lo requiera lo autorizo a realizar visitas de inspección del equipo del cual soy depositario en lugar donde se encuentran los mismos.</p>
+                            <p class="clausula">14.- Como ABONADO DE CABLE CARIBE, en mi condición de depositario me obligo a que el equipo adicional permanezca en el domicilio señalado en este documento.</p>
+                            <p class="clausula">15.- Como ABONADO DE CABLE CARIBE, en mi condición asumo la responsabilidad civil y penal ante CABLE CARIBE del perjuicio que eventualmente pueda ocasionar, por el hecho de que bajo mi conocimiento, un tercero ajeno a este contrato haga uso del equipo para captar la señal del que recibo. Se multa con 300.000 colones.</p>
+                            <p class="clausula">16.- CABLE CARIBE, no asume responsabilidad alguna por interrupciones o deficiencias justificadas en calidad del servicio ocasiones por causas ajenas a nuestro control (Caso Fortuito - Fuerza Mayor).</p>
+                            <p class="clausula">17.- Como ABONADO DE CABLE CARIBE, en forma expresa asumo la responsabilidad por la eventual solicitud ante esta empresa por programas de televisión selectivos especiales, por lo tanto la libero desde ya de cualquier responsabilidad con relación al contenido dichos programas.</p>
+                            <p class="clausula">18.- CABLE CARIBE, se reserva el derecho de cambiar parcial o total la programación sin previo aviso.</p>
+                            <p class="clausula">19.- La instalación que realiza CABLE CARIBE será externa y lo mejor disimulada posible.</p>
+                            <p class="clausula">20.- Toda condición especial del contrato de suscripción que no se indique en el espacio de observaciones, no será compromiso formal de CABLE CARIBE.</p>
+                            <p class="clausula">21.- El incumplimiento de cualquiera de estas cláusulas o el atraso en el pago mensual es motivo suficiente para la suspensión del servicio.</p>
+                            <p class="clausula">22.- Después del día 11 del mes en curso, si no se ha cancelado, se cobrará un recargo. SIN EXCEPCIÓN.</p>
+                            <p class="clausula">23.- CABLE CARIBE, al instalar correctamente su equipo, lo dará por recibido por él ABONADO en perfecto estado y la firma en la orden de Instalación así lo aprobará. El original de la orden de Instalación, debidamente firmado por el abonado, tendrá los mismos efectos de cobro de la factura comercial, según lo dispuesto por el artículo 460 del Código del Comercio.</p>
                         </div>
 
-                        <hr style="border: 1px solid #000; margin: 10px 0;" />
-
                     </div>
-                    <div class="page">
 
-                    </div>
                 </main>
 
             </t>
