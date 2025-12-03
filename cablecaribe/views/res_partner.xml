@@ -25,6 +25,7 @@
   <xpath expr="//form/sheet/group/group/div[hasclass('o_address_format')]/field[@name='street2']"
                 position="after">
                 <field name="zone_id" options="{'no_create_edit': False}" placeholder="Zona..."/>
+                <field name="neighborhood"  placeholder="Barrio..."/>
             </xpath>
         </field>
     </record>

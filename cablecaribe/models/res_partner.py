@@ -15,6 +15,8 @@ class ResPartner(models.Model):
         help="Zona del contacto."
     )
 
+    neighborhood = fields.Char(string="Barrio")
+
     @api.depends("birthdate_date")
     def _compute_age(self):
         for record in self:

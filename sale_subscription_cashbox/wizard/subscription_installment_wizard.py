@@ -22,6 +22,12 @@ class SubscriptionInstallmentWizard(models.TransientModel):
     partner_vat = fields.Char(string='Identificación', related='partner_id.vat')
     street = fields.Char(string='Calle')
     street2 = fields.Char(string='Calle 2')
+    zone_id = fields.Many2one(
+        comodel_name="res.partner.zone",
+        string="Zona",
+        help="Zona del contacto."
+    )
+    neighborhood = fields.Char(string="Barrio")
     zip = fields.Char(string='Código postal', change_default=True)
     city = fields.Char(string='Ciudad')
     state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
@@ -211,6 +217,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         self.street2 = contract.street2
         self.zip = contract.zip
         self.city = contract.city
+        self.zone_id = contract.zone_id.id
+        self.neighborhood = contract.neighborhood
         self.country_id = contract.country_id.id
         self.state_id = contract.state_id.id
         self.county_id = contract.county_id.id

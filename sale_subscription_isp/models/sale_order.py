@@ -133,6 +133,13 @@ class SaleOrder(models.Model):
     county_id = fields.Many2one("res.country.county", string="Canton", related='location_id.county_id', readonly=False)
     district_id = fields.Many2one("res.country.district", string="District", related='location_id.district_id', readonly=False)
     neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood", related='location_id.neighborhood_id', readonly=False)
+
+    zone_id = fields.Many2one(
+        comodel_name="res.partner.zone", string="Zona", help="Zona del contacto.", related="location_id.zone_id", readonly=False
+    )
+
+    neighborhood = fields.Char(string="Barrio", related="location_id.neighborhood", readonly=False)
+
     partner_latitude = fields.Float(string='Latitud', digits=(10, 7), tracking=True, related='location_id.partner_latitude', readonly=False)
     partner_longitude = fields.Float(string='Longitud', digits=(10, 7), tracking=True, related='location_id.partner_longitude', readonly=False)
     was_imported = fields.Boolean(
@@ -165,6 +172,8 @@ class SaleOrder(models.Model):
                         'type': 'other',
                         'street': record.partner_id.street,
                         'street2': record.partner_id.street2,
+                        'zone_id': record.partner_id.zone_id.id if record.partner_id.zone_id else False,
+                        'neighborhood': record.partner_id.neighborhood if record.partner_id.neighborhood else False,
                         'zip': record.partner_id.zip,
                         'country_id': record.partner_id.country_id.id,
                         'county_id': record.partner_id.county_id.id,

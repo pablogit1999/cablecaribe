@@ -15,6 +15,7 @@
         "security/ir.model.access.csv",
         "data/ir_cron.xml",
         "views/res_partner.xml",
+        "views/account_move.xml",
         "views/res_partner_zone_views.xml",
         "report/sale_report_internet_contract.xml",
         "report/sale_report_actions.xml",

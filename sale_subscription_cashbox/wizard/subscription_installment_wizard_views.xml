@@ -28,6 +28,8 @@
                             <field name="partner_mobile" readonly="1"/>
                             <field name="street" readonly="1"/>
                             <field name="street2" readonly="1"/>
+                            <field name="zone_id" readonly="1"/>
+                            <field name="neighborhood" readonly="1"/>
                             <field name="county_id"
                                    class="o_address_state"
                                    placeholder="Canton"

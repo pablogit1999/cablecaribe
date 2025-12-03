@@ -79,6 +79,8 @@
                                        readonly="0"/>
                                 <field name="street2" placeholder="Street 2..." class="o_address_street"
                                        readonly="0"/>
+                                <field name="zone_id" options="{'no_create_edit': False}" placeholder="Zona..." readonly="0"/>
+                                <field name="neighborhood"  placeholder="Barrio..." readonly="0"/>
                                 <field name="city" placeholder="City" class="o_address_city"
                                        invisible="country_id == %(base.cr)d"
                                        readonly="0"/>
