@@ -208,6 +208,11 @@ class ProjectTask(models.Model):
             result_msg, is_activate = self.contract_id.action_activate_service(onu.name)
             messages.append(result_msg)
             self.onu_activated = is_activate
+            company = self.company_id
+            conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+            json_data = conn.set_onu_wan_mode_dhcp(onu.name)
+            json_data = conn.set_onu_mgmt_ip_dhcp(onu.name, 25)
+            json_data = conn.enable_tr069(onu.name, 'SmartOLT')
         if messages:
             self.smartolt_message = "\n".join(messages)
         return {

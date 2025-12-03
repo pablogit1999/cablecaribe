@@ -244,6 +244,14 @@
                                     string="Actualizar"
                                     invisible="False"
                                     options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
+                            <button name="action_activate_dhcp"
+                                    type="object"
+                                    icon="fa-refresh"
+                                    class="btn-danger"
+                                    string="Activar DHCP"
+                                    groups="base.group_erp_manager"
+                                    invisible="False"
+                                    options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
                             <group col="3">
                                 <group>
                                     <field name="olt" string="OLT"/>

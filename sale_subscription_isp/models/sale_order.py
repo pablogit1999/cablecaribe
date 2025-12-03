@@ -849,6 +849,17 @@ class SaleOrder(models.Model):
                 sub.olt = json_data['data']['onu_details']['olt_name']
                 sub.vlan = json_data['data']['onu_details']['vlan']
 
+    def action_activate_dhcp(self):
+        for record in self:
+            company = record.company_id
+            conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+            json_data = conn.set_onu_wan_mode_dhcp(self.serial_no)
+            json_data = conn.set_onu_mgmt_ip_dhcp(self.serial_no, 25)
+            print(json_data)
+            json_data = conn.enable_tr069(self.serial_no, 'SmartOLT')
+            print(json_data)
+
+
     # ------------------------------------------------------------------
     # HELPER 1: obtener price_dict del plan usando los datos del contrato
     # ------------------------------------------------------------------
