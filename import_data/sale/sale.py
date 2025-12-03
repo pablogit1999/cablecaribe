@@ -598,7 +598,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
             'lang': 'es_CR',
             'birthdate_date': nacimiento or False,
             'customer_rank': 1,
-            'quintil_id': env['cc.isp.quintil'].search(
+            'quintil_id': env['cable.caribe.quintil'].search(
                 [('name', '=', quintil_tag)],
                 limit=1
             ).id if quintil_tag else False,
