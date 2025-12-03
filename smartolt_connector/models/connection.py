@@ -108,7 +108,7 @@ class ConnectionSmartoltApi:
         return self._make_smartolt_request(f'/api/system/get_onu_type_image/{onu_type_unique_id}')
 
     def add_oun_type(self, name, pon_type, ports, wifi, voip, catv, profile, capability):
-        payload = json.dumps({
+        payload = {
             'name': name,
             'pon_type': pon_type,
             'ethernet_ports_nr': ports,
@@ -117,7 +117,7 @@ class ConnectionSmartoltApi:
             'catv': catv,
             'allow_custom_profiles': profile,
             'capability': capability
-        })
+        }
         return self._make_smartolt_request(
             endpoint='/api/system/add_onu_type',
             method='POST',
@@ -129,7 +129,7 @@ class ConnectionSmartoltApi:
         return self._make_smartolt_request('/api/system/get_zones')
 
     def add_zone(self, zone):
-        payload = json.dumps({'zone': zone})
+        payload = {'zone': zone}
         return self._make_smartolt_request(
             endpoint='/api/system/add_zone',
             method='POST',
@@ -141,13 +141,12 @@ class ConnectionSmartoltApi:
         return self._make_smartolt_request(f'/api/system/get_odbs/{zone_id}')
 
     def add_odb(self, zone, name, ports, latitude=None, longitude=None):
-        payload = json.dumps(
-            {'zone': zone,
-             'name': name,
-             'nr_of_ports': ports,
-             'latitude': latitude,
-             'longitude': longitude
-             })
+        payload ={ 'zone': zone,
+                   'name': name,
+                   'nr_of_ports': ports,
+                   'latitude': latitude,
+                   'longitude': longitude
+                   }
         return self._make_smartolt_request(
             endpoint='/api/system/add_odb',
             method='POST',
@@ -162,14 +161,14 @@ class ConnectionSmartoltApi:
         return self._make_smartolt_request(f'/api/olt/get_vlans/{olt_id}')
 
     def add_vlan(self, vlan, description, iptv, voip, dhcp, to_lan):
-        payload = json.dumps({
+        payload = {
             'vlan': vlan,
             'description': description,
             'for_iptv': iptv,
             'for_mgnt_voip': voip,
             'dhcp_snooping': dhcp,
             'lan_to_lan': to_lan
-        })
+        }
         return self._make_smartolt_request(
             endpoint='/api/olt/add_vlan/{olt_id}',
             method='POST',
@@ -394,11 +393,11 @@ class ConnectionSmartoltApi:
         )
 
     def move_onu(self, onu_external_id, olt_id, board, port):
-        payload = json.dumps({
+        payload = {
             'olt_id': olt_id,
             'board': board,
             'port': port
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/move/{onu_external_id}',
             method='POST',
@@ -406,9 +405,9 @@ class ConnectionSmartoltApi:
         )
 
     def update_sn(self, onu_external_id, new_sn):
-        payload = json.dumps({
+        payload = {
             'new_sn': new_sn
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_sn/{onu_external_id}',
             method='POST',
@@ -416,9 +415,9 @@ class ConnectionSmartoltApi:
         )
 
     def change_onu_type(self, onu_external_id, onu_type):
-        payload = json.dumps({
+        payload = {
             'onu_type': onu_type
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/change_onu_type/{onu_external_id}',
             method='POST',
@@ -426,9 +425,9 @@ class ConnectionSmartoltApi:
         )
 
     def change_custom_profile(self, onu_external_id, custom_profile):
-        payload = json.dumps({
+        payload = {
             'custom_profile': custom_profile
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/change_custom_profile/{onu_external_id}',
             method='POST',
@@ -437,7 +436,7 @@ class ConnectionSmartoltApi:
 
     def update_location_details(self, onu_external_id, zone, odb, name, address_or_comment, contact, latitude,
                                 longitude):
-        payload = json.dumps({
+        payload = {
             'zone': zone,
             'odb': odb,
             'name': name,
@@ -445,7 +444,7 @@ class ConnectionSmartoltApi:
             'contact': contact,
             'latitude': latitude,
             'longitude': longitude,
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_location_details/{onu_external_id}',
             method='POST',
@@ -453,9 +452,9 @@ class ConnectionSmartoltApi:
         )
 
     def update_unique_external_id(self, onu_external_id):
-        payload = json.dumps({
+        payload = {
             'onu_external_id': onu_external_id,
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_unique_external_id/{onu_external_id}',
             method='POST',
@@ -463,13 +462,13 @@ class ConnectionSmartoltApi:
         )
 
     def update_unique_external_id_by_board_port_onu(self, olt_id, board, port, onu_number, onu_external_id):
-        payload = json.dumps({
+        payload = {
             'olt_id': olt_id,
             'board': board,
             'port': port,
             'onu_number': onu_number,
             'onu_external_id': onu_external_id,
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_unique_external_id_by_board_port_onu',
             method='POST',
@@ -477,11 +476,11 @@ class ConnectionSmartoltApi:
         )
 
     def update_unique_external_id_by_sn(self, olt_id, sn, onu_external_id):
-        payload = json.dumps({
+        payload = {
             'olt_id': olt_id,
             'sn': sn,
             'onu_external_id': onu_external_id,
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_unique_external_id_by_sn',
             method='POST',
@@ -489,10 +488,10 @@ class ConnectionSmartoltApi:
         )
 
     def update_attached_vlans(self, add_vlans, remove_vlans, onu_external_id):
-        payload = json.dumps({
+        payload = {
             'add_vlans': add_vlans,
             'remove_vlans': remove_vlans
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_attached_vlans/{onu_external_id}',
             method='POST',
@@ -500,9 +499,9 @@ class ConnectionSmartoltApi:
         )
 
     def update_main_vlan(self, vlan, onu_external_id):
-        payload = json.dumps({
+        payload = {
             'vlan': vlan
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_main_vlan/{onu_external_id}',
             method='POST',
@@ -510,9 +509,9 @@ class ConnectionSmartoltApi:
         )
 
     def update_onu_mode(self, onu_mode, onu_external_id):
-        payload = json.dumps({
+        payload = {
             'onu_mode': onu_mode
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_onu_mode/{onu_external_id}',
             method='POST',
@@ -527,7 +526,7 @@ class ConnectionSmartoltApi:
 
     def set_onu_mgmt_ip_static_ip(self, onu_external_id, vlan, ipv4_address, subnet_mask, gateway, dns1, dns2,
                                   cvlan=None, svlan=None, tag_transform_mode=None):
-        payload = json.dumps({
+        payload = {
             'vlan': vlan,
             'cvlan': cvlan,
             'svlan': svlan,
@@ -537,7 +536,7 @@ class ConnectionSmartoltApi:
             'gateway': gateway,
             'dns1': dns1,
             'dns2': dns2
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_onu_mgmt_ip_static_ip/{onu_external_id}',
             method='POST',
@@ -545,12 +544,12 @@ class ConnectionSmartoltApi:
         )
 
     def set_onu_mgmt_ip_dhcp(self, onu_external_id, vlan, cvlan=None, svlan=None, tag_transform_mode=None):
-        payload = json.dumps({
+        payload = {
             'vlan': vlan,
             'cvlan': cvlan,
             'svlan': svlan,
             'tag_transform_mode': tag_transform_mode
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_onu_mgmt_ip_dhcp/{onu_external_id}',
             method='POST',
@@ -558,9 +557,9 @@ class ConnectionSmartoltApi:
         )
 
     def enable_tr069(self, onu_external_id, tr069_profile):
-        payload = json.dumps({
+        payload = {
             'tr069_profile': tr069_profile
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/enable_tr069/{onu_external_id}',
             method='POST',
@@ -580,9 +579,9 @@ class ConnectionSmartoltApi:
         )
 
     def set_onu_voip_enabled(self, onu_external_id, voip_attach_to):
-        payload = json.dumps({
+        payload = {
             'voip_attach_to': voip_attach_to
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_onu_voip_enabled/{onu_external_id}',
             method='POST',
@@ -591,13 +590,13 @@ class ConnectionSmartoltApi:
 
     def enable_onu_voip_port(self, onu_external_id, voip_port, phone_number, password, voip_profile_name=None,
                              sip_userid=None):
-        payload = json.dumps({
+        payload = {
             'voip_port': voip_port,
             'voip_profile_name': voip_profile_name,
             'sip_userid': sip_userid,
             'phone_number': phone_number,
             'password': password
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/enable_onu_voip_port/{onu_external_id}',
             method='POST',
@@ -605,9 +604,9 @@ class ConnectionSmartoltApi:
         )
 
     def disable_onu_voip_port(self, onu_external_id, voip_port):
-        payload = json.dumps({
+        payload = {
             'voip_port': voip_port
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/disable_onu_voip_port/{onu_external_id}',
             method='POST',
@@ -620,9 +619,10 @@ class ConnectionSmartoltApi:
             method='POST',
         )
 
-    def set_onu_wan_mode_dhcp(self, onu_external_id, configuration_method, ip_protocol, ipv6_address_mode, ipv6_address,
-                              ipv6_gateway, ipv6_prefix_delegation_mode, ipv6_prefix_address):
-        payload = json.dumps({
+    def set_onu_wan_mode_dhcp(self, onu_external_id, configuration_method=None, ip_protocol=None,
+                              ipv6_address_mode=None, ipv6_address=None,
+                              ipv6_gateway=None, ipv6_prefix_delegation_mode=None, ipv6_prefix_address=None):
+        payload = {
             'configuration_method': configuration_method,
             'ip_protocol': ip_protocol,
             'ipv6_address_mode': ipv6_address_mode,
@@ -630,7 +630,7 @@ class ConnectionSmartoltApi:
             'ipv6_gateway': ipv6_gateway,
             'ipv6_prefix_delegation_mode': ipv6_prefix_delegation_mode,
             'ipv6_prefix_address': ipv6_prefix_address
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_onu_wan_mode_dhcp/{onu_external_id}',
             method='POST',
@@ -641,7 +641,7 @@ class ConnectionSmartoltApi:
                                    configuration_method=None, ip_protocol=None, ipv6_address_mode=None,
                                    ipv6_address=None, ipv6_gateway=None, ipv6_prefix_delegation_mode=None,
                                    ipv6_prefix_address=None):
-        payload = json.dumps({
+        payload = {
             'ipv4_address': ipv4_address,
             'subnet_mask': subnet_mask,
             'gateway': gateway,
@@ -653,7 +653,7 @@ class ConnectionSmartoltApi:
             'ipv6_prefix_delegation_mode': ipv6_prefix_delegation_mode,
             'ipv6_prefix_address': ipv6_prefix_address,
             'dns1': dns1,
-            'dns2': dns2})
+            'dns2': dns2}
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_onu_wan_mode_static_ip/{onu_external_id}',
             method='POST',
@@ -664,7 +664,7 @@ class ConnectionSmartoltApi:
                                configuration_method=None, ip_protocol=None, ipv6_address_mode=None,
                                ipv6_address=None, ipv6_gateway=None, ipv6_prefix_delegation_mode=None,
                                ipv6_prefix_address=None):
-        payload = json.dumps({
+        payload = {
             'username': username,
             'password': password,
             'configuration_method': configuration_method,
@@ -674,7 +674,7 @@ class ConnectionSmartoltApi:
             'ipv6_gateway': ipv6_gateway,
             'ipv6_prefix_delegation_mode': ipv6_prefix_delegation_mode,
             'ipv6_prefix_address': ipv6_prefix_address
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_onu_wan_mode_pppoe/{onu_external_id}',
             method='POST',
@@ -682,9 +682,9 @@ class ConnectionSmartoltApi:
         )
 
     def set_onu_wan_configuration_method(self, onu_external_id, configuration_method):
-        payload = json.dumps({
+        payload = {
             'configuration_method': configuration_method
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_onu_wan_configuration_method/{onu_external_id}',
             method='POST',
@@ -693,7 +693,7 @@ class ConnectionSmartoltApi:
 
     def set_onu_wan_ip_version(self, onu_external_id, configuration_method, ip_protocol, ipv6_address_mode,
                                ipv6_address, ipv6_gateway, ipv6_prefix_delegation_mode, ipv6_prefix_address):
-        payload = json.dumps({
+        payload = {
             'configuration_method': configuration_method,
             'ip_protocol': ip_protocol,
             'ipv6_address_mode': ipv6_address_mode,
@@ -701,7 +701,7 @@ class ConnectionSmartoltApi:
             'ipv6_gateway': ipv6_gateway,
             'ipv6_prefix_delegation_mode': ipv6_prefix_delegation_mode,
             'ipv6_prefix_address': ipv6_prefix_address
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_onu_wan_ip_version/{onu_external_id}',
             method='POST',
@@ -709,10 +709,10 @@ class ConnectionSmartoltApi:
         )
 
     def update_max_mac_learn(self, onu_external_id, enable_max_mac_learn, max_mac_learn):
-        payload = json.dumps({
+        payload = {
             'enable_max_mac_learn': enable_max_mac_learn,
             'max_mac_learn': max_mac_learn
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_max_mac_learn/{onu_external_id}',
             method='POST',
@@ -756,9 +756,9 @@ class ConnectionSmartoltApi:
         )
 
     def enable_allow_remote_access_to_wan_ip(self, onu_external_id, allow_access_from):
-        payload = json.dumps({
+        payload = {
             'allow_access_from': allow_access_from
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/enable_allow_remote_access_to_wan_ip/{onu_external_id}',
             method='POST',
@@ -783,11 +783,11 @@ class ConnectionSmartoltApi:
         )
 
     def bulk_update_speed_profiles(self, onus_external_ids, upload_speed_profile_name, download_speed_profile_name):
-        payload = json.dumps({
+        payload = {
             'onus_external_ids': onus_external_ids,
             'upload_speed_profile_name': upload_speed_profile_name,
             'download_speed_profile_name': download_speed_profile_name
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/bulk_update_speed_profiles',
             method='POST',
@@ -798,7 +798,7 @@ class ConnectionSmartoltApi:
                             use_other_all_tls_vlan=None,
                             vlan=None, upload_speed_profile_name=None, download_speed_profile_name=None):
 
-        payload = json.dumps({
+        payload = {
             'service_port': service_port,
             'cvlan': cvlan,
             'tag_transform_mode': tag_transform_mode,
@@ -806,7 +806,7 @@ class ConnectionSmartoltApi:
             'vlan': vlan,
             'upload_speed_profile_name': upload_speed_profile_name,
             'download_speed_profile_name': download_speed_profile_name
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_service_port/{onu_external_id}',
             method='POST',
@@ -815,10 +815,10 @@ class ConnectionSmartoltApi:
 
     def set_ethernet_port_lan(self, onu_external_id, ethernet_port, dhcp):
 
-        payload = json.dumps({
+        payload = {
             'ethernet_port': ethernet_port,
             'dhcp': dhcp
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/update_service_port/{onu_external_id}',
             method='POST',
@@ -826,10 +826,10 @@ class ConnectionSmartoltApi:
         )
 
     def set_ethernet_port_iptv(self, onu_external_id, ethernet_port, dhcp):
-        payload = json.dumps({
+        payload = {
             'ethernet_port': ethernet_port,
             'dhcp': dhcp
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_ethernet_port_iptv/{onu_external_id}',
             method='POST',
@@ -837,11 +837,11 @@ class ConnectionSmartoltApi:
         )
 
     def set_ethernet_port_access(self, onu_external_id, ethernet_port, vlan, dhcp):
-        payload = json.dumps({
+        payload = {
             'ethernet_port': ethernet_port,
             'vlan': vlan,
             'dhcp': dhcp
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_ethernet_port_access/{onu_external_id}',
             method='POST',
@@ -849,12 +849,12 @@ class ConnectionSmartoltApi:
         )
 
     def set_ethernet_port_hybrid(self, onu_external_id, ethernet_port, vlan, allowed_vlans, dhcp):
-        payload = json.dumps({
+        payload = {
             'ethernet_port': ethernet_port,
             'vlan': vlan,
             'allowed_vlans': allowed_vlans,
             'dhcp': dhcp
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_ethernet_port_hybrid/{onu_external_id}',
             method='POST',
@@ -862,11 +862,11 @@ class ConnectionSmartoltApi:
         )
 
     def set_ethernet_port_trunk(self, onu_external_id, ethernet_port, allowed_vlans, dhcp):
-        payload = json.dumps({
+        payload = {
             'ethernet_port': ethernet_port,
             'allowed_vlans': allowed_vlans,
             'dhcp': dhcp
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_ethernet_port_trunk/{onu_external_id}',
             method='POST',
@@ -874,10 +874,10 @@ class ConnectionSmartoltApi:
         )
 
     def set_ethernet_port_transparent(self, onu_external_id, ethernet_port, dhcp):
-        payload = json.dumps({
+        payload = {
             'ethernet_port': ethernet_port,
             'dhcp': dhcp
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_ethernet_port_transparent/{onu_external_id}',
             method='POST',
@@ -885,9 +885,9 @@ class ConnectionSmartoltApi:
         )
 
     def shutdown_ethernet_port(self, onu_external_id, ethernet_port):
-        payload = json.dumps({
+        payload = {
             'ethernet_port': ethernet_port
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/shutdown_ethernet_port/{onu_external_id}',
             method='POST',
@@ -895,13 +895,13 @@ class ConnectionSmartoltApi:
         )
 
     def set_wifi_port_lan(self, onu_external_id, wifi_port, dhcp, ssid, password, authentication_mode):
-        payload = json.dumps({
+        payload = {
             'wifi_port': wifi_port,
             'dhcp': dhcp,
             'ssid': ssid,
             'password': password,
             'authentication_mode': authentication_mode
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_wifi_port_lan/{onu_external_id}',
             method='POST',
@@ -909,13 +909,13 @@ class ConnectionSmartoltApi:
         )
 
     def set_wifi_port_iptv(self, onu_external_id, wifi_port, dhcp, ssid, password, authentication_mode):
-        payload = json.dumps({
+        payload = {
             'wifi_port': wifi_port,
             'dhcp': dhcp,
             'ssid': ssid,
             'password': password,
             'authentication_mode': authentication_mode
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_wifi_port_iptv/{onu_external_id}',
             method='POST',
@@ -923,14 +923,14 @@ class ConnectionSmartoltApi:
         )
 
     def set_wifi_port_access(self, onu_external_id, wifi_port, vlan, dhcp, ssid, password, authentication_mode):
-        payload = json.dumps({
+        payload = {
             'wifi_port': wifi_port,
             'vlan': vlan,
             'dhcp': dhcp,
             'ssid': ssid,
             'password': password,
             'authentication_mode': authentication_mode
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_wifi_port_access/{onu_external_id}',
             method='POST',
@@ -939,7 +939,7 @@ class ConnectionSmartoltApi:
 
     def set_wifi_port_hybrid(self, onu_external_id, wifi_port, vlan, allowed_vlans, dhcp, ssid, password,
                              authentication_mode):
-        payload = json.dumps({
+        payload = {
             'wifi_port': wifi_port,
             'vlan': vlan,
             'allowed_vlans': allowed_vlans,
@@ -947,7 +947,7 @@ class ConnectionSmartoltApi:
             'ssid': ssid,
             'password': password,
             'authentication_mode': authentication_mode
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_wifi_port_hybrid/{onu_external_id}',
             method='POST',
@@ -955,14 +955,14 @@ class ConnectionSmartoltApi:
         )
 
     def set_wifi_port_trunk(self, onu_external_id, wifi_port, allowed_vlans, dhcp, ssid, password, authentication_mode):
-        payload = json.dumps({
+        payload = {
             'wifi_port': wifi_port,
             'allowed_vlans': allowed_vlans,
             'dhcp': dhcp,
             'ssid': ssid,
             'password': password,
             'authentication_mode': authentication_mode
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_wifi_port_trunk/{onu_external_id}',
             method='POST',
@@ -970,13 +970,13 @@ class ConnectionSmartoltApi:
         )
 
     def set_wifi_port_transparent(self, onu_external_id, wifi_port, dhcp, ssid, password, authentication_mode):
-        payload = json.dumps({
+        payload = {
             'wifi_port': wifi_port,
             'dhcp': dhcp,
             'ssid': ssid,
             'password': password,
             'authentication_mode': authentication_mode
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/set_wifi_port_transparent/{onu_external_id}',
             method='POST',
@@ -984,9 +984,9 @@ class ConnectionSmartoltApi:
         )
 
     def shutdown_wifi_port(self, onu_external_id, wifi_port):
-        payload = json.dumps({
+        payload = {
             'wifi_port': wifi_port
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/shutdown_wifi_port/{onu_external_id}',
             method='POST',
@@ -995,7 +995,7 @@ class ConnectionSmartoltApi:
 
     def enable_iptv(self, onu_external_id, vlan, cvlan, svlan, tag_transform_mode, upload_speed_profile_name,
                     download_speed_profile_name, allowed_macs, filtered_macs):
-        payload = json.dumps({
+        payload = {
             'vlan': vlan,
             'cvlan': cvlan,
             'svlan': svlan,
@@ -1004,7 +1004,7 @@ class ConnectionSmartoltApi:
             'download_speed_profile_name': download_speed_profile_name,
             'allowed_macs': allowed_macs,
             'filtered_macs': filtered_macs
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/enable_iptv/{onu_external_id}',
             method='POST',
@@ -1024,9 +1024,9 @@ class ConnectionSmartoltApi:
         )
 
     def bulk_enable_catv(self, onu_external_ids):
-        payload = json.dumps({
+        payload = {
             'onu_external_ids': onu_external_ids
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/bulk_enable_catv',
             method='POST',
@@ -1040,9 +1040,9 @@ class ConnectionSmartoltApi:
         )
 
     def bulk_disable_catv(self, onu_external_ids):
-        payload = json.dumps({
+        payload = {
             'onu_external_ids': onu_external_ids
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/bulk_disable_catv',
             method='POST',
@@ -1074,9 +1074,9 @@ class ConnectionSmartoltApi:
         )
 
     def bulk_disable(self, onu_external_ids):
-        payload = json.dumps({
+        payload = {
             'onu_external_ids': onu_external_ids
-        })
+        }
         return self._make_smartolt_request(
             endpoint=f'/api/onu/bulk_disable',
             method='POST',
@@ -1090,9 +1090,9 @@ class ConnectionSmartoltApi:
         )
 
     def bulk_enable(self, onu_external_ids):
-        payload = json.dumps({
+        payload = {
             'onu_external_ids': onu_external_ids
-        })
+        }
         return self._make_smartolt_request(
             endpoint='/api/onu/bulk_enable',
             method='POST',
@@ -1141,7 +1141,7 @@ class ConnectionSmartoltApi:
                     }
                     json_data_authorize = self.authorize_onu(payload_authorize)
                     _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
-                    if json_data_authorize.get('status') and json_data.get('response_code') == 'success':
+                    if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
                         authorize.update({'state': True})
                     else:
                         authorize.update({'state': False})

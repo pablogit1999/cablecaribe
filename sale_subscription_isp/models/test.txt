@@ -1,0 +1,59 @@
+{'data': {'full_status_info': 'Optical status
+Wavelength  OLT                   ONU                  Attenuation
+1310nm      Rx :-20.614(dbm)      Tx:2.560(dbm)        23.174(dB)
+1490nm      Tx :6.135(dbm)        Rx:-18.210(dbm)      24.345(dB)
+
+ONU CATV port
+Admin status:        unlock
+State:               enabled
+1550nm Rx:           N/A(dBm)
+RF output:           N/A(dBuV)
+
+ONU details
+Vendor ID:           HWTC
+HW Version:          V9.0
+Detected ONU type:   ADC668VV9.0
+Name:                pruab odoo2
+Type:                ADC668VV9.0
+State:               ready
+Current channel:     1(GPON)
+Admin state:         enable
+Phase state:         working
+Serial number:       HWTCCA5651B4
+Description:         zone_3456722_authd_20251202
+ONU Status:          enable
+ONU Distance:        33m
+Online Duration:     0h 14m 47s
+History
+     Authpass Time          OfflineTime             Cause
+ 1   2025-12-02 17:10:16    ONU is currently online
+
+ONU WAN Interfaces
+WAN ID:           1
+MAC address:      8493.b23d.9f53
+IPv4 address:     10.220.1.24
+Subnet mask:      255.255.224.0
+Default gateway:  10.220.0.1
+DNS server 1:     167.250.221.254
+DNS server 2:     181.78.28.254
+WAN ID:           2
+WAN ID:           3
+WAN ID:           4
+WAN ID:           5
+
+ONU LAN Interfaces status
+Port          Speed        Admin     Max-frame  Status changes
+eth_0/1       auto         unlock    1632       0
+eth_0/2       auto         unlock    1632       0
+eth_0/3       auto         unlock    1632       0
+eth_0/4       auto         unlock    1632       0
+
+Realtime VLAN info
+Interface     Mode        VLAN-ID    Def-Prio    Vlan-list
+eth_0/1       N/A         --         --          --
+eth_0/2       N/A         --         --          --
+eth_0/3       N/A         --         --          --
+eth_0/4       N/A         --         --          --
+
+No MACs registered on OLT from this ONU
+', 'full_status_json': {'History': {'1': {'Auth at': '2025-12-02 17:10:16', 'Cause': 'ONU is currently online', 'Offline at': ''}}, 'ONU CATV port': {'1550nm Rx': 'N/A(dBm)', 'Admin status': 'unlock', 'RF output': 'N/A(dBuV)', 'State': 'enabled'}, 'ONU LAN Interfaces status': {'eth_0/1': {'Admin state': 'unlock', 'Max-frame size': '1632', 'Speed': 'auto'}, 'eth_0/2': {'Admin state': 'unlock', 'Max-frame size': '1632', 'Speed': 'auto'}, 'eth_0/3': {'Admin state': 'unlock', 'Max-frame size': '1632', 'Speed': 'auto'}, 'eth_0/4': {'Admin state': 'unlock', 'Max-frame size': '1632', 'Speed': 'auto'}}, 'ONU WAN Interfaces': {'1': {'DNS server 1': '167.250.221.254', 'DNS server 2': '181.78.28.254', 'Default gateway': '10.220.0.1', 'IPv4 address': '10.220.1.24', 'MAC address': '8493.b23d.9f53', 'Subnet mask': '255.255.224.0'}}, 'ONU details': {'Admin state': 'enable', 'Current channel': '1(GPON)', 'Description': 'zone_3456722_authd_20251202', 'Detected ONU type': 'ADC668VV9.0', 'HW Version': 'V9.0', 'Name': 'pruab odoo2', 'ONU Distance': '33m', 'ONU Status': 'enable', 'Online Duration': '0h 14m 47s', 'Phase state': 'working', 'Serial number': 'HWTCCA5651B4', 'State': 'ready', 'Type': 'ADC668VV9.0', 'Vendor ID': 'HWTC'}, 'Optical status': {'1310nm Attenuation': '23.174(dB)', '1490nm Attenuation': '24.345(dB)', 'Downstream wavelength': '1490nm', 'OLT Rx': '-20.614(dbm)', 'OLT Tx': '6.135(dbm)', 'ONU Rx': '-18.210(dbm)', 'ONU Tx': '2.560(dbm)', 'Upstream wavelength': '1310nm'}, 'Realtime VLAN info': {'eth_0/1': {'Def-Prio': '--', 'Mode': 'N/A', 'VLAN-ID': '--', 'Vlan-list': '--'}, 'eth_0/2': {'Def-Prio': '--', 'Mode': 'N/A', 'VLAN-ID': '--', 'Vlan-list': '--'}, 'eth_0/3': {'Def-Prio': '--', 'Mode': 'N/A', 'VLAN-ID': '--', 'Vlan-list': '--'}, 'eth_0/4': {'Def-Prio': '--', 'Mode': 'N/A', 'VLAN-ID': '--', 'Vlan-list': '--'}}}, 'response_code': 'success', 'status': True}, 'response_code': 'success', 'status': True, 'status_code': 200}
