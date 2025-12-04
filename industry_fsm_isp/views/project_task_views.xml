@@ -12,8 +12,8 @@
             <xpath expr="//field[@name='tag_ids']" position="after">
                 <field name="it_is_an_installation" string="Instalación" readonly="fsm_done"/>
                 <field name="service_type" invisible="it_is_an_installation" readonly="fsm_done"/>
-                <field name="solution_id" readonly="fsm_done"/>
                 <field name="reason_id" readonly="fsm_done"/>
+                <field name="solution_id" readonly="fsm_done"/>
             </xpath>
 
             <field name="partner_id" position="before">

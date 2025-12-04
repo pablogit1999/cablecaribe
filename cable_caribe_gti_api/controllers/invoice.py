@@ -108,12 +108,12 @@ class InvoiceImpl:
                 if not isinstance(client, int) or len(str(client)) > 3:
                     code = 5
                 # IdDeudor	Identificador del Deudor.	30	String
-                vat = params.get('IdDeudor')
-                if not isinstance(vat, str) or len(vat) > 30:
+                vat = (params.get('IdDeudor') or '')[-7:].zfill(7)
+                if not isinstance(params.get('IdDeudor'), str) or len(vat) > 30:
                     code = 5
                 # Factura	Identificador de la factura que se desea consultar.	20	String
-                invoice = params.get('Factura')
-                if not isinstance(invoice, str) or len(invoice) > 20:
+                invoice = (params.get('Factura') or '').lstrip('0')
+                if not isinstance(params.get('Factura'), str) or len(invoice) > 20:
                     code = 5
                 if code == 0:
                     quotes = env['subscription.installment'].sudo().search(
@@ -286,9 +286,9 @@ class InvoiceImpl:
         if not isinstance(vat, str) or len(vat) > 30:
             response_data = 5
         # Factura	Identificador de la factura que se desea pagar	20	String
-        invoice = params.get('Factura')
+        invoice = (params.get('Factura') or '').lstrip('0')
         # invoice = invoice.rjust(20, '0')
-        if not isinstance(invoice, str) or len(invoice) > 20:
+        if not isinstance(params.get('Factura'), str) or len(invoice) > 20:
             response_data = 5
         # Periodo	de la factura que se desea pagar.	8	String
         period = params.get('Periodo')
@@ -326,8 +326,8 @@ class InvoiceImpl:
         if not isinstance(vat, str) or len(vat) > 30:
             response_data = 5
         # Factura	Identificador de la factura que se desea pagar	20	String
-        invoice = params.get('Factura')
-        if not isinstance(invoice, str) or len(invoice) > 20:
+        invoice = (params.get('Factura') or '').lstrip('0')
+        if not isinstance(params.get('Factura'), str) or len(invoice) > 20:
             response_data = 5
         # Periodo	de la factura que se desea pagar.	8	String
         period = params.get('Periodo')
@@ -364,9 +364,9 @@ class InvoiceImpl:
         if not isinstance(vat, str) or len(vat) > 30:
             code = 5
         # Factura	Identificador de la factura que se desea consultar.	20	String
-        invoice = params.get('Factura')
+        invoice = (params.get('Factura') or '').lstrip('0')
         # invoice = invoice.rjust(20, '0')
-        if not isinstance(invoice, str) or len(invoice) > 20:
+        if not isinstance(params.get('Factura'), str) or len(invoice) > 20:
             code = 5
         # Periodo	de la factura que se desea consultar.	8	String
         period = params.get('Periodo')
@@ -386,8 +386,8 @@ class InvoiceImpl:
         if not isinstance(contract, int) or len(str(contract)) > 3:
             code = 5
         # IdDeudor	Identificador del Deudor.	30	String
-        vat = params.get('IdDeudor')
-        if not isinstance(vat, str) or len(vat) > 30:
+        vat = (params.get('IdDeudor') or '')[-7:].zfill(7)
+        if not isinstance(params.get('IdDeudor'), str) or len(vat) > 30:
             code = 5
         # TipoBúsqueda	Tipo de búsqueda del deudor, 0 por cedula, 1 por servicio.	1	String
         type_search = params.get('TipoBusqueda')
