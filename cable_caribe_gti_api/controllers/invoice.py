@@ -11,11 +11,11 @@ class InvoiceImpl:
     _message = ''
 
     def consulta_factura(self, headers, params, env: Environment):
+        response_data = []
         if self.auth(env, headers.get('Usuario'), headers.get('Clave')):
             try:
                 code, vat = self.get_params_consultar(params)
                 if code == 0:
-                    response_data = []
                     # client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
                     # if client_id:
                     # sale_order_ids= env['sale.order'].sudo().search([('partner_id', '=', client_id.id)])
@@ -46,7 +46,7 @@ class InvoiceImpl:
                                 "IDDEUDOR": vat
                             })
                     else:
-                        response_data = {
+                        response_data.append({
                             "CODIGO": 3,
                             "MONTO": 0.00,
                             "FACTURA": '',
@@ -54,7 +54,7 @@ class InvoiceImpl:
                             "NOMBRE": '',
                             "VENCIMIENTO": '',
                             "IDDEUDOR": vat
-                        }
+                        })
                     # else:
                     #     response_data = {
                     #         "CODIGO": 2,
@@ -66,7 +66,7 @@ class InvoiceImpl:
                     #         "IDDEUDOR": vat
                     #     }
                 else:
-                    response_data = {
+                    response_data.append({
                         "CODIGO": code,
                         "MONTO": 0.00,
                         "FACTURA": '',
@@ -74,9 +74,9 @@ class InvoiceImpl:
                         "NOMBRE": '',
                         "VENCIMIENTO": '',
                         "IDDEUDOR": vat
-                    }
+                    })
             except Exception as e:
-                response_data = {
+                response_data.append({
                     "CODIGO": 3,
                     "MONTO": 0.00,
                     "FACTURA": '',
@@ -84,11 +84,11 @@ class InvoiceImpl:
                     "NOMBRE": '',
                     "VENCIMIENTO": '',
                     "IDDEUDOR": ''
-                }
+                })
                 "invalid user {}".format(e)
                 return response_data
         else:
-            response_data = {
+            response_data.append({
                 "CODIGO": 4,
                 "MONTO": 0,
                 "FACTURA": '',
@@ -96,7 +96,7 @@ class InvoiceImpl:
                 "NOMBRE": '',
                 "VENCIMIENTO": '',
                 "IDDEUDOR": ''
-            }
+            })
         return response_data
 
     def consulta_nombre(self, headers, params, env: Environment):
@@ -158,31 +158,31 @@ class InvoiceImpl:
                             })
 
                     else:
-                        response_data = {
+                        response_data.append({
                             "CODIGO": 3,
                             "CODIGORUBRO": 1,
                             "VALOR": '0'
-                        }
+                        })
                 else:
-                    response_data = {
+                    response_data.append({
                         "CODIGO": code,
                         "CODIGORUBRO": 1,
                         "VALOR": '0'
-                    }
+                    })
             except Exception as e:
-                response_data = {
+                response_data.append({
                     "CODIGO": 1,
                     "CODIGORUBRO": 1,
                     "VALOR": '0'
-                }
+                })
                 _logger.info("Error del sistema al ejecutar el proceso {}".format(e))
                 return response_data
         else:
-            response_data = {
+            response_data.append({
                 "CODIGO": 4,
                 "CODIGORUBRO": 1,
                 "VALOR": '0'
-            }
+            })
         return response_data
 
     def pagar(self, headers, params, env: Environment):
