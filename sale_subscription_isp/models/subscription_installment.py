@@ -858,6 +858,22 @@ class SubscriptionInstallment(models.Model):
             self.tax_911 = price_dict['duo']['amount_911_duo']
             self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
 
+    def _get_oldest_unpaid_installment(self):
+        """Devuelve la cuota pendiente/mora más antigua de este contrato."""
+        self.ensure_one()
+        domain = [
+            ('contract_number', '=', self.contract_number),
+            ('state', 'in', ['mora', 'pending']),
+            ('start', '<=', fields.Date.today()),
+        ]
+        return self.search(domain, order='start ASC, id ASC', limit=1)
+
+    def _check_is_oldest_unpaid(self):
+        """Verifica si la cuota actual es la más antigua que debe pagar."""
+        self.ensure_one()
+        oldest = self._get_oldest_unpaid_installment()
+        return oldest and oldest.id == self.id
+
 
     def unlink(self):
         for record in self:

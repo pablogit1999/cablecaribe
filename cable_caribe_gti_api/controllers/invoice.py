@@ -197,6 +197,8 @@ class InvoiceImpl:
                     installments = quotes
 
                     if quotes:
+                        if quotes and not quotes._check_is_oldest_unpaid():
+                            return 7 # cuando el cliente no seleccion la mas antigu
                         for quote in quotes:
                             quote_amount = quote.amount_total
                             moras = env['subscription.installment'].sudo().search(
