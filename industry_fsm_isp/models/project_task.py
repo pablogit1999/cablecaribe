@@ -58,6 +58,8 @@ class ProjectTask(models.Model):
     reason_id = fields.Many2one('task.reason', string='Motivo', ondelete='restrict',
                                 domain="[('service_type', '=', service_type)]")
 
+    solution_id = fields.Many2one('task.solution', string='Solución', ondelete='restrict',)
+
     contract_id = fields.Many2one('sale.order', string='Contrato', domain="[]")
 
     fiber_begin = fields.Integer(string='Fibra Inicial')
@@ -420,6 +422,15 @@ class ProjectTask(models.Model):
         self.contract_id.precinto = None
         self.contract_id.serial_no = None
         self.contract_id.onu_serial_id = None
+
+    @api.constrains('user_ids', 'planned_date_begin')
+    def set_planned_stage(self):
+        for record in self:
+            if record.stage_id.id == self.env.ref('industry_fsm.planning_project_stage_0').id and record.planned_date_begin and record.user_ids:
+                record.stage_id = self.env.ref('industry_fsm.planning_project_stage_1')
+            if record.stage_id.id == self.env.ref('industry_fsm.planning_project_stage_1').id and (not record.planned_date_begin or not record.user_ids):
+                record.stage_id = self.env.ref('industry_fsm.planning_project_stage_0')
+
 
     def unlink(self):
         for record in self:

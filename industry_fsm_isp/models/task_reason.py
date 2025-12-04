@@ -20,3 +20,7 @@ class TaskReason(models.Model):
             ('retire', 'Retiro')
         ]
     )
+
+    _sql_constraints = [
+        ('code_uniq', 'unique (name)', """Código debe ser único"""),
+    ]
