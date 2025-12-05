@@ -1,0 +1,144 @@
+# -*- coding: utf-8 -*-
+from odoo import api, fields, models, _
+from odoo.exceptions import UserError
+
+
+class SaleInvoiceCreditNotesWizard(models.TransientModel):
+    _name = "sale.invoice.credit.notes.wizard"
+    _description = 'Facturas de venta y notas de crédito'
+
+    date_start = fields.Date(
+        string='Fecha de inicio',
+        required=True,
+    )
+    date_end = fields.Date(
+        string='Fecha de fin',
+        required=True,
+    )
+
+    def generate_data(self):
+        self.ensure_one()
+
+        domain = [
+            ('move_type', 'in', ['out_invoice', 'out_refund']),
+            ('invoice_date', '>=', self.date_start),
+            ('invoice_date', '<=', self.date_end),
+            ('state', '!=', 'cancel'),
+        ]
+
+        moves = self.env['account.move'].search(domain, order='invoice_date, id')
+
+        lines = []
+        for move in moves:
+            field = move._fields.get('tipo_documento')
+            selection = field.selection if field else []
+            if callable(selection):
+                selection = selection(move.env)
+            selection_dict = dict(selection or [])
+
+            # --- Tarifa TV ---
+            consu_lines = move.invoice_line_ids.filtered(
+                lambda l: l.product_id
+                          and l.product_id.detailed_type == 'consu'
+            )
+            consu_price_unit = consu_lines and consu_lines[0].price_unit or 0.0
+
+            # --- PLANES DE INTERNET ---
+            plan_codes = {
+                'plan100': 'price_internet',
+                'plan10': 'price_internet',
+                'plan150': 'price_internet',
+                'plan15': 'price_internet',
+                'plan175': 'price_internet',
+                'plan1': 'price_internet',
+                'plan1_5': 'price_internet',
+                'plan200': 'price_internet',
+                'plan20': 'price_internet',
+                'plan250': 'price_internet',
+                'plan300': 'price_internet',
+                'plan30': 'price_internet',
+                'plan3g': 'price_internet',
+                'plan4g': 'price_internet',
+                'plan500': 'price_internet',
+            }
+            plan_special_prices = {v: 0.0 for v in plan_codes.values()}
+
+            service_lines = move.invoice_line_ids.filtered(
+                lambda l: l.product_id
+                          and l.product_id.default_code in plan_codes
+            )
+
+            for line in service_lines:
+                field_name = plan_codes.get(line.product_id.default_code)
+                if field_name:
+                    plan_special_prices[field_name] += line.price_unit
+
+            # --- Servicios especiales (911, Cruz Roja, etc.) ---
+            special_codes = {
+                '99': 'price_911',
+                '02': 'price_cruz_roja',
+                'MORA': 'price_mora',
+                'SOPORTE': 'price_soporte',
+                'PASUB': 'price_subscription',
+            }
+            special_prices = {v: 0.0 for v in special_codes.values()}
+
+            service_lines = move.invoice_line_ids.filtered(
+                lambda l: l.product_id
+                          and l.product_id.default_code in special_codes
+            )
+            for line in service_lines:
+                field_name = special_codes.get(line.product_id.default_code)
+                if field_name:
+                    special_prices[field_name] = line.price_unit
+
+            tax_lines = move.line_ids.filtered(lambda l: l.tax_line_id)
+            iva_13_amount = sum(
+                tax_lines.filtered(
+                    lambda l: l.tax_line_id.amount == 13
+                ).mapped('balance')
+            )
+            iva_13_amount = float(abs(iva_13_amount or 0.0))
+
+            # IVA 0%
+            iva0_lines = move.invoice_line_ids.filtered(
+                lambda l: l.tax_ids.filtered(
+                    lambda t: t.amount == 0 and t.type_tax_use in ('sale', 'none')
+                )
+            )
+            iva_0_base = sum(iva0_lines.mapped('price_subtotal'))
+
+            lines.append({
+                'tipo_documento': selection_dict.get(move.tipo_documento, move.tipo_documento),
+                'sequence': move.sequence or move.name,
+                'invoice_date': move.invoice_date,
+                'vat': move.partner_id.vat or '',
+                'state': move.partner_id.state_id.name,
+                'contract_name': move.contract_id.display_name or '',
+                'partner_name': move.partner_id.name or '',
+                'consu_price_unit': float(consu_price_unit or 0.0),
+                'price_internet': float(plan_special_prices.get('price_internet') or 0.0),
+                'price_911': float(special_prices.get('price_911') or 0.0),
+                'price_cruz_roja': float(special_prices.get('price_cruz_roja') or 0.0),
+                'price_mora': float(special_prices.get('price_mora') or 0.0),
+                'price_soporte': float(special_prices.get('price_soporte') or 0.0),
+                'price_subscription': float(special_prices.get('price_subscription') or 0.0),
+                'iva_0': float(iva_0_base or 0.0),
+                'iva_13': iva_13_amount,
+            })
+
+        return {
+            'date_start': self.date_start,
+            'date_end': self.date_end,
+            'lines': lines,
+        }
+
+    def action_download_xlsx(self):
+        self.ensure_one()
+
+        if self.date_end < self.date_start:
+            raise UserError(_("La fecha de fin no puede ser menor que la fecha de inicio."))
+
+        return self.env.ref(
+            'cr_electronic_invoice.action_report_client_account_status_xlsx'
+        ).report_action(self)

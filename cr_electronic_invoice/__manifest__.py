@@ -24,6 +24,7 @@
         'l10n_cr_country_codes',
         'l10n_cr_hacienda_info_query',
         'res_currency_cr_adapter',
+        'report_xlsx'
         ],
     'data': [
         'data/account_tax_group_data.xml',
@@ -68,6 +69,7 @@
         'views/report_invoice.xml',
         'views/account_portal_templates.xml',
         'views/web_external_layout_striped.xml',
+        'views/sale_invoice_and_credit_nptes.xml',
         'security/ir.model.access.csv',
         # 'data/account_tax_template_data.xml',
     ],
