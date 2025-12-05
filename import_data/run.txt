@@ -1,6 +1,6 @@
 -c "E:\PycharmProjects\odoo17\config\manex.conf"
 python odoo-bin shell -d manexware -c "E:\PycharmProjects\odoo17\config\manex.conf"
-python odoo-bin shell -d cablecaribe_pruebas -c "E:\PycharmProjects\odoo17\config\cablecaribe.conf"
+python odoo/odoo-bin shell -d cablecaribe_pruebas -c "E:\PycharmProjects\odoo17\config\cablecaribe.conf"
 
 sudo su odoo
 cd /opt/odoo/odoo17

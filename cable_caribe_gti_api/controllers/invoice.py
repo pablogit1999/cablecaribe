@@ -11,11 +11,11 @@ class InvoiceImpl:
     _message = ''
 
     def consulta_factura(self, headers, params, env: Environment):
+        response_data = []
         if self.auth(env, headers.get('Usuario'), headers.get('Clave')):
             try:
                 code, vat = self.get_params_consultar(params)
                 if code == 0:
-                    response_data = []
                     # client_id = env['res.partner'].sudo().search([('vat', '=', vat)])
                     # if client_id:
                     # sale_order_ids= env['sale.order'].sudo().search([('partner_id', '=', client_id.id)])
@@ -46,7 +46,7 @@ class InvoiceImpl:
                                 "IDDEUDOR": vat
                             })
                     else:
-                        response_data = {
+                        response_data.append({
                             "CODIGO": 3,
                             "MONTO": 0.00,
                             "FACTURA": '',
@@ -54,7 +54,7 @@ class InvoiceImpl:
                             "NOMBRE": '',
                             "VENCIMIENTO": '',
                             "IDDEUDOR": vat
-                        }
+                        })
                     # else:
                     #     response_data = {
                     #         "CODIGO": 2,
@@ -66,7 +66,7 @@ class InvoiceImpl:
                     #         "IDDEUDOR": vat
                     #     }
                 else:
-                    response_data = {
+                    response_data.append({
                         "CODIGO": code,
                         "MONTO": 0.00,
                         "FACTURA": '',
@@ -74,9 +74,9 @@ class InvoiceImpl:
                         "NOMBRE": '',
                         "VENCIMIENTO": '',
                         "IDDEUDOR": vat
-                    }
+                    })
             except Exception as e:
-                response_data = {
+                response_data.append({
                     "CODIGO": 3,
                     "MONTO": 0.00,
                     "FACTURA": '',
@@ -84,11 +84,11 @@ class InvoiceImpl:
                     "NOMBRE": '',
                     "VENCIMIENTO": '',
                     "IDDEUDOR": ''
-                }
+                })
                 "invalid user {}".format(e)
                 return response_data
         else:
-            response_data = {
+            response_data.append({
                 "CODIGO": 4,
                 "MONTO": 0,
                 "FACTURA": '',
@@ -96,7 +96,7 @@ class InvoiceImpl:
                 "NOMBRE": '',
                 "VENCIMIENTO": '',
                 "IDDEUDOR": ''
-            }
+            })
         return response_data
 
     def consulta_nombre(self, headers, params, env: Environment):
@@ -108,12 +108,12 @@ class InvoiceImpl:
                 if not isinstance(client, int) or len(str(client)) > 3:
                     code = 5
                 # IdDeudor	Identificador del Deudor.	30	String
-                vat = params.get('IdDeudor')
-                if not isinstance(vat, str) or len(vat) > 30:
+                vat = (params.get('IdDeudor') or '')[-7:].zfill(7)
+                if not isinstance(params.get('IdDeudor'), str) or len(vat) > 30:
                     code = 5
                 # Factura	Identificador de la factura que se desea consultar.	20	String
-                invoice = params.get('Factura')
-                if not isinstance(invoice, str) or len(invoice) > 20:
+                invoice = (params.get('Factura') or '').lstrip('0')
+                if not isinstance(params.get('Factura'), str) or len(invoice) > 20:
                     code = 5
                 if code == 0:
                     quotes = env['subscription.installment'].sudo().search(
@@ -158,31 +158,31 @@ class InvoiceImpl:
                             })
 
                     else:
-                        response_data = {
+                        response_data.append({
                             "CODIGO": 3,
                             "CODIGORUBRO": 1,
                             "VALOR": '0'
-                        }
+                        })
                 else:
-                    response_data = {
+                    response_data.append({
                         "CODIGO": code,
                         "CODIGORUBRO": 1,
                         "VALOR": '0'
-                    }
+                    })
             except Exception as e:
-                response_data = {
+                response_data.append({
                     "CODIGO": 1,
                     "CODIGORUBRO": 1,
                     "VALOR": '0'
-                }
+                })
                 _logger.info("Error del sistema al ejecutar el proceso {}".format(e))
                 return response_data
         else:
-            response_data = {
+            response_data.append({
                 "CODIGO": 4,
                 "CODIGORUBRO": 1,
                 "VALOR": '0'
-            }
+            })
         return response_data
 
     def pagar(self, headers, params, env: Environment):
@@ -197,6 +197,8 @@ class InvoiceImpl:
                     installments = quotes
 
                     if quotes:
+                        if quotes and not quotes._check_is_oldest_unpaid():
+                            return 7 # cuando el cliente no seleccion la mas antigu
                         for quote in quotes:
                             quote_amount = quote.amount_total
                             moras = env['subscription.installment'].sudo().search(
@@ -286,9 +288,9 @@ class InvoiceImpl:
         if not isinstance(vat, str) or len(vat) > 30:
             response_data = 5
         # Factura	Identificador de la factura que se desea pagar	20	String
-        invoice = params.get('Factura')
+        invoice = (params.get('Factura') or '').lstrip('0')
         # invoice = invoice.rjust(20, '0')
-        if not isinstance(invoice, str) or len(invoice) > 20:
+        if not isinstance(params.get('Factura'), str) or len(invoice) > 20:
             response_data = 5
         # Periodo	de la factura que se desea pagar.	8	String
         period = params.get('Periodo')
@@ -326,8 +328,8 @@ class InvoiceImpl:
         if not isinstance(vat, str) or len(vat) > 30:
             response_data = 5
         # Factura	Identificador de la factura que se desea pagar	20	String
-        invoice = params.get('Factura')
-        if not isinstance(invoice, str) or len(invoice) > 20:
+        invoice = (params.get('Factura') or '').lstrip('0')
+        if not isinstance(params.get('Factura'), str) or len(invoice) > 20:
             response_data = 5
         # Periodo	de la factura que se desea pagar.	8	String
         period = params.get('Periodo')
@@ -364,9 +366,9 @@ class InvoiceImpl:
         if not isinstance(vat, str) or len(vat) > 30:
             code = 5
         # Factura	Identificador de la factura que se desea consultar.	20	String
-        invoice = params.get('Factura')
+        invoice = (params.get('Factura') or '').lstrip('0')
         # invoice = invoice.rjust(20, '0')
-        if not isinstance(invoice, str) or len(invoice) > 20:
+        if not isinstance(params.get('Factura'), str) or len(invoice) > 20:
             code = 5
         # Periodo	de la factura que se desea consultar.	8	String
         period = params.get('Periodo')
@@ -386,8 +388,8 @@ class InvoiceImpl:
         if not isinstance(contract, int) or len(str(contract)) > 3:
             code = 5
         # IdDeudor	Identificador del Deudor.	30	String
-        vat = params.get('IdDeudor')
-        if not isinstance(vat, str) or len(vat) > 30:
+        vat = (params.get('IdDeudor') or '')[-7:].zfill(7)
+        if not isinstance(params.get('IdDeudor'), str) or len(vat) > 30:
             code = 5
         # TipoBúsqueda	Tipo de búsqueda del deudor, 0 por cedula, 1 por servicio.	1	String
         type_search = params.get('TipoBusqueda')

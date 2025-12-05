@@ -21,6 +21,7 @@ class ProjectTask(models.Model):
     subs_county_id = fields.Many2one("res.country.county", string="Canton", related='contract_id.location_id.county_id', readonly=False, store=True)
     subs_district_id = fields.Many2one("res.country.district", string="District", related='contract_id.location_id.district_id', readonly=False, store=True)
     subs_neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood", related='contract_id.location_id.neighborhood_id', readonly=False, store=True)
+    subs_zone_id = fields.Many2one(comodel_name="res.partner.zone", string="Zona", help="Zona del contacto.", related="contract_id.location_id.zone_id", readonly=False, store=True)
     subs_partner_latitude = fields.Float(string='Latitud', digits=(10, 7), related='contract_id.location_id.partner_latitude', readonly=False, store=True)
     subs_partner_longitude = fields.Float(string='Longitud', digits=(10, 7), related='contract_id.location_id.partner_longitude', readonly=False, store=True)
 
@@ -36,7 +37,9 @@ class ProjectTask(models.Model):
             ('tv_additional', 'Mano de Obra TV adicional'),
             ('change_onu', 'Cambio de ONU'),
             ('cut', 'Corte'),
-            ('retire', 'Retiro')
+            ('retire', 'Retiro'),
+            ('external disconnection', 'Desconexión externa'),
+            ('support_net', 'Soporte Redes'),
         ]
     )
     reason = fields.Selection(

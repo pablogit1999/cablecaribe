@@ -8,3 +8,5 @@ from . import fsm_sla_rule
 from . import res_company
 from . import res_config_settings
 from . import task_reason
+from . import task_solution
+from . import stock_location

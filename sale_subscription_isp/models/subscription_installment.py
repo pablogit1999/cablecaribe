@@ -216,10 +216,10 @@ class SubscriptionInstallment(models.Model):
             #         old_state != 'paid'):  # Solo si cambió de estado
             #     rec.subscription_id.update_subsidy_months_count()
 
-    @api.constrains('invoice_payment_state')
+    @api.constrains('invoice_payment_state', 'amount_total')
     def set_quote_state(self):
         for rec in self:
-            if rec.invoice_payment_state == 'paid':
+            if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total,0):
                 rec.state = 'paid'
                 rec.subscription_id.compute_location()
                 rec.payment_date = fields.Date.today()
@@ -268,10 +268,11 @@ class SubscriptionInstallment(models.Model):
                                f'Cuota de instalación pagada: {record.amount_total}\n'
                                f'Fecha de pago: {record.payment_date}',
                 'project_id': project.id,
-                # 'user_ids': [(4, self.env.user.id)],
+                'user_ids': [(5, 0, 0)],
                 'it_is_an_installation': True,
-                'planned_date_begin': fields.Date.today(),
-                'date_deadline': fields.Date.today(),
+                'service_type': 'install',
+                # 'planned_date_begin': fields.Date.today(),
+                # 'date_deadline': fields.Date.today(),
                 'sale_order_id': record.subscription_id.id,
                 'contract_id': record.subscription_id.id,
                 'subs_street': self.subscription_id.street,
@@ -857,6 +858,22 @@ class SubscriptionInstallment(models.Model):
             self.tax_iva = price_dict['duo']['iva_duo']
             self.tax_911 = price_dict['duo']['amount_911_duo']
             self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
+
+    def _get_oldest_unpaid_installment(self):
+        """Devuelve la cuota pendiente/mora más antigua de este contrato."""
+        self.ensure_one()
+        domain = [
+            ('contract_number', '=', self.contract_number),
+            ('state', 'in', ['mora', 'pending']),
+            ('start', '<=', fields.Date.today()),
+        ]
+        return self.search(domain, order='start ASC, id ASC', limit=1)
+
+    def _check_is_oldest_unpaid(self):
+        """Verifica si la cuota actual es la más antigua que debe pagar."""
+        self.ensure_one()
+        oldest = self._get_oldest_unpaid_installment()
+        return oldest and oldest.id == self.id
 
 
     def unlink(self):

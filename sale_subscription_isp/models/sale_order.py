@@ -127,15 +127,15 @@ class SaleOrder(models.Model):
     zip = fields.Char(string='Código postal', change_default=True, related='location_id.zip', readonly=False)
     city = fields.Char(string='Ciudad', related='location_id.city', readonly=False)
     state_id = fields.Many2one("res.country.state", string='Provincia', ondelete='restrict',
-                               domain="[('country_id', '=?', country_id)]", related='location_id.state_id', readonly=False)
+                               domain="[('country_id', '=?', country_id)]", related='location_id.state_id', readonly=False, store=True)
     country_id = fields.Many2one('res.country', string='País', ondelete='restrict', related='location_id.country_id', readonly=False)
     country_code = fields.Char(related='country_id.code', string="Código País")
-    county_id = fields.Many2one("res.country.county", string="Canton", related='location_id.county_id', readonly=False)
-    district_id = fields.Many2one("res.country.district", string="District", related='location_id.district_id', readonly=False)
-    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood", related='location_id.neighborhood_id', readonly=False)
+    county_id = fields.Many2one("res.country.county", string="Canton", related='location_id.county_id', readonly=False, store=True)
+    district_id = fields.Many2one("res.country.district", string="District", related='location_id.district_id', readonly=False, store=True)
+    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood", related='location_id.neighborhood_id', readonly=False, store=True)
 
     zone_id = fields.Many2one(
-        comodel_name="res.partner.zone", string="Zona", help="Zona del contacto.", related="location_id.zone_id", readonly=False
+        comodel_name="res.partner.zone", string="Zona", help="Zona del contacto.", related="location_id.zone_id", readonly=False, store=True
     )
 
     neighborhood = fields.Char(string="Barrio", related="location_id.neighborhood", readonly=False)

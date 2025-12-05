@@ -8,3 +8,6 @@ access_fsm_sla_rule,access_fsm_sla_rule,model_fsm_sla_rule,base.group_user,1,0,0
 
 access_task_reason_manager,access_task_reason_manager,model_task_reason,industry_fsm.group_fsm_manager,1,1,1,1
 access_task_reason_user,access_task_reason_user,model_task_reason,industry_fsm.group_fsm_user,1,0,0,0
+
+access_task_solution_manager,access_task_solution_manager,model_task_solution,industry_fsm.group_fsm_manager,1,1,1,1
+access_task_solution_user,access_task_solution_user,model_task_solution,industry_fsm.group_fsm_user,1,0,0,0

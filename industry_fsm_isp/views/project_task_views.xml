@@ -6,10 +6,33 @@
         <field name="model">project.task</field>
         <field name="inherit_id" ref="project.view_task_form2"/>
         <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="readonly">fsm_done</attribute>
+            </field>
+            <field name="project_id" position="attributes">
+                <attribute name="readonly">fsm_done</attribute>
+            </field>
+            <field name="partner_id" position="attributes">
+                <attribute name="readonly">fsm_done</attribute>
+            </field>
+            <field name="user_ids" position="attributes">
+                <attribute name="readonly">fsm_done</attribute>
+            </field>
+            <field name="date_deadline" position="attributes">
+                <attribute name="readonly">fsm_done</attribute>
+            </field>
+            <field name="planned_date_begin" position="attributes">
+                <attribute name="readonly">fsm_done</attribute>
+            </field>
+
+            <field name="stage_id" position="attributes">
+                <attribute name="options">{'clickable': '0', 'fold_field': 'fold'}</attribute>
+            </field>
             <xpath expr="//field[@name='tag_ids']" position="after">
-                <field name="it_is_an_installation" string="Instalación" readonly="fsm_done"/>
+                <field name="it_is_an_installation" string="Instalación" readonly="True"/>
                 <field name="service_type" invisible="it_is_an_installation" readonly="fsm_done"/>
                 <field name="reason_id" readonly="fsm_done"/>
+                <field name="solution_id" readonly="fsm_done"/>
             </xpath>
 
             <field name="partner_id" position="before">
@@ -52,15 +75,14 @@
                     <group>
                         <group string="Equipos instalados">
                             <field name="onu_serial_domain" invisible="1" readonly="fsm_done"/>
-                            <field name="onu_serial_id" readonly="fsm_done"/>
-                            <field name="onu_serial_no" readonly="fsm_done"/>
+                            <field name="onu_serial_id" readonly="fsm_done" options='{"no_open": True, "no_create": True}'/>
                             <field name="zone" invisible="1" readonly="fsm_done"/>
                             <field name="odb" invisible="1" readonly="fsm_done"/>
                             <field name="onu_mode" readonly="fsm_done"/>
                             <field name="nap" readonly="fsm_done"/>
                             <field name="precinto" readonly="fsm_done"/>
-                            <field name="authorize_state" readonly="fsm_done"/>
-                            <field name="onu_activated" readonly="fsm_done"/>
+                            <field name="authorize_state" readonly="True"/>
+                            <field name="onu_activated" readonly="True"/>
                             <field name="fiber_begin" readonly="fsm_done"/>
                             <field name="fiber_end" readonly="fsm_done"/>
                             <field name="total_fiber" readonly="fsm_done"/>
@@ -103,6 +125,7 @@
                                    domain="[('district_id', '=', subs_district_id)]"
                                    context="{'country_id': subs_country_id, 'state_id': subs_state_id, 'county_id': subs_county_id, 'district_id': subs_district_id, 'zip': subs_zip}"
                                    readonly="fsm_done"/>
+                            <field name="subs_zone_id" string="Zona" readonly="fsm_done"/>
                             <field name="subs_zip" placeholder="ZIP" class="o_address_zip" readonly="fsm_done"/>
 
                             <label for="subs_partner_latitude" string="Geo Location"/>
@@ -233,7 +256,11 @@
                 <field name="subs_county_id"/>
                 <field name="subs_district_id"/>
                 <field name="subs_neighborhood_id"/>
+                <field name="subs_zone_id"/>
             </xpath>
+            <field name="date_deadline" position="replace">
+                <field name="planned_date_begin"/>
+            </field>
         </field>
     </record>
 
@@ -248,6 +275,7 @@
                 <field name="contract_id"/>
                 <field name="service_type"/>
                 <field name="reason_id"/>
+                <field name="solution_id"/>
                 <field name="subs_street" string="Calle"/>
                 <field name="subs_street2" string="Calle 2"/>
                 <field name="subs_zip" string="Código Postal"/>
@@ -257,6 +285,7 @@
                 <field name="subs_county_id" string="Cantón"/>
                 <field name="subs_district_id" string="Distrito"/>
                 <field name="subs_neighborhood_id" string="Barrio"/>
+                <field name="subs_zone_id" string="Zona"/>
                 <field name="subs_partner_latitude" string="Latitud"/>
                 <field name="subs_partner_longitude" string="Longitud"/>
                 <filter string="Contrato" name="group_contract"
@@ -284,6 +313,9 @@
                 <filter name="group_by_subs_district"
                         string="Distrito"
                         context="{'group_by': 'subs_district_id'}"/>
+                <filter name="group_by_subs_zone"
+                        string="Distrito"
+                        context="{'group_by': 'subs_zone_id'}"/>
 
                 <filter name="group_by_subs_neighborhood"
                         string="Barrio"

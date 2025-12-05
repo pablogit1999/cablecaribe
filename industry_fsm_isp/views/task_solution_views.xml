@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- =========================
+         VISTA TREE
+    ========================== -->
+    <record id="view_task_solution_tree" model="ir.ui.view">
+        <field name="name">task.solution.tree</field>
+        <field name="model">task.solution</field>
+        <field name="arch" type="xml">
+            <tree string="Motivos de la orden">
+                <field name="name"/>
+                <field name="code"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- =========================
+         VISTA FORM
+    ========================== -->
+    <record id="view_task_solution_form" model="ir.ui.view">
+        <field name="name">task.solution.form</field>
+        <field name="model">task.solution</field>
+        <field name="arch" type="xml">
+            <form string="Motivo de la orden">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- =========================
+         VISTA SEARCH
+    ========================== -->
+    <record id="view_task_solution_search" model="ir.ui.view">
+        <field name="name">task.solution.search</field>
+        <field name="model">task.solution</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Motivos">
+                <field name="name"/>
+                <field name="code"/>
+
+            </search>
+        </field>
+    </record>
+
+    <!-- =========================
+         ACCIÓN DE VENTANA
+    ========================== -->
+    <record id="action_task_solution" model="ir.actions.act_window">
+        <field name="name">Motivos de la orden</field>
+        <field name="res_model">task.solution</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Crea motivos para clasificar las órdenes de trabajo.
+            </p>
+        </field>
+    </record>
+
+    <!-- =========================
+         MENÚ EN CONFIGURACIÓN FIELD SERVICE
+    ========================== -->
+
+    <!--
+        Ajusta el parent si es necesario.
+        En industry_fsm suele ser: industry_fsm.menu_fsm_config
+    -->
+    <menuitem id="menu_task_solution"
+              name="Solución de la Orden"
+              parent="industry_fsm.fsm_menu_settings"
+              action="action_task_solution"
+              sequence="52"/>
+
+</odoo>
