@@ -6,7 +6,7 @@
         <field name="name">sale.invoice.credit.notes.wizard.form</field>
         <field name="model">sale.invoice.credit.notes.wizard</field>
         <field name="arch" type="xml">
-            <form string="Facturas y Notas de Crédito">
+            <form string="Reporte General Facturación">
                 <group>
                     <field name="date_start"/>
                     <field name="date_end"/>
@@ -48,7 +48,7 @@
     <!-- Menú para abrir el wizard -->
     <!-- IMPORTANTE: cambia `parent` por el menú donde quieres que aparezca -->
     <menuitem id="menu_sale_invoice_credit_notes_wizard"
-              name="Facturas y Notas de Crédito"
+              name="Reporte General Facturación"
               parent="account.account_reports_legal_statements_menu"
               action="action_sale_invoice_credit_notes_wizard"
               sequence="60"/>
