@@ -5,7 +5,9 @@ from odoo.exceptions import UserError, ValidationError
 class SubscriptionPromotion(models.Model):
     _name = "subscription.promotion"
     _description = "Promociones"
-    _order = "date_from desc"
+    _order = "sequence"
+
+    sequence = fields.Integer(string="Secuencia", default=10)
 
     name = fields.Char(string="Nombre", required=True, help="Nombre identificativo de la promoción")
     date_from = fields.Date(string="Fecha de Inicio", required=True, default=fields.Date.today)

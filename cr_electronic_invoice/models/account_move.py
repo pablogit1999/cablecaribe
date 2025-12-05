@@ -1317,7 +1317,7 @@ class AccountInvoiceElectronic(models.Model):
                             otros_cargos[otros_cargos_id] = {
                                 'TipoDocumentoOC': inv_line.product_id.default_code,
                                 'Detalle': escape(inv_line.name[:150]),
-                                'MontoCargo': inv_line.price_total
+                                'MontoCargo': round(inv_line.price_total, 5)
                             }
                             if inv_line.third_party_id:
                                 otros_cargos[otros_cargos_id]['NombreTercero'] = inv_line.third_party_id.name

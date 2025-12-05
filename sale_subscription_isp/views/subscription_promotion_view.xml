@@ -76,14 +76,14 @@
                                 <field name="recurrent_discount_percentage"/>
                             </group>
                             <group string="Meses 1 - 3">
-                                <field name="first_discount" widget="percentage"/>
-                                <field name="second_discount" widget="percentage"/>
-                                <field name="third_discount" widget="percentage"/>
+                                <field name="first_discount" />
+                                <field name="second_discount" />
+                                <field name="third_discount" />
                             </group>
                             <group string="Meses 4 - 6">
-                                <field name="fourth_discount" widget="percentage"/>
-                                <field name="fifth_discount" widget="percentage"/>
-                                <field name="sixth_discount" widget="percentage"/>
+                                <field name="fourth_discount" />
+                                <field name="fifth_discount" />
+                                <field name="sixth_discount" />
                             </group>
                         </page>
                     </notebook>
@@ -104,6 +104,7 @@
         <field name="model">subscription.promotion</field>
         <field name="arch" type="xml">
             <tree string="Promociones">
+                <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="date_from"/>
                 <field name="date_end"/>

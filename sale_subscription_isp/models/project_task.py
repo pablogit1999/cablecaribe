@@ -37,7 +37,9 @@ class ProjectTask(models.Model):
             ('tv_additional', 'Mano de Obra TV adicional'),
             ('change_onu', 'Cambio de ONU'),
             ('cut', 'Corte'),
-            ('retire', 'Retiro')
+            ('retire', 'Retiro'),
+            ('external disconnection', 'Desconexión externa'),
+            ('support_net', 'Soporte Redes'),
         ]
     )
     reason = fields.Selection(

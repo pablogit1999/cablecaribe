@@ -23,7 +23,6 @@ class ProjectTask(models.Model):
         domain='onu_serial_domain',
         string="ONU",
     )
-    onu_serial_no = fields.Char(string='ONU Serial No')
     smartolt_message = fields.Text('Mensaje')
     onu_mode = fields.Selection(
         string='Modelo de onu',
@@ -52,7 +51,9 @@ class ProjectTask(models.Model):
             ('tv_additional', 'Mano de Obra TV adicional'),
             ('change_onu', 'Cambio de ONU'),
             ('cut', 'Corte'),
-            ('retire', 'Retiro')
+            ('retire', 'Retiro'),
+            ('external disconnection','Desconexión externa'),
+            ('support_net', 'Soporte Redes'),
         ]
     )
     reason_id = fields.Many2one('task.reason', string='Motivo', ondelete='restrict',
@@ -71,16 +72,14 @@ class ProjectTask(models.Model):
         for task in self:
             task.total_fiber = task.fiber_end - task.fiber_begin
 
-    @api.onchange('contract_id')
-    def _onchange_contract_id(self):
-        self.partner_id = self.contract_id.partner_id
 
     @api.depends('user_ids')
     def _compute_onus_domain(self):
         """Restringir ONUs a bodega asignada al usuario"""
         for task in self:
             if task.user_ids:
-                location = task.user_ids[0].stock_location_id if task.user_ids else False
+                location = self.env['stock.location'].search([('user_id', '=', self.env.user.id)], limit=1)
+                # location = task.user_ids[0].stock_location_id if task.user_ids else False
                 if location and not task.fsm_done:
                     quants = self.env['stock.quant'].search([
                         ('location_id', 'in', location.ids),
@@ -317,6 +316,7 @@ class ProjectTask(models.Model):
     @api.onchange('contract_id')
     def _onchange_contract_id(self):
         if self.contract_id:
+            self.partner_id = self.contract_id.partner_id
             self.subs_street = self.contract_id.street
             self.subs_street2 = self.contract_id.street2
             self.subs_country_id = self.contract_id.country_id.id
@@ -327,13 +327,8 @@ class ProjectTask(models.Model):
             self.subs_neighborhood_id = self.contract_id.neighborhood_id.id
             self.subs_partner_latitude = self.contract_id.partner_latitude
             self.subs_partner_longitude = self.contract_id.partner_longitude
-            self.onu_serial_no = self.contract_id.serial_no
             self.nap = self.contract_id.nap
 
-    @api.onchange('onu_serial_id')
-    def _onchange_onu_serial_id(self):
-        if self.onu_serial_id:
-            self.onu_serial_no = self.onu_serial_id.name
 
     def install_onu(self):
         # Si es instalación y hay ONUS

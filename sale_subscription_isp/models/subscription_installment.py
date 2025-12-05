@@ -216,10 +216,10 @@ class SubscriptionInstallment(models.Model):
             #         old_state != 'paid'):  # Solo si cambió de estado
             #     rec.subscription_id.update_subsidy_months_count()
 
-    @api.constrains('invoice_payment_state')
+    @api.constrains('invoice_payment_state', 'amount_total')
     def set_quote_state(self):
         for rec in self:
-            if rec.invoice_payment_state == 'paid':
+            if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total,0):
                 rec.state = 'paid'
                 rec.subscription_id.compute_location()
                 rec.payment_date = fields.Date.today()
@@ -268,10 +268,11 @@ class SubscriptionInstallment(models.Model):
                                f'Cuota de instalación pagada: {record.amount_total}\n'
                                f'Fecha de pago: {record.payment_date}',
                 'project_id': project.id,
-                # 'user_ids': [(4, self.env.user.id)],
+                'user_ids': [(5, 0, 0)],
                 'it_is_an_installation': True,
-                'planned_date_begin': fields.Date.today(),
-                'date_deadline': fields.Date.today(),
+                'service_type': 'install',
+                # 'planned_date_begin': fields.Date.today(),
+                # 'date_deadline': fields.Date.today(),
                 'sale_order_id': record.subscription_id.id,
                 'contract_id': record.subscription_id.id,
                 'subs_street': self.subscription_id.street,

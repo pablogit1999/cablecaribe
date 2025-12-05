@@ -1,17 +1,6 @@
-[825] ❌ ERROR | could not convert string to float: ''
-[1188] ❌ ERROR | could not convert string to float: ''
-[1681] ❌ ERROR | could not convert string to float: ''
-[2437] ❌ ERROR | could not convert string to float: ''
-[2514] ❌ ERROR | could not convert string to float: ''
 [2695] ❌ ERROR | Fila sin identificación (VAT), no se puede crear la orden.
 [3157] ❌ ERROR | No puede guardar una orden de ventas con un plan de suscripción y sin un producto recurrente.
 [3247] ❌ ERROR | No puede guardar una orden de ventas con un plan de suscripción y sin un producto recurrente.
-[3651] ❌ ERROR | could not convert string to float: ''
 [4549] ❌ ERROR | No puede guardar una orden de ventas con un plan de suscripción y sin un producto recurrente.
-[5242] ❌ ERROR | could not convert string to float: ''
-[6737] ❌ ERROR | could not convert string to float: ''
-[8500] ❌ ERROR | could not convert string to float: ''
-[8789] ❌ ERROR | could not convert string to float: ''
-[10024] ❌ ERROR | could not convert string to float: '10.1034353i'
 [13621] ❌ ERROR | Fila sin identificación (VAT), no se puede crear la orden.
 [13622] ❌ ERROR | Fila sin identificación (VAT), no se puede crear la orden.
