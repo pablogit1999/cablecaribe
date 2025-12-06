@@ -6,6 +6,10 @@
         <field name="model">project.task</field>
         <field name="inherit_id" ref="project.view_task_form2"/>
         <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button class="oe_stat_button" icon="fa-cart-plus"
+                        string="Egreso Material" name="action_out_picking" type="object"/>
+            </div>
             <field name="name" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>
             </field>
@@ -28,6 +32,10 @@
             <field name="stage_id" position="attributes">
                 <attribute name="options">{'clickable': '0', 'fold_field': 'fold'}</attribute>
             </field>
+            <!--            <field name="sale_line_id" position="attributes">-->
+            <!--                <attribute name="invisible">True</attribute>-->
+            <!--            </field>-->
+
             <xpath expr="//field[@name='tag_ids']" position="after">
                 <field name="it_is_an_installation" string="Instalación" readonly="True"/>
                 <field name="service_type" invisible="it_is_an_installation" readonly="fsm_done"/>
@@ -245,6 +253,32 @@
         </field>
     </record>
 
+    <record id="view_task_form2_inherit" model="ir.ui.view">
+        <field name="name">view.task.form2.inherit.isp</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="industry_fsm_sale.view_task_form2_inherit"/>
+        <field name="arch" type="xml">
+            <button name="action_fsm_view_material" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </button>
+            <button name="action_fsm_view_quotations" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </button>
+        </field>
+    </record>
+
+    <record id="view_sale_project_inherit_form" model="ir.ui.view">
+        <field name="name">project.task.view.inherit</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="sale_project.view_sale_project_inherit_form"/>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <button name="action_view_so" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </button>
+        </field>
+    </record>
+
     <record id="project_task_view_list_fsm" model="ir.ui.view">
         <field name="name">project.task.view.list.fsm.isp</field>
         <field name="model">project.task</field>
@@ -324,4 +358,14 @@
         </field>
     </record>
 
+    <record id="industry_fsm.project_task_action_fsm" model="ir.actions.act_window">
+        <field name="context">{'fsm_mode': True,
+                               'search_default_my_tasks': True,
+                               'search_default_planned_future': True,
+                               'search_default_planned_today': True,
+                               'default_scale': 'day',
+                               'default_user_ids': [(5, 0, 0)],
+                               }
+        </field>
+    </record>
 </odoo>

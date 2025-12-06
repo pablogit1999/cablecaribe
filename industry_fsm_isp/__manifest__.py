@@ -15,6 +15,8 @@
     "license": "LGPL-3",
     "depends": [
         'industry_fsm',
+        'industry_fsm_sale',
+        'sale_project',
         "incrementing_sequence_mixin",
         'sale_subscription_isp',
         "smartolt_connector",

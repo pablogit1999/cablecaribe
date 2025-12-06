@@ -427,6 +427,10 @@ class ProjectTask(models.Model):
                 record.stage_id = self.env.ref('industry_fsm.planning_project_stage_0')
 
 
+    def action_out_picking(self):
+        pass
+
+
     def unlink(self):
         for record in self:
             raise UserError("No se puede eliminar una Orden de servicio")

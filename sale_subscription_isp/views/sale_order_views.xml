@@ -357,6 +357,8 @@
             <xpath expr="//field[@name='name']" position="before">
                 <field name="contract_number"/>
                 <field name="promotion_id"/>
+                <filter string="Con Quintil" name="with_quintil"
+                        domain="[('quintil_id', '!=', False)]"/>
             </xpath>
         </field>
     </record>
