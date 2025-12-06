@@ -32,10 +32,6 @@
             <field name="stage_id" position="attributes">
                 <attribute name="options">{'clickable': '0', 'fold_field': 'fold'}</attribute>
             </field>
-            <!--            <field name="sale_line_id" position="attributes">-->
-            <!--                <attribute name="invisible">True</attribute>-->
-            <!--            </field>-->
-
             <xpath expr="//field[@name='tag_ids']" position="after">
                 <field name="it_is_an_installation" string="Instalación" readonly="True"/>
                 <field name="service_type" invisible="it_is_an_installation" readonly="fsm_done"/>
@@ -276,6 +272,9 @@
             <button name="action_view_so" position="attributes">
                 <attribute name="invisible">True</attribute>
             </button>
+            <field name="sale_line_id" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </field>
         </field>
     </record>
 

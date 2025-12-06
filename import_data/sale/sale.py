@@ -585,7 +585,7 @@ for row in sheet.iter_rows(min_row=linea_proceso,
                         barrio_valores = Neighborhood.create({
                             'name': nombre_barrio,
                             'district_id': distrito_obj.id,
-                            'code': 1
+                            'code': '00'
                         })
                         print('Barrio creado:', barrio_valores.name)
 

@@ -67,6 +67,11 @@ class ProjectTask(models.Model):
     fiber_end = fields.Integer(string='Fibra Final')
     total_fiber = fields.Integer(string='Fibra Total', compute='compute_total_fiber')
 
+    client_picking_id = fields.Many2one('stock.picking', string='Transferencia de Onu')
+    out_picking_id = fields.Many2one('stock.picking', string='Egreso Materiales')
+    client_return_picking_id = fields.Many2one('stock.picking', string='Retiro de ONU')
+    internal_return_picking_id = fields.Many2one('stock.picking', 'Devolución de Onu')
+
     @api.depends('fiber_begin', 'fiber_end')
     def compute_total_fiber(self):
         for task in self:
