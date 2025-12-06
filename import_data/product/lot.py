@@ -41,12 +41,19 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
         # Buscar el producto
         product = PRODUCT.search([('name', '=', nombre_producto)], limit=1)
         if not product:
-            raise ValueError(f"Producto '{nombre_producto}' no encontrado.")
-
-        # Verificar que el producto tiene seguimiento por número de serie
-        if product.tracking != 'serial':
-            product.write({'tracking': 'serial'})
-            print(f"[{procesados}] ✅ Se actualizó el producto {nombre_producto} para seguimiento por número de serie.")
+            # 👉 Si no existe, lo creamos
+            product = PRODUCT.create({
+                'name': nombre_producto,
+                'type': 'product',                 # Producto almacenable
+                'tracking': 'serial',              # Ya lo dejamos con seguimiento por serie
+                'company_id': env.user.company_id.id,
+            })
+            print(f"[{procesados}] 🆕 Producto CREADO: {nombre_producto}")
+        else:
+            # Verificar que el producto tiene seguimiento por número de serie
+            if product.tracking != 'serial':
+                product.write({'tracking': 'serial'})
+                print(f"[{procesados}] ✅ Se actualizó el producto {nombre_producto} para seguimiento por número de serie.")
 
         # Normalizar el nombre de la ubicación (eliminar espacios y convertir a mayúsculas)
         ubicacion_name_normalizada = ubicacion_name.strip().upper()
@@ -68,7 +75,11 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
             print(f"[{procesados}] ✅ Ubicación encontrada: {ubicacion_name_normalizada}")
 
         # Crear o verificar el lote
-        lot = LOT.search([('name', '=', lote_name), ('product_id', '=', product.product_variant_id.id)], limit=1)
+        lot = LOT.search([
+            ('name', '=', lote_name),
+            ('product_id', '=', product.product_variant_id.id)
+        ], limit=1)
+
         if not lot:
             lot = LOT.create({
                 'name': lote_name,
@@ -86,7 +97,11 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
             print(f"[{procesados}] ⚠️ Lote EXISTENTE: {lote_name} para producto {nombre_producto} - Ubicación actualizada")
 
         # Actualizar el stock (agregar 1 unidad) para cada lote en la ubicación correspondiente
-        quant = QUANT.search([('lot_id', '=', lot.id), ('location_id', '=', location.id)], limit=1)
+        quant = QUANT.search([
+            ('lot_id', '=', lot.id),
+            ('location_id', '=', location.id)
+        ], limit=1)
+
         if not quant:
             # Si no existe un registro de cantidad para este lote y ubicación, lo creamos
             QUANT.create({

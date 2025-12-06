@@ -564,6 +564,31 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         if distrito_obj:
             barrio_valores = env['res.country.neighborhood'].search([('name', 'in', barrio_valores), ('district_id', '=', distrito_obj.id)], limit=1)
 
+            # Crear barrio solo si no existe, y solo si tiene nombre válido
+            if not barrio_valores:
+
+                # Validar nombre del barrio
+                nombre_barrio = barrio_codigo.strip() if barrio_codigo else ""
+                if not nombre_barrio or nombre_barrio.lower() == "sin nombre":
+                    # No crear barrio si el nombre no es válido
+                    barrio_valores = False
+                else:
+                    Neighborhood = env['res.country.neighborhood']
+                    existente = Neighborhood.search([
+                        ('name', '=', nombre_barrio),
+                        ('district_id', '=', distrito_obj.id)
+                    ], limit=1)
+
+                    if existente:
+                        barrio_valores = existente
+                    else:
+                        barrio_valores = Neighborhood.create({
+                            'name': nombre_barrio,
+                            'district_id': distrito_obj.id,
+                            'code': 1
+                        })
+                        print('Barrio creado:', barrio_valores.name)
+
         # --- Tipo de identificación ---
         if len(cliente) == 9:
             identificacion_ruc = _fisica
