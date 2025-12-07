@@ -152,25 +152,42 @@
                                     </tr>
 
                                     <!-- ITERAR DETALLES DE SERVICIOS -->
-                                    <t t-foreach="docs.order_line" t-as="line">
+                                    <t t-set="plan" t-value="plan_exists(docs, docs.order_line[0].name)"/>
+
+                                    <t t-foreach="service_map" t-as="item">
+                                        <t t-set="label" t-value="item[0]"/>  <!-- Internet, TV, etc -->
+                                        <t t-set="field" t-value="item[1]"/>  <!-- internet, tv, sop, etc -->
+
                                         <tr>
+                                            <!-- Columna 1: nombre fijo -->
                                             <td style="border:1px solid #000; padding:5px; text-align:left;">
-                                                <t t-esc="line.name"/>
+                                                <t t-esc="label"/>
                                             </td>
+
+                                            <!-- Columna 2: valor formateado a 2 decimales -->
                                             <td style="border:1px solid #000; padding:5px; text-align:right;">
-                                                <t t-esc="'%.2f' % (line.price_unit if line.price_unit is not None else 0)"/>
+                                                <t t-esc="'%.2f' % (plan[field] or 0.0)"/>
                                             </td>
+
+                                            <!-- Columna 3 -->
                                             <td style="border:1px solid #000; padding:5px; text-align:center;">
-                                                <t t-esc="'0'"/>
+                                                0
                                             </td>
+
+                                            <!-- Columna 4 -->
                                             <td style="border:1px solid #000; padding:5px; text-align:center;">
-                                                <t t-esc="', '.join(line.tax_id.mapped('name'))"/>
+                                                -
                                             </td>
+
+                                            <!-- Columna 5: valor formateado a 2 decimales -->
                                             <td style="border:1px solid #000; padding:5px; text-align:right;">
-                                                <t t-esc="'%.2f' % (line.price_total if line.price_total is not None else 0)"/>
+                                                <t t-esc="'%.2f' % (plan[field] or 0.0)"/>
                                             </td>
                                         </tr>
+
                                     </t>
+
+
                                     <tr>
                                         <td colspan="5" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
                                             TOTAL A PAGAR:
