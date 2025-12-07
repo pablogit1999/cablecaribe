@@ -222,3 +222,41 @@ class Subscription(models.Model):
         action = self.env["ir.actions.actions"]._for_xml_id('industry_fsm.project_task_action_all_fsm')
         action['domain'] =  [('contract_id', '=', self.id)]
         return action
+
+    def action_create_lote(self):
+        contracts = self.search([])
+        for record in contracts:
+            record.with_delay().action_create_lote_individual()
+
+    def action_create_lote_individual(self):
+        for record in self:
+            # onu_serial_id
+            if record.serial_no and not record.onu_serial_id:
+                company = record.company_id
+                conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+                json_data = conn.get_onu_full_status_info(self.serial_no)
+                data = json_data['data']['full_status_json']
+                details = data['ONU details']
+                product = self.env['product.template'].search([('name','=', details['Type'])])
+                QUANT = self.env['stock.quant']
+                PRODUCT = self.env['product.product']
+                location = self.company_id.customer_location_id
+                if not product:
+                    product = PRODUCT.create({
+                        'name': details['Type'],
+                        'type': 'product',  # Producto almacenable
+                        'tracking': 'serial',  # Ya lo dejamos con seguimiento por serie
+                    })
+                if product:
+                    lot_val = {
+                        'name': record.serial_no,
+                        'product_id': product.id,
+                    }
+                    lot = self.env['stock.lot'].create(lot_val)
+                    QUANT.create({
+                        'product_id': product.product_variant_id.id,
+                        'location_id': location.id,
+                        'lot_id': lot.id,
+                        'quantity': 1.0,  # Agregar 1 unidad
+                    })
+                    self.onu_serial_id = lot.id

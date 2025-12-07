@@ -112,6 +112,7 @@ class ProjectTask(models.Model):
             record.old_district_id = record.contract_id.location_id.district_id
             record.old_neighborhood_id = record.contract_id.location_id.neighborhood_id
             record.old_partner_latitude = record.contract_id.location_id.partner_latitude
+            record.old_partner_longitude = record.contract_id.location_id.partner_longitude
 
             record.new_street = record.contract_id.location_id.street
             record.new_street2 = record.contract_id.location_id.street2
@@ -123,6 +124,7 @@ class ProjectTask(models.Model):
             record.new_district_id = record.contract_id.location_id.district_id
             record.new_neighborhood_id = record.contract_id.location_id.neighborhood_id
             record.new_partner_latitude = record.contract_id.location_id.partner_latitude
+            record.new_partner_longitude = record.contract_id.location_id.partner_longitude
 
     def set_location_info_from_invoice(self):
         for record in self:
@@ -136,3 +138,4 @@ class ProjectTask(models.Model):
             record.old_district_id = record.contract_id.location_id.district_id
             record.old_neighborhood_id = record.contract_id.location_id.neighborhood_id
             record.old_partner_latitude = record.contract_id.location_id.partner_latitude
+            record.old_partner_longitude = record.contract_id.location_id.partner_longitude

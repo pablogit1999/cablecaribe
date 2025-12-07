@@ -29,7 +29,9 @@
         "views/res_config_settings_views.xml",
         "views/task_reason_views.xml",
         "views/task_solution_views.xml",
-        "views/stock_location_views.xml"
+        "views/stock_location_views.xml",
+        "views/project_project_views.xml",
+        "views/stock_picking_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
