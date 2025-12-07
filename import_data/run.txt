@@ -4,8 +4,8 @@ python odoo/odoo-bin shell -d cablecaribe_pruebas -c "E:\PycharmProjects\odoo17\
 
 sudo su odoo
 cd /opt/odoo/odoo17
-python3 odoo-bin shell -d cablecaribe_pruebas -c "/etc/odoo17.conf"
-/opt/odoo/odoo17-venv/bin/python3 /opt/odoo/odoo17/odoo-bin shell -d cablecaribe_pruebas -c /etc/odoo17.conf
+python3 odoo-bin shell -d cablecaribe_pro -c "/etc/odoo17.conf"
+/opt/odoo/odoo17-venv/bin/python3 /opt/odoo/odoo17/odoo-bin shell -d cablecaribe_pro -c /etc/odoo17.conf
 
 
 exec(open('E:\PycharmProjects\odoo17\shoestatiana\import_data\partner\import_clientes.py',encoding='utf-8').read())
@@ -35,7 +35,6 @@ __file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\sale\location.py"
 
 exec(open(__file__, encoding='utf-8').read())
 20251207.xlsx
-contratof.xlsx
 
 cable_caribe_quintil
 
