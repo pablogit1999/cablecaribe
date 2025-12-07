@@ -37,9 +37,17 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
+                        <button name="action_create_lote"
+                                type="object"
+                                icon=""
+                                class="oe_stat_button"
+                                string="Órdenes de servicio" groups="base.group_erp_manager">
+                            <span class="o_stat_text">Crear Lote</span>
+                        </button>
                         <!-- Smartbutton: Órdenes de servicio -->
                         <button name="action_open_service_orders"
                                 type="object"
+                                icon=""
                                 class="oe_stat_button"
                                 string="Órdenes de servicio">
                             <span class="o_stat_text">Órdenes de servicio</span>
@@ -257,6 +265,7 @@
                             <group col="3">
                                 <group>
                                     <field name="olt" string="OLT"/>
+                                    <field name="onu_serial_id" readonly="1"/>
                                     <field name="serial_no" string="ONU SN"/>
                                     <field name="onu_type" string="MODELO"/>
                                     <field name="onu_state" string="ESTADO ONU"/>

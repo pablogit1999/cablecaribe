@@ -175,6 +175,7 @@ class SaleOrder(models.Model):
                         'zone_id': record.partner_id.zone_id.id if record.partner_id.zone_id else False,
                         'neighborhood': record.partner_id.neighborhood if record.partner_id.neighborhood else False,
                         'zip': record.partner_id.zip,
+                        'state_id': record.partner_id.state_id.id if record.partner_id.state_id else False,
                         'country_id': record.partner_id.country_id.id,
                         'county_id': record.partner_id.county_id.id,
                         'district_id': record.partner_id.district_id.id,
@@ -830,6 +831,10 @@ class SaleOrder(models.Model):
             'view_mode': 'tree,form',
             'target': 'current',
             'domain': [('contract_id', '=', self.id)],        }
+
+    def action_create_lote(self):
+        pass
+
 
     def action_full_status(self):
         for sub in self:

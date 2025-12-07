@@ -392,7 +392,7 @@ class ConnectionSmartoltApi:
             payload=payload,
         )
 
-    def move_onu(self, onu_external_id, olt_id, board, port):
+    def move_onu(self, onu_external_id, olt_id=None, board=None, port=None):
         payload = {
             'olt_id': olt_id,
             'board': board,

@@ -62,6 +62,7 @@ class ProjectTask(models.Model):
     solution_id = fields.Many2one('task.solution', string='Solución', ondelete='restrict',)
 
     contract_id = fields.Many2one('sale.order', string='Contrato', domain="[]")
+    location_id = fields.Many2one('res.partner', related='contract_id.location_id', store='True')
 
     fiber_begin = fields.Integer(string='Fibra Inicial')
     fiber_end = fields.Integer(string='Fibra Final')
@@ -71,6 +72,12 @@ class ProjectTask(models.Model):
     out_picking_id = fields.Many2one('stock.picking', string='Egreso Materiales')
     client_return_picking_id = fields.Many2one('stock.picking', string='Retiro de ONU')
     internal_return_picking_id = fields.Many2one('stock.picking', 'Devolución de Onu')
+    subs_onu_serial_id = fields.Many2one('stock.lot', related='contract_id.onu_serial_id', store=True)
+    install_onu_done = fields.Boolean('Instalar ONU')
+    retire_onu_done = fields.Boolean('Retiro realizado')
+    return_onu_done = fields.Boolean('Devolución realizada')
+    intermediate_onu_serial_id = fields.Many2one('stock.lot')
+
 
     @api.depends('fiber_begin', 'fiber_end')
     def compute_total_fiber(self):
@@ -220,7 +227,8 @@ class ProjectTask(models.Model):
             json_data = conn.set_onu_mgmt_ip_dhcp(onu.name, 25)
             json_data = conn.enable_tr069(onu.name, 'SmartOLT')
         if messages:
-            self.smartolt_message = "\n".join(messages)
+            smartolt_message = "\n".join(messages)
+            self.message_post(body=smartolt_message)
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'project.task',
@@ -230,22 +238,29 @@ class ProjectTask(models.Model):
             'target': 'main',  # abre en el marco principal y limpia las migas
         }
 
+    def action_activate_onu(self):
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+        if self.subs_onu_serial_id:
+            serial = self.subs_onu_serial_id.name
+            json_data = conn.enable_onu(serial)
+            if json_data.get('status') and json_data.get('response_code') == 'success':
+                self.message_post(body='Activación realizado con éxito en SmartOLT')
+            else:
+                self.message_post(body="Error en activación en SmartOLT")
+
     def action_inactivate_device(self):
         self.ensure_one()
-        messages = []
-        for onu in self.onu_serial_id:
-            result_msg = self.contract_id.action_inactivate_service(onu.name)
-            messages.append(result_msg)
-        if messages:
-            self.smartolt_message = "\n".join(messages)
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'project.task',
-            'view_mode': 'form',
-            'views': [(self.env.ref('project.view_task_form2').id, 'form')],
-            'res_id': self.id,
-            'target': 'main',  # abre en el marco principal y limpia las migas
-        }
+        company = self.company_id or self.env.company
+        conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+        if self.subs_onu_serial_id:
+            serial = self.subs_onu_serial_id.name
+            json_data = conn.disable_onu(serial)
+            if json_data.get('status') and json_data.get('response_code') == 'success':
+                self.message_post(body='Corte realizado con éxito en SmartOLT')
+            else:
+                self.message_post(body="Error en corte en SmartOLT")
 
     def action_delete_device(self):
         self.ensure_one()
@@ -263,6 +278,30 @@ class ProjectTask(models.Model):
             'res_id': self.id,
             'target': 'main',  # abre en el marco principal y limpia las migas
         }
+
+    def action_change_location(self):
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+        if self.subs_onu_serial_id:
+            serial = self.subs_onu_serial_id.name
+            json_data = conn.move_onu(serial)
+            if json_data.get('status') and json_data.get('response_code') == 'success':
+                self.message_post(body='Traslado realizado con éxito en SmartOLT')
+            else:
+                self.message_post(body="Error en traslado en SmartOLT")
+
+    def action_remove_onu(self):
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+        if self.subs_onu_serial_id:
+            serial = self.subs_onu_serial_id.name
+            json_data = conn.delete_onu(serial)
+            if json_data.get('status') and json_data.get('response_code') == 'success':
+                self.message_post(body='Retiro realizado con éxito en SmartOLT')
+            else:
+                self.message_post(body="Error en retiro en SmartOLT")
 
     def action_fsm_validate(self, stop_running_timers=False):
         self.ensure_one()
@@ -305,20 +344,28 @@ class ProjectTask(models.Model):
 
             # Todo comando de activacion de traslado
         if self.service_type == 'retire':
+            if not self.user_ids:
+                raise UserError("No hay técnico asignado")
+            tech_location = self.user_ids[0].stock_location_id
+            if not tech_location:
+                raise UserError('Técnico sin bodega')
             self.retire_onu()
-            self.action_delete_device()
-
+            if not self.return_onu_done:
+                raise UserError("Debe devolver la ONU a Bodega")
         if self.service_type == 'change_onu':
-            self.install_onu()
-            self.retire_onu()
-            self.action_delete_device()
 
+            self.retire_onu()
+            self.install_onu()
+            if not self.return_onu_done:
+                raise UserError("Debe devolver la ONU a Bodega")
+            if not self.install_onu_done:
+                raise UserError("Debe instalar la ONU")
         self.contract_id.partner_latitude = self.subs_partner_latitude
         self.contract_id.partner_longitude = self.subs_partner_longitude
         self.stage_id = self.env.ref('industry_fsm.planning_project_stage_3')
         return res
 
-    @api.onchange('contract_id')
+    @api.onchange('contract_id', 'service_type')
     def _onchange_contract_id(self):
         if self.contract_id:
             self.partner_id = self.contract_id.partner_id
@@ -333,7 +380,15 @@ class ProjectTask(models.Model):
             self.subs_partner_latitude = self.contract_id.partner_latitude
             self.subs_partner_longitude = self.contract_id.partner_longitude
             self.nap = self.contract_id.nap
+        if self.service_type and self.contract_id:
+            # obtener la selección (puede ser lista o función)
+            selection = self._fields['service_type'].selection
+            if callable(selection):
+                selection = selection(self)
 
+            selection_dict = dict(selection)
+            service_type_label = selection_dict.get(self.service_type, '')
+            self.name = f"{self.contract_id.contract_number} - {service_type_label}"
 
     def install_onu(self):
         # Si es instalación y hay ONUS
@@ -351,6 +406,7 @@ class ProjectTask(models.Model):
             'location_dest_id': client_location.id,
             'partner_id': self.partner_id.id,
             'origin': self.name,
+            'project_task_id': self.id,
         })
         for lot in self.onu_serial_id:
             move = self.env['stock.move'].create({
@@ -378,20 +434,30 @@ class ProjectTask(models.Model):
         picking.action_confirm()
         picking.action_assign()
         picking.button_validate()
+        self.client_picking_id = picking.id
         self.contract_id.nap = self.nap
         self.contract_id.precinto = self.precinto
+        self.install_onu_done = True
 
     def retire_onu(self):
+        if not self.user_ids:
+            raise UserError("No hay técnico asignado")
+        tech_location = self.user_ids[0].stock_location_id
+        if not tech_location:
+            raise UserError('Técnico sin bodega')
         tech_location = self.user_ids[0].stock_location_id
         client_location = self.company_id.customer_location_id
         picking = self.env['stock.picking'].create({
             'picking_type_id': self.env.ref('stock.picking_type_internal').id,
-            'location_id': tech_location.id,
-            'location_dest_id': client_location.id,
+            'location_id': client_location.id,
+            'location_dest_id': tech_location.id,
             'partner_id': self.partner_id.id,
             'origin': self.name,
+            'project_task_id': self.id,
         })
-        for lot in self.onu_serial_id:
+        if not self.subs_onu_serial_id:
+            raise UserError("Contrato sin Serial/ONU")
+        for lot in self.subs_onu_serial_id:
             move = self.env['stock.move'].create({
                 'name': lot.product_id.display_name,
                 'product_id': lot.product_id.id,
@@ -417,11 +483,58 @@ class ProjectTask(models.Model):
         picking.action_confirm()
         picking.action_assign()
         picking.button_validate()
+        self.client_return_picking_id = picking.id
         self.action_delete_device()
         self.contract_id.nap = None
         self.contract_id.precinto = None
         self.contract_id.serial_no = None
+        self.intermediate_onu_serial_id = self.subs_onu_serial_id
         self.contract_id.onu_serial_id = None
+        self.client_return_picking_id = picking.id
+        self.return_onu_done = True
+
+
+    def return_onu(self):
+        if not self.user_ids:
+            raise UserError("No hay técnico asignado")
+        tech_location = self.user_ids[0].stock_location_id
+        if not tech_location:
+            raise UserError('Técnico sin bodega')
+        tech_location = self.user_ids[0].stock_location_id
+        client_location = self.company_id.customer_location_id
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.project_id.internal_return_picking_type_id.id,
+            'location_id': tech_location.id,
+            'partner_id': self.partner_id.id,
+            'origin': self.name,
+            'project_task_id': self.id,
+        })
+        lot = self.intermediate_onu_serial_id
+        move = self.env['stock.move'].create({
+            'name': lot.product_id.display_name,
+            'product_id': lot.product_id.id,
+            'product_uom_qty': 1,
+            'product_uom': lot.product_id.uom_id.id,
+            'picking_id': picking.id,
+            'location_id': client_location.id,
+            'location_dest_id': tech_location.id,
+        })
+        self.env['stock.move.line'].create({
+            'move_id': move.id,
+            'product_id': lot.product_id.id,
+            'lot_id': lot.id,
+            'quantity': 1,
+            'product_uom_id': lot.product_id.uom_id.id,
+            'location_id': tech_location.id,
+            'location_dest_id': client_location.id,
+        })
+        # Actualizar contrato en el lote
+        lot.write({'subscription_id': self.contract_id.id})
+        picking.action_confirm()
+        picking.action_assign()
+        picking.button_validate()
+        self.internal_return_picking_id = picking.id
+        self.return_onu_done = True
 
     @api.constrains('user_ids', 'planned_date_begin')
     def set_planned_stage(self):
@@ -431,10 +544,53 @@ class ProjectTask(models.Model):
             if record.stage_id.id == self.env.ref('industry_fsm.planning_project_stage_1').id and (not record.planned_date_begin or not record.user_ids):
                 record.stage_id = self.env.ref('industry_fsm.planning_project_stage_0')
 
-
     def action_out_picking(self):
-        pass
+        self.ensure_one()
+        Picking = self.env['stock.picking']
 
+        # Si ya existe un picking, solo lo abrimos
+        if self.out_picking_id:
+            picking = self.out_picking_id
+        else:
+            # Buscar tipo de picking de salida
+            picking_type = self.project_id.out_picking_type_id
+            if not picking_type:
+                raise UserError("No hay tipo de picking de salida definido para este proyecto")
+            if not self.user_ids:
+                raise UserError("No hay técnico asignado")
+            tech_location = self.user_ids[0].stock_location_id
+            if not tech_location:
+                raise UserError('Técnico sin bodega')
+
+            # Valores mínimos para crear el picking
+            vals = {
+                'picking_type_id': picking_type.id if picking_type else False,
+                'origin': getattr(self, 'name', False),
+                'partner_id': getattr(self, 'partner_id', False) and self.partner_id.id,
+                'location_id': tech_location.id,
+                'project_task_id': self.id,
+            }
+
+            picking = Picking.create(vals)
+
+            # Guardar relación en el registro actual
+            self.out_picking_id = picking.id
+
+        # Abrir el picking en vista formulario
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Salida',
+            'res_model': 'stock.picking',
+            'view_mode': 'form',
+            'target': 'current',  # 'new' si lo quieres en popup
+            'res_id': picking.id,
+        }
+
+    @api.constrains('state')
+    def check_state(self):
+        for record in self:
+            if record.is_fsm and not record.fsm_done and record.state == '1_done':
+                raise UserError("La Orden de servicio no ha sido Finalizada")
 
     def unlink(self):
         for record in self:

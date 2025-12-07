@@ -9,6 +9,12 @@
             <div name="button_box" position="inside">
                 <button class="oe_stat_button" icon="fa-cart-plus"
                         string="Egreso Material" name="action_out_picking" type="object"/>
+                <button class="oe_stat_button"
+                        string="Instalar ONU" name="install_onu" type="object" invisible="service_type not in ['change_onu']"/>
+                <button class="oe_stat_button"
+                        string="Recoger ONU" name="retire_onu" type="object" invisible="service_type not in ['change_onu', 'retire'] or return_onu_done"/>
+                <button class="oe_stat_button"
+                        string="Devolver ONU a Bodega" name="return_onu" type="object" invisible="not return_onu_done"/>
             </div>
             <field name="name" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>
@@ -17,7 +23,8 @@
                 <attribute name="readonly">fsm_done</attribute>
             </field>
             <field name="partner_id" position="attributes">
-                <attribute name="readonly">fsm_done</attribute>
+                <attribute name="readonly">True</attribute>
+                <attribute name="force_save">1</attribute>
             </field>
             <field name="user_ids" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>
@@ -33,18 +40,32 @@
                 <attribute name="options">{'clickable': '0', 'fold_field': 'fold'}</attribute>
             </field>
             <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="location_id" invisible="0"/>
+                <field name="subs_onu_serial_id" />
                 <field name="it_is_an_installation" string="Instalación" readonly="True"/>
-                <field name="service_type" invisible="it_is_an_installation" readonly="fsm_done"/>
-                <field name="reason_id" readonly="fsm_done"/>
+                <field name="service_type" invisible="it_is_an_installation" readonly="fsm_done" required="is_fsm"/>
+                <field name="reason_id" readonly="fsm_done" required="is_fsm"/>
                 <field name="solution_id" readonly="fsm_done"/>
+
             </xpath>
 
             <field name="partner_id" position="before">
-                <field name="contract_id" string="Contrato" readonly="fsm_done"/>
+                <field name="contract_id" string="Contrato" readonly="fsm_done" required="is_fsm"/>
             </field>
+            <field name="partner_id" position="after">
+                <field name="retire_onu_done" invisible="True"/>
+                <field name="return_onu_done" invisible="True"/>
+                <field name="client_picking_id" invisible="not client_picking_id" readonly="True"/>
+                <field name="out_picking_id" invisible="not out_picking_id" readonly="True"/>
+                <field name="client_return_picking_id" invisible="not client_return_picking_id" readonly="True"/>
+                <field name="internal_return_picking_id" invisible="not internal_return_picking_id" readonly="True"/>
+            </field>
+            <page name="sub_tasks_page" position="attributes">
+                <attribute name="invisible">not project_id or is_fsm</attribute>
+            </page>
 
             <xpath expr="//notebook/page[@name='description_page']" position="after">
-                <page name="installation_tasks_page" string="Información de Equipos">
+                <page name="installation_tasks_page" string="Instalación">
                     <div class="oe_button_box" name="button_box">
                         <button name="action_authorize_device"
                                 type="object"
@@ -151,7 +172,16 @@
                 </page>
 
                 <!-- PAGE CAMBIO DE DIRECCIÓN -->
-                <page name="change_location" string="Cambio Dirección">
+                <page name="change_location" string="Traslado">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_change_location"
+                                type="object"
+                                string="Traslado SmartOLT"
+                                title="Traslado SmartOLT"
+                                class="oe_stat_button btn-primary"
+                                invisible='fsm_done'
+                                icon="fa-bolt"/>
+                    </div>
                     <group>
                         <group string="Dirección Actual">
                             <field name="old_street" readonly="fsm_done"/>
@@ -242,10 +272,47 @@
                                 <span>Long: <field name="new_partner_longitude" nolabel="1" class="oe_inline" readonly="fsm_done"/></span>
                                 <br/>
                             </div>
+                            <widget name="new_geo_button" invisible="fsm_done" colspan="2"/>
                         </group>
                     </group>
                 </page>
+                <page name="extras_action" string="Acciones Adicionales">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_remove_onu"
+                                type="object"
+                                string="Retiro Onu SmartOLT"
+                                title="Retiro Onu SmartOLT"
+                                class="oe_stat_button btn-primary"
+                                invisible='fsm_done'
+                                icon="fa-bolt"/>
+                        <button name="action_activate_onu"
+                                type="object"
+                                string="Activar Onu SmartOLT"
+                                title="Activar Onu SmartOLT"
+                                class="oe_stat_button btn-primary"
+                                invisible='fsm_done'
+                                icon="fa-bolt"/>
+                        <button name="action_inactivate_device"
+                                type="object"
+                                string="Cortar Onu SmartOLT"
+                                title="Cortar Onu SmartOLT"
+                                class="oe_stat_button btn-primary"
+                                invisible='fsm_done'
+                                icon="fa-bolt"/>
+                    </div>
+                </page>
             </xpath>
+        </field>
+    </record>
+
+    <record id="view_task_form2_inherit_industry_fsm" model="ir.ui.view">
+        <field name="name">view.task.form2.inherit.industry_fsm</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="industry_fsm.view_task_form2_inherit"/>
+        <field name="arch" type="xml">
+            <button name="action_fsm_navigate" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </button>
         </field>
     </record>
 
@@ -274,6 +341,18 @@
             </button>
             <field name="sale_line_id" position="attributes">
                 <attribute name="invisible">True</attribute>
+            </field>
+        </field>
+    </record>
+
+
+    <record id="project_task_view_tree_main_base" model="ir.ui.view">
+        <field name="name">project.task.main.tree.inherit.industry.isp</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.project_task_view_tree_main_base"/>
+        <field name="arch" type="xml">
+            <field name="state" position="attributes">
+                <attribute name="readonly">True</attribute>
             </field>
         </field>
     </record>
@@ -354,6 +433,19 @@
                         string="Barrio"
                         context="{'group_by': 'subs_neighborhood_id'}"/>
             </field>
+        </field>
+    </record>
+
+    <record id="project_enterprise.project_task_map_view" model="ir.ui.view" >
+        <field name="arch" type="xml">
+            <map res_partner="location_id" default_order="planned_date_begin" routing="1" js_class="project_task_map">
+                <field name="partner_id" string="Customer"/>
+                <field name="service_type" string="Tipo Servicio"/>
+                <field name="project_id" string="Project"/>
+                <field name="milestone_id" string="Milestone"/>
+                <field name="user_names" string="Assignees"/>
+                <field name="planned_date_begin" string="Date"/>
+            </map>
         </field>
     </record>
 

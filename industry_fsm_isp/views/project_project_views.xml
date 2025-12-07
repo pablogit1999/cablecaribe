@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<odoo>
+    <record id="view_project_form_inherit_custom_field" model="ir.ui.view">
+        <field name="name">project.edit_project.inherit.custom.field</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <!-- Insertar después de tags_ids -->
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="out_picking_type_id"/>
+                <field name="client_picking_type_id"/>
+                <field name="internal_return_picking_type_id"/>
+            </xpath>
+
+        </field>
+    </record>
+</odoo>
+
