@@ -22,7 +22,7 @@ class SubscriptionInstallment(models.Model):
         comodel_name='sale.order', string="Orden de subscripción", ondelete='cascade', required=True)
     contract_number = fields.Char(string="No. Contrato", required=True)
     partner_id = fields.Many2one('res.partner', string="Cliente", required=True)
-    start = fields.Date(string="Desde", required=True)
+    start = fields.Date(string="Periodo Desde", required=True)
     end = fields.Date(string="Hasta", required=True)
     due = fields.Date(string="Fecha de vencimiento", required=True)
     month_index = fields.Integer(string="Mes #", help="Mes ordinal desde inicio del contrato")

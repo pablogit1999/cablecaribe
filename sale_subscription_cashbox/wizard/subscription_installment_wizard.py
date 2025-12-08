@@ -164,8 +164,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         for wizard in self:
             total_tx= 0
             for rec in wizard.payment_wizard_ids:
-                total_tx += rec.amount
-            wizard.total_tx = total_tx
+                total_tx += round(rec.amount, 2)
+            wizard.total_tx = round(total_tx, 2)
 
     @api.onchange('total_selected', 'advance')
     def _onchange_total_selected_final(self):
@@ -231,8 +231,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         self.advance = contract.advance_balance
         self._onchange_total_selected_final()
         domain = [('subscription_id', '=', contract.id)]
-        if self.state_filter != 'all':
-            domain.append(('state', '=', self.state_filter))
+        # if self.state_filter != 'all':
+        #     domain.append(('state', '=', self.state_filter))
         if self.state_filter == 'pending':
             domain.append(('state', 'in', ['pending','mora']))
 
@@ -244,8 +244,8 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             self.currency_id = first_installment.currency_id
 
             domain = [('contract_number', '=', contract.contract_number)]
-            if self.state_filter != 'all':
-                domain.append(('state', '=', self.state_filter))
+            # if self.state_filter != 'all':
+            #     domain.append(('state', '=', self.state_filter))
             if self.state_filter == 'pending':
                 domain.append(('state', 'in', ['pending', 'mora']))
 
@@ -330,11 +330,11 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         if self.total_tx > 0:
             subscription_installment = self.env['subscription.installment']
             advance_value = self.contract_id.advance_balance
-            payment_total = self.total_tx + advance_value
+            payment_total = round(self.total_tx + advance_value, 2)
             installments_to_invoice = self.env['subscription.installment.wizard.line']
             for inst in selected_installments:
                 if int(payment_total) >= int(inst.amount_total):
-                    payment_total -= inst.amount_total
+                    payment_total -= round(inst.amount_total, 2)
                     installments_to_invoice |= inst
             payment_mayor = max(self.payment_wizard_ids, key=lambda p: p.amount)
             invoice = subscription_installment._create_invoice_from_installments(installments_to_invoice,

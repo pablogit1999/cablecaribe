@@ -1025,4 +1025,11 @@ class SaleOrder(models.Model):
         }
         return self.env['subscription.installment'].create(vals)
 
+    def create_next_quotes(self, number=1):
+        self.get_last_generate_quote()
+        for i in range(number):
+            self.create_month_quote(self.amount_total, self.end_date.strftime("%d/%m/%Y"), self.quintil_flag, self.quintil_id)
+
+    def get_last_generate_quote(self):
+        pass
 
