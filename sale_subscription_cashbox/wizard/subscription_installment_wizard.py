@@ -203,7 +203,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         if self.contract_id:
             self.write({'contract_id': self.contract_id})
             if not self.contract_id.installment_ids:
-                self.contract_id.create_quotas()
+                raise UserError('Contratos sin cuotas')
             self._load_installments_by_contract(self.contract_id)
 
     def _load_installments_by_contract(self, contract):
