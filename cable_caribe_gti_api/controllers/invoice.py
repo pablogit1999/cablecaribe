@@ -347,7 +347,7 @@ class InvoiceImpl:
 
     @api.model
     def get_period(self, quote):
-        period = '00%s%s' % (quote.start.year, str(quote.month_index).zfill(2))
+        period = '00%s%s' % (quote.start.year, str(quote.start.day).zfill(2))
         return period
 
     @api.model
