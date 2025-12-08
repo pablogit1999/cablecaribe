@@ -24,6 +24,7 @@ __file__="/opt/odoo/cablecaribe/import_data/product/lot.py"
 __file__="/opt/odoo/cablecaribe/import_data/location/location.py"
 
 __file__="/opt/odoo/cablecaribe/import_data/sale/sale.py"
+__file__="/opt/odoo/cablecaribe/import_data/sale/quote.py"
 __file__="/opt/odoo/cablecaribe/import_data/sale/location.py"
 
 

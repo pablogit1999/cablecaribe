@@ -41,7 +41,7 @@
                                 type="object"
                                 icon=""
                                 class="oe_stat_button"
-                                string="Órdenes de servicio" groups="base.group_erp_manager">
+                                string="Crear Lote" groups="base.group_erp_manager">
                             <span class="o_stat_text">Crear Lote</span>
                         </button>
                         <!-- Smartbutton: Órdenes de servicio -->

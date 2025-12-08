@@ -8,13 +8,13 @@
         <field name="arch" type="xml">
             <div name="button_box" position="inside">
                 <button class="oe_stat_button" icon="fa-cart-plus"
-                        string="Egreso Material" name="action_out_picking" type="object"/>
+                        string="Egreso Material" name="action_out_picking" type="object" invisible="fsm_done"/>
                 <button class="oe_stat_button"
                         string="Instalar ONU" name="install_onu" type="object" invisible="service_type not in ['change_onu']"/>
                 <button class="oe_stat_button"
-                        string="Recoger ONU" name="retire_onu" type="object" invisible="service_type not in ['change_onu', 'retire'] or return_onu_done"/>
+                        string="Recoger ONU" name="retire_onu" type="object" invisible="service_type not in ['change_onu', 'retire'] or retire_onu_done"/>
                 <button class="oe_stat_button"
-                        string="Devolver ONU a Bodega" name="return_onu" type="object" invisible="not return_onu_done"/>
+                        string="Devolver ONU a Bodega" name="return_onu" type="object" invisible="not retire_onu_done or fsm_done"/>
             </div>
             <field name="name" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>
@@ -43,7 +43,7 @@
                 <field name="location_id" invisible="0"/>
                 <field name="subs_onu_serial_id" />
                 <field name="it_is_an_installation" string="Instalación" readonly="True"/>
-                <field name="service_type" invisible="it_is_an_installation" readonly="fsm_done" required="is_fsm"/>
+                <field name="service_type" readonly="fsm_done" required="is_fsm"/>
                 <field name="reason_id" readonly="fsm_done" required="is_fsm"/>
                 <field name="solution_id" readonly="fsm_done"/>
 

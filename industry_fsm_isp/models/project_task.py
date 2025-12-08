@@ -346,10 +346,8 @@ class ProjectTask(models.Model):
         if self.service_type == 'retire':
             if not self.user_ids:
                 raise UserError("No hay técnico asignado")
-            tech_location = self.user_ids[0].stock_location_id
-            if not tech_location:
-                raise UserError('Técnico sin bodega')
-            self.retire_onu()
+            if not self.retire_onu_done:
+                raise UserError("Debes retirar la ONU del cliente y devolverla a tu Bodega")
             if not self.return_onu_done:
                 raise UserError("Debe devolver la ONU a Bodega")
         if self.service_type == 'change_onu':
@@ -394,11 +392,13 @@ class ProjectTask(models.Model):
         # Si es instalación y hay ONUS
         if not self.onu_serial_id:
             raise UserError("Debe seleccionar una ONU")
-        if self.nap:
+        if not self.nap:
             raise UserError("Debe ingresar un nap")
         if not self.precinto:
             raise UserError("Debe ingresar un precinto")
-        tech_location = self.user_ids[0].stock_location_id
+        tech_location = self.env['stock.location'].search([('user_id', '=', self.user_ids[0].id)], limit=1)
+        if not tech_location:
+            raise UserError('El técnico no tiene bodega')
         client_location = self.company_id.customer_location_id
         picking = self.env['stock.picking'].create({
             'picking_type_id': self.env.ref('stock.picking_type_internal').id,
@@ -445,7 +445,9 @@ class ProjectTask(models.Model):
         tech_location = self.user_ids[0].stock_location_id
         if not tech_location:
             raise UserError('Técnico sin bodega')
-        tech_location = self.user_ids[0].stock_location_id
+        tech_location = self.env['stock.location'].search([('user_id', '=', self.user_ids[0].id)], limit=1)
+        if not tech_location:
+            raise UserError('El técnico no tiene bodega')
         client_location = self.company_id.customer_location_id
         picking = self.env['stock.picking'].create({
             'picking_type_id': self.env.ref('stock.picking_type_internal').id,
@@ -491,15 +493,14 @@ class ProjectTask(models.Model):
         self.intermediate_onu_serial_id = self.subs_onu_serial_id
         self.contract_id.onu_serial_id = None
         self.client_return_picking_id = picking.id
-        self.return_onu_done = True
-
+        self.retire_onu_done = True
 
     def return_onu(self):
         if not self.user_ids:
             raise UserError("No hay técnico asignado")
-        tech_location = self.user_ids[0].stock_location_id
+        tech_location = self.env['stock.location'].search([('user_id', '=', self.user_ids[0].id)], limit=1)
         if not tech_location:
-            raise UserError('Técnico sin bodega')
+            raise UserError('El técnico no tiene bodega')
         tech_location = self.user_ids[0].stock_location_id
         client_location = self.company_id.customer_location_id
         picking = self.env['stock.picking'].create({
