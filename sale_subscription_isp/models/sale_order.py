@@ -375,7 +375,7 @@ class SaleOrder(models.Model):
             service_base = comp['service_base']
 
             for line in sub.installment_ids.filtered(
-                lambda x: x.state == 'pending' and x.name.startswith('2')
+                    lambda x: x.state == 'pending' and x.name.startswith('2')
             ):
                 service_base_month = service_base
 
@@ -819,7 +819,7 @@ class SaleOrder(models.Model):
         for record in self:
             amount_total_due = 0
             for installment in record.installment_ids.filtered(lambda x: x.due <= fields.Date.today() and
-                                                                          x.state in ['pending' , 'mora']):
+                                                                         x.state in ['pending' , 'mora']):
                 amount_total_due += installment.amount_total
             record.amount_total_due = round(amount_total_due,2)
 
@@ -1031,5 +1031,25 @@ class SaleOrder(models.Model):
             self.create_month_quote(self.amount_total, self.end_date.strftime("%d/%m/%Y"), self.quintil_flag, self.quintil_id)
 
     def get_last_generate_quote(self):
-        pass
+        """Obtiene la última cuota generada y actualiza el end_date del contrato.
+
+            Se usa como base para generar las siguientes cuotas.
+            """
+        for sub in self:
+            # Buscar la última cuota de la suscripción, ordenada por fecha de fin
+            last_installment = self.env['subscription.installment'].search(
+                [('subscription_id', '=', sub.id),
+                 ('name', 'like', '20%'),],
+                order='end desc, due desc, id desc',
+                limit=1,
+            )
+
+            if last_installment:
+                # Si tiene fecha de fin, la usamos; si no, usamos due como respaldo
+                sub.end_date = last_installment.end or last_installment.due
+            else:
+                # Si no hay cuotas, usamos la fecha de contrato o la fecha actual
+                sub.end_date = sub.contract_date or fields.Date.today()
+
+        return True
 
