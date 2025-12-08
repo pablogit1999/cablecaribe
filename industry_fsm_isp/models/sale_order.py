@@ -237,7 +237,7 @@ class Subscription(models.Model):
                 json_data = conn.get_onu_full_status_info(self.serial_no)
                 data = json_data['data']['full_status_json']
                 details = data['ONU details']
-                product = self.env['product.template'].search([('name','=', details['Type'])])
+                product = self.env['product.template'].search([('name','=', details['Type'])], limit=1)
                 QUANT = self.env['stock.quant']
                 PRODUCT = self.env['product.product']
                 location = self.company_id.customer_location_id
