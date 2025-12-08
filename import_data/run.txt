@@ -1,6 +1,6 @@
 -c "E:\PycharmProjects\odoo17\config\manex.conf"
 python odoo-bin shell -d manexware -c "E:\PycharmProjects\odoo17\config\manex.conf"
-python odoo/odoo-bin shell -d cablecaribe_pruebas -c "E:\PycharmProjects\odoo17\config\cablecaribe.conf"
+python odoo/odoo-bin shell -d cablecaribe_pro -c "E:\PycharmProjects\odoo17\config\cablecaribe.conf"
 
 sudo su odoo
 cd /opt/odoo/odoo17
@@ -31,10 +31,12 @@ __file__="/opt/odoo/cablecaribe/import_data/partner/partner.py"
 __file__="/opt/odoo/cablecaribe/import_data/partner/employee.py"
 
 __file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\sale\sale.py"
+__file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\sale\quote.py"
 __file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\product\lot.py"
 __file__="E:\PycharmProjects\odoo17\cablecaribe\import_data\sale\location.py"
 
 exec(open(__file__, encoding='utf-8').read())
+quote.xlsx
 20251207.xlsx
 
 cable_caribe_quintil

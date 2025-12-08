@@ -52,6 +52,7 @@
                                 string="Órdenes de servicio">
                             <span class="o_stat_text">Órdenes de servicio</span>
                         </button>
+
                     </div>
                     <div class="oe_title">
                         <h1>
@@ -151,6 +152,7 @@
                             <field name="duration"/>
                             <field name="activated"/>
                             <field name="promotion_id"/>
+<!--                            <field name="subsidy_months_old"/>-->
                         </group>
                     </group>
 

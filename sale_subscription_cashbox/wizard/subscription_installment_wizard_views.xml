@@ -81,7 +81,7 @@
                                   decoration-danger="is_overdue_fee"
                                   create="false"
                                   delete="false">
-                                <field name="selected" string='' readonly="state not in ('pending', 'mora')"/>
+                                <field name="selected" string='' readonly="state not in ('pending', 'mora', 'upcoming')"/>
                                 <field name="name"/>
                                 <field name="start" optional="hide"/>
                                 <field name="amount_total" widget="float" digits="[16,2]"/>

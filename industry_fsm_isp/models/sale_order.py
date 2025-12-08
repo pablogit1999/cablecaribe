@@ -224,9 +224,7 @@ class Subscription(models.Model):
         return action
 
     def action_create_lote(self):
-        contracts = self.search([])
-        for record in contracts:
-            record.with_delay().action_create_lote_individual()
+        self.with_delay().action_create_lote_individual()
 
     def action_create_lote_individual(self):
         for record in self:

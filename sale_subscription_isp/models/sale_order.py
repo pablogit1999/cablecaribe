@@ -8,6 +8,7 @@ from odoo import fields, models, api, _
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_round
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
+from datetime import datetime
 
 
 _logger = logging.getLogger(__name__)
@@ -55,6 +56,7 @@ class SaleOrder(models.Model):
             ('10_to_reinstall', 'Por Reinstalar'),
             ('11_removed', 'Retirado'),
             ('12_rejected', 'Rechazado'),
+            ('13_to_cut', 'Por Cortar'),
         ],
         ondelete={
             '8_cut': 'cascade',
@@ -319,8 +321,6 @@ class SaleOrder(models.Model):
 
     def action_confirm(self):
         res = super().action_confirm()
-        if self.installment_ids:
-            self.installment_ids.unlink()
         self.create_quotas()
         return res
 
@@ -353,10 +353,8 @@ class SaleOrder(models.Model):
             sub.amount_total_plan = net_amount
 
     def action_create_quotas(self):
-        if not self.installment_ids:
-            self.create_quotas()
-        else:
-            pass  # TODO: adicionar comportamiento cuando se cambia de plan se debe actualizar las cuotas que tengan vigencia en la fecha de cambio de plan
+        pass
+        # self.create_month_quote(15000, "01/12/2025")
 
     def action_change_plan(self):
         for sub in self:
@@ -655,6 +653,8 @@ class SaleOrder(models.Model):
                         'amount_total': float_round(int(final_total), 2),
                         'promotion_applied': has_promotion,
                     }
+                    if start > fields.Date.today():
+                        vals.update({'state': 'upcoming'})
 
                     if has_promotion:
                         discount_factor = (1 - (promotion_result['discount_percent'] / 100.0))
@@ -683,7 +683,9 @@ class SaleOrder(models.Model):
                             'amount_before_promotion': promotion_result['original_amount'],
                         })
 
-                    self.env['subscription.installment'].create(vals)
+                    quote = self.env['subscription.installment'].create(vals)
+                    if start > fields.Date.today():
+                        quote.write({'state': 'upcoming'})
 
     def _calculate_billing_start_date(self):
         today = fields.Date.today()
@@ -966,3 +968,61 @@ class SaleOrder(models.Model):
             'tax_red_cross': tax_red_cross,
             'service_base': service_base,
         }
+
+    def create_month_quote(self, value, date_str, quintil_flag=False, quintil_id=None):
+        plan_id = self.sale_plan_id
+        date = datetime.strptime(date_str, "%d/%m/%Y").date()
+
+        start = date.replace(day=1)
+        end = start + relativedelta(day=31)
+        due = start.replace(day=11)
+        price_dict = plan_id._get_plan_price_dict(
+            name=plan_id.name,
+            amount=value,
+            amount_duo=value,
+            internet_percent=plan_id.internet_percent,
+            sop_percent=plan_id.sop_percent,
+            internet_percent_duo=plan_id.internet_percent_duo,
+            sop_percent_duo=plan_id.sop_percent_duo,
+            tv_percent=plan_id.tv_percent,
+            tv_percent_duo=plan_id.tv_percent_duo,
+            quintil_flag=plan_id.quintil_flag,
+            quintil_id=plan_id.quintil_id,
+        )
+        if self.plan_type in ['tv', 'simple']:
+            amount_tv = price_dict['simple']['tv_amount']
+            amount_internet = price_dict['simple']['internet_amount']
+            amount_sop = price_dict['simple']['sop_amount']
+            tax_iva = price_dict['simple']['iva']
+            tax_911 = price_dict['simple']['amount_911']
+            tax_red_cross = price_dict['simple']['amount_red_cross']
+        else:
+            amount_tv = price_dict['duo']['tv_amount_duo']
+            amount_internet = price_dict['duo']['internet_amount_duo']
+            amount_sop = price_dict['duo']['sop_amount_duo']
+            tax_iva = price_dict['duo']['iva_duo']
+            tax_911 = price_dict['duo']['amount_911_duo']
+            tax_red_cross = price_dict['duo']['amount_red_cross_duo']
+        date_str_number = date.strftime("%Y%m%d")
+        vals = {
+            'name': f"20{date_str_number}",
+            'subscription_id': self.id,
+            'contract_number': self.contract_number,
+            'partner_id': self.partner_id.id,
+            'start': start,
+            'end': end,
+            'due': due,
+            'month_index': 0,
+            'currency_id': self.company_id.currency_id.id,
+            'amount_internet': amount_internet,
+            'amount_tv': amount_tv,
+            'amount_subsidy': 0,
+            'amount_sop': amount_sop,
+            'tax_iva': tax_iva,
+            'tax_911': tax_911,
+            'tax_red_cross': tax_red_cross,
+            'amount_total': float_round(int(value), 2),
+        }
+        return self.env['subscription.installment'].create(vals)
+
+

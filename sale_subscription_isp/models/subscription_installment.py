@@ -39,6 +39,7 @@ class SubscriptionInstallment(models.Model):
         ('pending', 'Pendiente'),
         ('paid', 'Pagada'),
         ('mora', 'En Mora'),
+        ('upcoming', 'Upcoming'),
         ('cancelled', 'Cancelada')
     ], default='pending', required=True)
     invoice_id = fields.Many2one('account.move', string="Factura")
@@ -422,8 +423,8 @@ class SubscriptionInstallment(models.Model):
             ])
 
             # Marcar suscripción como cortada
-            if mora_count >= 2:
-                installment.subscription_id.subscription_state = '8_cut'
+            # if mora_count >= 2:
+            #     installment.subscription_id.subscription_state = '8_cut'
 
             processed_count += 1
 
@@ -841,8 +842,8 @@ class SubscriptionInstallment(models.Model):
             sop_percent_duo=plan_id.sop_percent_duo,
             tv_percent=plan_id.tv_percent,
             tv_percent_duo=plan_id.tv_percent_duo,
-            quintil_flag=plan_id.quintil_flag,
-            quintil_id=plan_id.quintil_id,
+            quintil_flag=self.subscription_id.quintil_flag,
+            quintil_id=self.subscription_id.quintil_id,
         )
         if self.subscription_id.plan_type in ['tv','simple']:
             self.amount_tv = price_dict['simple']['tv_amount']
