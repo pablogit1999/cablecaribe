@@ -22,7 +22,7 @@ if not os.path.exists(ruta_xlsx):
 wb = openpyxl.load_workbook(ruta_xlsx)
 
 # Especifica la hoja a leer
-sheet_name = 'Lotes'  # Cambia al nombre de tu hoja
+sheet_name = 'ONUS TECNICOS'  # Cambia al nombre de tu hoja
 sheet = wb[sheet_name]
 
 # Inicializar contadores y lista de errores
@@ -58,8 +58,8 @@ for row in sheet.iter_rows(min_row=2, values_only=True):
         # Normalizar el nombre de la ubicación (eliminar espacios y convertir a mayúsculas)
         ubicacion_name_normalizada = ubicacion_name.strip().upper()
 
-        if ubicacion_name_normalizada == 'BODEGA HEAD END':
-            ubicacion_name_normalizada = 'Existencias'
+        # if ubicacion_name_normalizada == 'BODEGA HEAD END':
+        #     ubicacion_name_normalizada = 'Existencias'
 
         # Buscar la ubicación, si no existe la creamos
         location = STOCK_LOCATION.search([('name', '=', ubicacion_name_normalizada)], limit=1)
