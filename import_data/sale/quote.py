@@ -195,29 +195,65 @@ for row in sheet.iter_rows(min_row=linea_proceso,
         if order:
             print(f"{procesados}\t[{contract_id}] 🔄 Encontrado)")
             if anterior > 0:
-                order.create_month_quote(anterior, "01/12/2024")
+                if anterior > 1200:
+                    order.create_month_quote(anterior - 1200, "01/12/2024")
+                else:
+                    order.create_month_quote(anterior, "01/01/2024")
             if enero > 0:
-                order.create_month_quote(enero, "01/01/2025")
+                if enero > 1200:
+                    order.create_month_quote(enero - 1200, "01/01/2025")
+                else:
+                    order.create_month_quote(enero, "01/01/2025")
             if febrero > 0:
-                order.create_month_quote(febrero, "01/02/2025")
+                if febrero > 1200:
+                    order.create_month_quote(febrero - 1200, "01/02/2025")
+                else:
+                    order.create_month_quote(febrero, "01/02/2025")
             if marzo > 0:
-                order.create_month_quote(marzo, "01/03/2025")
+                if marzo > 1200:
+                    order.create_month_quote(marzo - 1200, "01/03/2025")
+                else:
+                    order.create_month_quote(marzo, "01/03/2025")
             if abril > 0:
-                order.create_month_quote(abril, "01/04/2025")
+                if abril > 1200:
+                    order.create_month_quote(abril - 1200, "01/04/2025")
+                else:
+                    order.create_month_quote(abril, "01/04/2025")
             if mayo > 0:
-                order.create_month_quote(mayo, "01/05/2025")
+                if mayo > 1200:
+                    order.create_month_quote(mayo - 1200, "01/05/2025")
+                else:
+                    order.create_month_quote(mayo, "01/05/2025")
             if junio > 0:
-                order.create_month_quote(junio, "01/06/2025")
+                if junio > 1200:
+                    order.create_month_quote(junio - 1200, "01/06/2025")
+                else:
+                    order.create_month_quote(junio, "01/06/2025")
             if julio > 0:
-                order.create_month_quote(julio, "01/07/2025")
+                if julio > 1200:
+                    order.create_month_quote(julio - 1200, "01/07/2025")
+                else:
+                    order.create_month_quote(julio, "01/07/2025")
             if agosto > 0:
-                order.create_month_quote(agosto, "01/08/2025")
+                if agosto > 1200:
+                    order.create_month_quote(agosto - 1200, "01/08/2025")
+                else:
+                    order.create_month_quote(agosto, "01/08/2025")
             if septiembre > 0:
-                order.create_month_quote(septiembre, "01/09/2025")
+                if septiembre > 1200:
+                    order.create_month_quote(septiembre - 1200, "01/09/2025")
+                else:
+                    order.create_month_quote(septiembre, "01/09/2025")
             if octubre > 0:
-                order.create_month_quote(octubre, "01/10/2025")
+                if octubre > 1200:
+                    order.create_month_quote(octubre - 1200, "01/10/2025")
+                else:
+                    order.create_month_quote(octubre, "01/10/2025")
             if noviembre > 0:
-                order.create_month_quote(noviembre, "01/11/2025")
+                if noviembre > 1200:
+                    order.create_month_quote(noviembre - 1200, "01/11/2025")
+                else:
+                    order.create_month_quote(noviembre, "01/11/2025")
             if diciembre > 0:
                 order.create_month_quote(diciembre, "01/12/2025")
         else:

@@ -356,6 +356,7 @@
                 <field name="plan_type" string="Tipo plan" optional="show"/>
                 <field name="quintil_id" optional="show"/>
                 <field name="promotion_id" string="Promoción" optional="show"/>
+                <field name="amount_total_plan" optional="show"/>
             </xpath>
         </field>
     </record>

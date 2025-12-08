@@ -393,7 +393,8 @@ class SubscriptionInstallment(models.Model):
             ('state', '=', 'pending'),
             ('start', '<=', cutoff_date),  # Cuotas que ya deberían estar pagadas según la fecha de corte
             ('is_installation_fee', '=', False),
-            ('is_overdue_fee', '=', False),# No aplicar mora a instalaciones
+            ('is_overdue_fee', '=', False),
+            # ('start','>=','01/12/2025'),# No aplicar mora a instalaciones
             # ('id', '=', self.id)
         ])
 
@@ -495,7 +496,7 @@ class SubscriptionInstallment(models.Model):
             'subscription_id': original_installment.subscription_id.id,
             'contract_number': original_installment.contract_number,
             'partner_id': original_installment.partner_id.id,
-            'start': original_installment.due,  # Inicia desde la fecha de vencimiento original
+            'start': original_installment.due + relativedelta(days=1),  # Inicia desde la fecha de vencimiento original
             'end': fields.Date.today(),
             'due': fields.Date.today() + relativedelta(days=30),  # 30 días para pagar la mora
             'month_index': original_installment.month_index,
