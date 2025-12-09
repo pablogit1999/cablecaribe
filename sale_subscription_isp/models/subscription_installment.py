@@ -554,7 +554,7 @@ class SubscriptionInstallment(models.Model):
         partner = installments[0].partner_id
         invoice_vals = {
             'partner_id': partner.id, 'move_type': 'out_invoice',
-            'invoice_date': fields.Date.today(), 'invoice_line_ids': [],
+            'invoice_date': fields.Date.context_today(self), 'invoice_line_ids': [],
             'payment_methods_id': payment_method_id,
             'contract_id': installments[0].subscription_id.id,
             'advance': installments[0].subscription_id.advance_balance,
