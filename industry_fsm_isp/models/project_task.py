@@ -242,8 +242,14 @@ class ProjectTask(models.Model):
         self.ensure_one()
         company = self.company_id or self.env.company
         conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+        serial = False
         if self.subs_onu_serial_id:
             serial = self.subs_onu_serial_id.name
+        if self.contract_id.serial_no:
+            serial = self.contract_id.serial_no
+        if not serial:
+            self.message_post(body="No hay ONU en el contrato para ejecutar comando en SmartOLT")
+        if serial:
             json_data = conn.enable_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Activación realizado con éxito en SmartOLT')
@@ -254,8 +260,14 @@ class ProjectTask(models.Model):
         self.ensure_one()
         company = self.company_id or self.env.company
         conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+        serial = False
         if self.subs_onu_serial_id:
             serial = self.subs_onu_serial_id.name
+        if self.contract_id.serial_no:
+            serial = self.contract_id.serial_no
+        if not serial:
+            self.message_post(body="No hay ONU en el contrato para ejecutar comando en SmartOLT")
+        if serial:
             json_data = conn.disable_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Corte realizado con éxito en SmartOLT')
@@ -283,8 +295,14 @@ class ProjectTask(models.Model):
         self.ensure_one()
         company = self.company_id or self.env.company
         conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+        serial = False
         if self.subs_onu_serial_id:
             serial = self.subs_onu_serial_id.name
+        if self.contract_id.serial_no:
+            serial = self.contract_id.serial_no
+        if not serial:
+            raise UserError("No hay ONU en el contrato para ejecutar comando en SmartOLT")
+        if serial:
             json_data = conn.move_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Traslado realizado con éxito en SmartOLT')
@@ -295,7 +313,14 @@ class ProjectTask(models.Model):
         self.ensure_one()
         company = self.company_id or self.env.company
         conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+        serial = False
         if self.subs_onu_serial_id:
+            serial = self.subs_onu_serial_id.name
+        if self.contract_id.serial_no:
+            serial = self.contract_id.serial_no
+        if not serial:
+            self.message_post(body="No hay ONU en el contrato para ejecutar comando en SmartOLT")
+        if serial:
             serial = self.subs_onu_serial_id.name
             json_data = conn.delete_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':

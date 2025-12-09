@@ -9,6 +9,8 @@ from lxml import etree
 
 from odoo.release import description
 from odoo.tools import float_compare, float_round, float_is_zero, format_datetime
+from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
+
 
 
 
@@ -208,6 +210,22 @@ class SubscriptionInstallment(models.Model):
             if reactive and rec.subscription_id.subscription_state == '8_cut':
                 # No hay más moras pendientes, reactivar servicio
                 rec.subscription_id.write({'subscription_state':'3_progress'})
+
+                company = self.env.company
+                conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+                serial = False
+                if self.subscription_id.onu_serial_id:
+                    serial = self.subscription_id.onu_serial_id.name
+                if self.subscription_id.serial_no:
+                    serial = self.subscription_id.serial_no
+                if not serial:
+                    self.subscription_id.message_post(body="No hay ONU en el contrato para ejecutar comando en SmartOLT")
+                if serial:
+                    json_data = conn.enable_onu(serial)
+                    if json_data.get('status') and json_data.get('response_code') == 'success':
+                        self.subscription_id.message_post(body='Activación realizado con éxito en SmartOLT')
+                    else:
+                        self.subscription_id.message_post(body="Error en activación en SmartOLT")
 
 
     @api.constrains('invoice_payment_state', 'amount_total')
