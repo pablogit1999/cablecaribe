@@ -18,7 +18,7 @@ class ReportSaleOrderCableCaribe(models.AbstractModel):
         }
 
     # ---------------------------------------------------------------------
-    # Helper privado que devuelve los valores calculados para Internet y TV
+    # Helper privado que devuelve los valores calculados para Internet,TV y Soporte
     # ---------------------------------------------------------------------
     def _get_plan_values(self, doc, line_name):
         """
@@ -118,18 +118,30 @@ class ReportSaleOrderCableCaribe(models.AbstractModel):
                 tv_val = float(getattr(plan, 'tv', 0.0))
             tv_source = 'simple'
 
+        # Selección Soporte
+        if plan_type == 'duo':
+            sop_val = price_dict.get('duo', {}).get('sop_amount_duo')
+            if sop_val is None:
+                sop_val = float(getattr(plan, 'sop_duo', None) or getattr(plan, 'sop', 0.0))
+            sop_source = 'duo'
+        else:
+            sop_val = price_dict.get('simple', {}).get('sop_amount')
+            if sop_val is None:
+                sop_val = float(getattr(plan, 'sop', 0.0))
+            sop_source = 'simple'
+
         # Log compacto para depuración
         _logger.info(
-            "_get_plan_values: order=%s line_name='%s' -> plan.id=%s name='%s' plan_type=%s internet(%s)=%s tv(%s)=%s",
+            "_get_plan_values: order=%s line_name='%s' -> plan.id=%s name='%s' plan_type=%s internet(%s)=%s tv(%s)=%s sop(%s)=%s",
             getattr(order, 'id', None), line_name_norm, plan.id, getattr(plan, 'name', None), plan_type,
-            internet_source, internet_val, tv_source, tv_val
+            internet_source, internet_val, tv_source, tv_val, sop_source, sop_val
         )
 
         try:
-            return {'internet': float(internet_val or 0.0), 'tv': float(tv_val or 0.0)}
+            return {'internet': float(internet_val or 0.0), 'tv': float(tv_val or 0.0), 'sop': float(sop_val or 0.0)}
         except (TypeError, ValueError):
             _logger.exception("_get_plan_values: valores no numéricos para plan '%s' order %s", line_name_norm, getattr(order, 'id', None))
-            return {'internet': 0.0, 'tv': 0.0}
+            return {'internet': 0.0, 'tv': 0.0, 'sop': 0.0}
 
     # ---------------------------------------------------------------------
     # plan_internet delega en helper
@@ -144,6 +156,13 @@ class ReportSaleOrderCableCaribe(models.AbstractModel):
     def plan_tv(self, doc, line_name):
         vals = self._get_plan_values(doc, line_name)
         return vals.get('tv', 0.0)
+
+    # ---------------------------------------------------------------------
+    # plan_sop delega en helper
+    # ---------------------------------------------------------------------
+    def plan_sop(self, doc, line_name):
+        vals = self._get_plan_values(doc, line_name)
+        return vals.get('sop', 0.0)
 
     @api.model
     def _get_report_values(self, docids, data=None):
@@ -163,4 +182,5 @@ class ReportSaleOrderCableCaribe(models.AbstractModel):
             'plan_exists': self.plan_exists,
             'plan_internet': self.plan_internet,
             'plan_tv': self.plan_tv,
+            'plan_sop': self.plan_sop,
         }
