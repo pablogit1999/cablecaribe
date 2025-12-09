@@ -321,7 +321,9 @@ class SaleOrder(models.Model):
 
     def action_confirm(self):
         res = super().action_confirm()
-        self.create_quotas()
+        for record in self:
+            if not record.installment_ids:
+                record.create_quotas()
         return res
 
     @api.depends('sale_plan_id' , 'plan_type')
@@ -375,7 +377,7 @@ class SaleOrder(models.Model):
             service_base = comp['service_base']
 
             for line in sub.installment_ids.filtered(
-                    lambda x: x.state == 'pending' and x.name.startswith('2')
+                    lambda x: x.state in ['pending', 'upcoming'] and x.name.startswith('2')
             ):
                 service_base_month = service_base
 
@@ -434,39 +436,40 @@ class SaleOrder(models.Model):
                 line.write(vals)
 
             # ---------------- SmartOLT (sin cambios de lógica) ----------------
-            # if not sub.serial_no:
-            #     raise UserError('Contrato sin Serie')
-            #
-            # company = sub.company_id
-            # conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
-            #
-            # upload_speed_profile_name = sub.sale_plan_id.speed_profile_up.name
-            # download_speed_profile_name = sub.sale_plan_id.speed_profile_down.name
-            #
-            # json_data_authorize = conn.update_onu_speed_profiles(
-            #     sub.serial_no,
-            #     upload_speed_profile_name,
-            #     download_speed_profile_name,
-            # )
-            # _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
-            #
-            # if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
-            #     sub.message_post(body='Velocidad actualizada en SmartOLT')
-            # else:
-            #     sub.message_post(body="No se actualizado la velocidad en SmartOLT, verifique los datos ingresados.")
-            #
-            # if sub.plan_type in ['tv', 'duo']:
-            #     json_data_authorize = conn.enable_catv(sub.serial_no)
-            #     if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
-            #         sub.message_post(body='CATV activada en SmartOLT')
-            #     else:
-            #         sub.message_post(body="Error activando CATV en SmartOLT")
-            # else:
-            #     json_data_authorize = conn.disable_catv(sub.serial_no)
-            #     if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
-            #         sub.message_post(body='CATV desactivada en SmartOLT')
-            #     else:
-            #         sub.message_post(body="Error desactivando CATV en SmartOLT")
+            if not sub.serial_no:
+                sub.message_post(body='Contrato sin serie no se pudo cambiar plan en SmartOLT')
+                continue
+
+            company = sub.company_id
+            conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+
+            upload_speed_profile_name = sub.sale_plan_id.speed_profile_up.name
+            download_speed_profile_name = sub.sale_plan_id.speed_profile_down.name
+
+            json_data_authorize = conn.update_onu_speed_profiles(
+                sub.serial_no,
+                upload_speed_profile_name,
+                download_speed_profile_name,
+            )
+            _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
+
+            if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
+                sub.message_post(body='Velocidad actualizada en SmartOLT')
+            else:
+                sub.message_post(body="No se actualizado la velocidad en SmartOLT, verifique los datos ingresados.")
+
+            if sub.plan_type in ['tv', 'duo']:
+                json_data_authorize = conn.enable_catv(sub.serial_no)
+                if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
+                    sub.message_post(body='CATV activada en SmartOLT')
+                else:
+                    sub.message_post(body="Error activando CATV en SmartOLT")
+            else:
+                json_data_authorize = conn.disable_catv(sub.serial_no)
+                if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
+                    sub.message_post(body='CATV desactivada en SmartOLT')
+                else:
+                    sub.message_post(body="Error desactivando CATV en SmartOLT")
 
     def action_add_additional_services(self):
         view = self.env.ref('sale_subscription_isp.view_subscription_additional_service_form')
@@ -845,15 +848,17 @@ class SaleOrder(models.Model):
             json_data= conn.get_onu_full_status_info(self.serial_no)
             if json_data and json_data['response_code'] == 'success':
                 data = json_data['data']['full_status_json']
-                signals =  data['Optical status']
-                sub.signals = f"{signals['OLT Rx']} / {signals['ONU Rx']}"
+                signals =  data.get('Optical status',False)
+                if signals:
+                    sub.signals = f"{signals['OLT Rx']} / {signals['ONU Rx']}"
                 catv = data['ONU CATV port']
                 sub.catv = f"{catv['State']}"
-                details = data['ONU details']
-                sub.onu_type = details['Type']
-                sub.pon = details['Current channel']
-                sub.onu_state = f"{details['Phase state']} / {details['Online Duration']}"
-                history = data['History']
+                details = data.get('ONU details',False)
+                if details:
+                    sub.onu_type = details['Type']
+                    sub.pon = details['Current channel']
+                    sub.onu_state = f"{details['Phase state']} / {details['Online Duration']}"
+                history = data.get('History',False)
                 if history:
                     last_key = next(reversed(history))
                     last_value = history[last_key]
@@ -861,9 +866,10 @@ class SaleOrder(models.Model):
                     sub.u_outage = last_value['Offline at']
             json_data = conn.get_onu_details(self.serial_no)
             if json_data and json_data['response_code'] == 'success':
-                sub.ips = json_data['data']['onu_details']['ip_address']
-                sub.olt = json_data['data']['onu_details']['olt_name']
-                sub.vlan = json_data['data']['onu_details']['vlan']
+                if json_data['data'].get('onu_details', False):
+                    sub.ips = json_data['data']['onu_details']['ip_address']
+                    sub.olt = json_data['data']['onu_details']['olt_name']
+                    sub.vlan = json_data['data']['onu_details']['vlan']
 
     def action_activate_dhcp(self):
         for record in self:
@@ -996,6 +1002,7 @@ class SaleOrder(models.Model):
             tax_iva = price_dict['simple']['iva']
             tax_911 = price_dict['simple']['amount_911']
             tax_red_cross = price_dict['simple']['amount_red_cross']
+            amount_total = price_dict['simple']['total']
         else:
             amount_tv = price_dict['duo']['tv_amount_duo']
             amount_internet = price_dict['duo']['internet_amount_duo']
@@ -1003,6 +1010,7 @@ class SaleOrder(models.Model):
             tax_iva = price_dict['duo']['iva_duo']
             tax_911 = price_dict['duo']['amount_911_duo']
             tax_red_cross = price_dict['duo']['amount_red_cross_duo']
+            amount_total = price_dict['duo']['total_duo']
         date_str_number = date.strftime("%Y%m%d")
         vals = {
             'name': f"20{date_str_number}",
@@ -1021,9 +1029,14 @@ class SaleOrder(models.Model):
             'tax_iva': tax_iva,
             'tax_911': tax_911,
             'tax_red_cross': tax_red_cross,
-            'amount_total': float_round(int(value), 2),
+            'amount_total': float_round(int(amount_total), 2),
         }
-        return self.env['subscription.installment'].create(vals)
+        quote = self.env['subscription.installment'].create(vals)
+        if start > fields.Date.today():
+            quote.write({'state': 'upcoming'})
+        return quote
+
+
 
     def create_next_quotes_per_contrat(self):
         self.create_next_quotes(12)
@@ -1035,33 +1048,22 @@ class SaleOrder(models.Model):
         """
         for sub in self:
             # Obtener la fecha de inicio de la última cuota '20xxxxx'
-            last_start = sub.get_last_generate_quote()
-
-            if last_start:
-                # Siguiente mes al de la última cuota
-                current_date = last_start + relativedelta(months=1, day=1)
-            else:
-                # No existen cuotas: primer día del mes siguiente a hoy
-                current_date = fields.Date.today() + relativedelta(months=1, day=1)
+            next_date_quote = sub.get_next_date_quote()
 
             # Generar `number` cuotas mes a mes
             for i in range(number):
                 sub.create_month_quote(
                     sub.amount_total_plan,  # o sub.amount_total_plan si prefieres
-                    current_date.strftime("%d/%m/%Y"),
+                    next_date_quote.strftime("%d/%m/%Y"),
                     sub.quintil_flag,
                     sub.quintil_id
                 )
                 # Avanzar al mes siguiente
-                current_date = current_date + relativedelta(months=1)
+                next_date_quote = next_date_quote + relativedelta(months=1)
 
         return True
 
-    def get_last_generate_quote(self):
-        """
-        Obtiene la última cuota generada (solo las que empiezan con '20'),
-        actualiza end_date del contrato con START y retorna la fecha.
-        """
+    def get_next_date_quote(self):
         for sub in self:
             # Buscar la última cuota válida cuyo nombre empiece con "20"
             last_installment = self.env['subscription.installment'].search(
@@ -1072,17 +1074,67 @@ class SaleOrder(models.Model):
                 order='start desc, id desc',
                 limit=1,
             )
+            today = fields.Date.context_today(self)
 
             if last_installment:
-                start_date = last_installment.start
-            else:
-                # Si no hay cuotas válidas, usar fecha de contrato o hoy
-                start_date = sub.contract_date or fields.Date.today()
+                last_date = last_installment.start
 
-            # Actualizar campo end_date con start de la última cuota
-            sub.end_date = start_date
+                # Comparación por mes y año
+                last_year_month = (last_date.year, last_date.month)
+                current_year_month = (today.year, today.month)
+
+                if last_year_month < current_year_month:
+                    # Última cuota está atrasada → usar mes actual
+                    start_date = today.replace(day=1)  # Primer día del mes actual
+                else:
+                    # Última cuota es igual o mayor → usar la última cuota
+                    start_date = last_date
+            else:
+                # No existe ninguna cuota → usar fecha actual
+                start_date = today + relativedelta(months=1, day=1)
 
             return start_date  # ← retorna la fecha basada en START
 
         return False
+
+    def _can_reactivate_service(self):
+        """Devuelve True si se puede reactivar el servicio según la regla:
+        - Si no hay cuotas mensuales pendientes -> True
+        - Si hay cuotas mensuales pendientes:
+            * Tomar la más antigua
+            * Si hoy <= (fecha_cuota + 1 mes + duration_days) -> True
+            * Si hoy >  (fecha_cuota + 1 mes + duration_days) -> False
+        """
+        self.ensure_one()
+        today = fields.Date.context_today(self)
+        duration = int(self.cutting_days or 0)
+
+        # Solo cuotas mensuales pendientes (ignorar 'CUOTA DE MORA')
+        pending_monthly = self.installment_ids.filtered(
+            lambda i: i.state in ('pending', 'mora')
+                      and i.name.startswith('20')  # ajusta al nombre real de tu campo
+        ).sorted(key='start')
+
+        # Si ya no hay cuotas mensuales pendientes -> reactivar
+        if not pending_monthly:
+            return True
+
+        # Tomar la cuota mensual más antigua pendiente
+        oldest = pending_monthly[0]
+        limit_date = oldest.start + relativedelta(months=1, days=duration)
+
+        # True = se puede reactivar, False = no se debe reactivar
+        return today <= limit_date
+
+    def write(self, values):
+        if 'subscription_state' in values:
+            self.project_id.sudo().sale_line_id = False
+        return super(SaleOrder, self).write(values)
+
+    def _create_recurring_invoice(self, batch_size=30):
+        pass
+
+    def _create_invoices(self, grouped=False, final=False, date=None):
+        """ Override to increment periods when needed """
+        pass
 

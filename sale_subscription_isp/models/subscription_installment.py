@@ -192,49 +192,35 @@ class SubscriptionInstallment(models.Model):
             rec.balance = rec.amount_total - amount + credit_notes
             rec.advance = amount - credit_notes
 
-    def mark_as_paid(self, bank_ref=None, invoice=None):
+    def mark_as_paid(self):
         """Marcar cuota como pagada, linkear factura y referencia"""
         for rec in self:
-            old_state = rec.state
-            rec.payment_ref = bank_ref or rec.payment_ref
-            if invoice:
-                rec.invoice_id = invoice.id
-            rec.payment_date = fields.Date.today()
             rec.state = 'paid'
-
-            # Si es cuota de instalación y se marca como pagada, crear servicio
+            rec.subscription_id.compute_location()
+            rec.payment_date = fields.Date.today()
+            rec.quintil_tax_verificate()
             if rec.name == '100000' and not rec.service_task_created:
                 rec._create_installation_service()
-
             if rec.name and rec.name.startswith('4'):
                 rec._create_additional_service()
+            remaining_overdue = self.get_pending_overdue_fees(rec.subscription_id.id)
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.write({'subscription_state':'3_progress'})
 
-
-            # Actualizar contador de subsidio cuando se paga una cuota de servicio
-            # if (rec.subscription_id.quintil_flag and
-            #         not rec.is_installation_fee and
-            #         not rec.is_overdue_fee and
-            #         old_state != 'paid'):  # Solo si cambió de estado
-            #     rec.subscription_id.update_subsidy_months_count()
 
     @api.constrains('invoice_payment_state', 'amount_total')
     def set_quote_state(self):
         for rec in self:
             if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total,0):
-                rec.state = 'paid'
-                rec.subscription_id.compute_location()
-                rec.payment_date = fields.Date.today()
-                rec.quintil_tax_verificate()
-                if rec.name == '100000' and not rec.service_task_created:
-                    rec._create_installation_service()
-                if rec.name and rec.name.startswith('4'):
-                    rec._create_additional_service()
-                remaining_overdue = self.get_pending_overdue_fees(rec.subscription_id.id)
-                if not remaining_overdue and rec.subscription_id.subscription_state == '8_cut':
-                    # No hay más moras pendientes, reactivar servicio
-                    rec.subscription_id.subscription_state = '3_progress'
+                rec.mark_as_paid()
             else:
-                rec.state = 'pending'
+                if rec.start > fields.Date.today():
+                    rec.state = 'upcoming'
+                else:
+                    rec.state = 'pending'
+
 
 
     def quintil_tax_verificate(self):
@@ -530,7 +516,7 @@ class SubscriptionInstallment(models.Model):
         return self.search([
             ('subscription_id', '=', subscription_id),
             ('is_overdue_fee', '=', True),
-            ('state', '=', 'mora')
+            ('state', 'in', ['mora'])
         ])
 
     # MÉTODO PARA PREVIEW DE FACTURAS

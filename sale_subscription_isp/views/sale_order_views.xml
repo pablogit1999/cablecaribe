@@ -154,6 +154,7 @@
                             <field name="duration"/>
                             <field name="activated"/>
                             <field name="promotion_id"/>
+                            <field name="cutting_days"/>
 <!--                            <field name="subsidy_months_old"/>-->
                         </group>
                     </group>

@@ -234,7 +234,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         # if self.state_filter != 'all':
         #     domain.append(('state', '=', self.state_filter))
         if self.state_filter == 'pending':
-            domain.append(('state', 'in', ['pending','mora']))
+            domain.append(('state', 'in', ['pending','mora', 'upcoming']))
 
         installments = self.env['subscription.installment'].search(domain)
         if installments:
@@ -247,7 +247,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
             # if self.state_filter != 'all':
             #     domain.append(('state', '=', self.state_filter))
             if self.state_filter == 'pending':
-                domain.append(('state', 'in', ['pending', 'mora']))
+                domain.append(('state', 'in', ['pending','mora', 'upcoming']))
 
             filtered_installments = self.env['subscription.installment'].search(domain)
             lines = [(5, 0, 0)] + [(0, 0, {'installment_id': inst.id}) for inst in filtered_installments]

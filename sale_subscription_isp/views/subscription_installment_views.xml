@@ -36,7 +36,7 @@
                     <button name="mark_as_paid" type="object"
                             string="Marcar como Pagado"
                             class="btn-primary"
-                            invisible="state != 'pending'" groups="account.group_account_manager"/>
+                            invisible="state not in ['pending', 'mora']" groups="account.group_account_manager"/>
                     <button name="process_overdue_installments" type="object"
                             string="Mora"
                             class="btn-secondary"
