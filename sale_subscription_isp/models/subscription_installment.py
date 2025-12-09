@@ -829,6 +829,18 @@ class SubscriptionInstallment(models.Model):
             'res_id': self.id,
         }
 
+    def assign_invoice(self):
+        view = self.env.ref('sale_subscription_isp.view_subscription_assign_invoice_form')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Mi formulario',
+            'res_model': 'subscription.installment',
+            'view_mode': 'form',
+            'view_id': view.id,
+            'target': 'new',
+            'res_id': self.id,
+        }
+
     @api.onchange('amount_total')
     def _onchange_amount_total(self):
         plan_id = self.subscription_id.sale_plan_id
