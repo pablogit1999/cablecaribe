@@ -1084,10 +1084,15 @@ class SaleOrder(models.Model):
                 current_year_month = (today.year, today.month)
 
                 if last_year_month < current_year_month:
-                    # Última cuota está atrasada → usar mes actual
-                    start_date = today.replace(day=1)  # Primer día del mes actual
+                    # Última cuota está atrasada → usar primer día del mes actual
+                    start_date = today.replace(day=1)
+
+                elif last_year_month == current_year_month:
+                    # Última cuota es del mismo mes → usar primer día del mes siguiente
+                    start_date = today.replace(day=1) + relativedelta(months=1)
+
                 else:
-                    # Última cuota es igual o mayor → usar la última cuota
+                    # Última cuota está en un mes futuro → usar la fecha de la última cuota
                     start_date = last_date
             else:
                 # No existe ninguna cuota → usar fecha actual
