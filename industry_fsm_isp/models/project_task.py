@@ -163,7 +163,7 @@ class ProjectTask(models.Model):
                                     'zone': 'SAN',
                                     # 'odb': odb,
                                     'name': self.contract_id.contract_number,
-                                    'address_or_comment': self.partner_id.street,
+                                    'address_or_comment': self.location_id.street,
                                     # 'onu_external_id': onu_id['sn'],
                                     'upload_speed_profile_name': upload_speed_profile_name,
                                     'download_speed_profile_name': download_speed_profile_name
@@ -468,9 +468,6 @@ class ProjectTask(models.Model):
     def retire_onu(self):
         if not self.user_ids:
             raise UserError("No hay técnico asignado")
-        tech_location = self.user_ids[0].stock_location_id
-        if not tech_location:
-            raise UserError('Técnico sin bodega')
         tech_location = self.env['stock.location'].search([('user_id', '=', self.user_ids[0].id)], limit=1)
         if not tech_location:
             raise UserError('El técnico no tiene bodega')
