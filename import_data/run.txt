@@ -1,10 +1,15 @@
 -c "E:\PycharmProjects\odoo17\config\manex.conf"
 python odoo-bin shell -d manexware -c "E:\PycharmProjects\odoo17\config\manex.conf"
+python odoo/odoo-bin shell -d cablecaribe_pruebas -c "E:\PycharmProjects\odoo17\config\cablecaribe.conf"
+
+
 python odoo/odoo-bin shell -d cablecaribe_pro -c "E:\PycharmProjects\odoo17\config\cablecaribe.conf"
 
 sudo su odoo
 cd /opt/odoo/odoo17
 python3 odoo-bin shell -d cablecaribe_pro -c "/etc/odoo17.conf"
+/opt/odoo/odoo17-venv/bin/python3 /opt/odoo/odoo17/odoo-bin shell -d cablecaribe_pruebas -c /etc/odoo17.conf
+
 /opt/odoo/odoo17-venv/bin/python3 /opt/odoo/odoo17/odoo-bin shell -d cablecaribe_pro -c /etc/odoo17.conf
 
 

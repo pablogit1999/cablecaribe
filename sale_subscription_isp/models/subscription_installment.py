@@ -9,6 +9,8 @@ from lxml import etree
 
 from odoo.release import description
 from odoo.tools import float_compare, float_round, float_is_zero, format_datetime
+from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
+
 
 
 
@@ -192,49 +194,51 @@ class SubscriptionInstallment(models.Model):
             rec.balance = rec.amount_total - amount + credit_notes
             rec.advance = amount - credit_notes
 
-    def mark_as_paid(self, bank_ref=None, invoice=None):
+    def mark_as_paid(self):
         """Marcar cuota como pagada, linkear factura y referencia"""
         for rec in self:
-            old_state = rec.state
-            rec.payment_ref = bank_ref or rec.payment_ref
-            if invoice:
-                rec.invoice_id = invoice.id
-            rec.payment_date = fields.Date.today()
             rec.state = 'paid'
-
-            # Si es cuota de instalación y se marca como pagada, crear servicio
+            rec.subscription_id.compute_location()
+            rec.payment_date = fields.Date.today()
+            rec.quintil_tax_verificate()
             if rec.name == '100000' and not rec.service_task_created:
                 rec._create_installation_service()
-
             if rec.name and rec.name.startswith('4'):
                 rec._create_additional_service()
+            remaining_overdue = self.get_pending_overdue_fees(rec.subscription_id.id)
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.write({'subscription_state':'3_progress'})
 
+                company = self.env.company
+                conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+                serial = False
+                if self.subscription_id.onu_serial_id:
+                    serial = self.subscription_id.onu_serial_id.name
+                if self.subscription_id.serial_no:
+                    serial = self.subscription_id.serial_no
+                if not serial:
+                    self.subscription_id.message_post(body="No hay ONU en el contrato para ejecutar comando en SmartOLT")
+                if serial:
+                    json_data = conn.enable_onu(serial)
+                    if json_data.get('status') and json_data.get('response_code') == 'success':
+                        self.subscription_id.message_post(body='Activación realizado con éxito en SmartOLT')
+                    else:
+                        self.subscription_id.message_post(body="Error en activación en SmartOLT")
 
-            # Actualizar contador de subsidio cuando se paga una cuota de servicio
-            # if (rec.subscription_id.quintil_flag and
-            #         not rec.is_installation_fee and
-            #         not rec.is_overdue_fee and
-            #         old_state != 'paid'):  # Solo si cambió de estado
-            #     rec.subscription_id.update_subsidy_months_count()
 
     @api.constrains('invoice_payment_state', 'amount_total')
     def set_quote_state(self):
         for rec in self:
             if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total,0):
-                rec.state = 'paid'
-                rec.subscription_id.compute_location()
-                rec.payment_date = fields.Date.today()
-                rec.quintil_tax_verificate()
-                if rec.name == '100000' and not rec.service_task_created:
-                    rec._create_installation_service()
-                if rec.name and rec.name.startswith('4'):
-                    rec._create_additional_service()
-                remaining_overdue = self.get_pending_overdue_fees(rec.subscription_id.id)
-                if not remaining_overdue and rec.subscription_id.subscription_state == '8_cut':
-                    # No hay más moras pendientes, reactivar servicio
-                    rec.subscription_id.subscription_state = '3_progress'
+                rec.mark_as_paid()
             else:
-                rec.state = 'pending'
+                if rec.start > fields.Date.today():
+                    rec.state = 'upcoming'
+                else:
+                    rec.state = 'pending'
+
 
 
     def quintil_tax_verificate(self):
@@ -530,7 +534,7 @@ class SubscriptionInstallment(models.Model):
         return self.search([
             ('subscription_id', '=', subscription_id),
             ('is_overdue_fee', '=', True),
-            ('state', '=', 'mora')
+            ('state', 'in', ['mora'])
         ])
 
     # MÉTODO PARA PREVIEW DE FACTURAS
@@ -552,9 +556,10 @@ class SubscriptionInstallment(models.Model):
         if not payment_method_id:
             payment_method_id = self.env.ref("cr_electronic_invoice.PaymentMethods_1").id
         partner = installments[0].partner_id
+        today = fields.Date.context_today(self.with_context(tz='America/Costa_Rica'))
         invoice_vals = {
             'partner_id': partner.id, 'move_type': 'out_invoice',
-            'invoice_date': fields.Date.today(), 'invoice_line_ids': [],
+            'invoice_date': today, 'invoice_line_ids': [],
             'payment_methods_id': payment_method_id,
             'contract_id': installments[0].subscription_id.id,
             'advance': installments[0].subscription_id.advance_balance,
@@ -818,6 +823,18 @@ class SubscriptionInstallment(models.Model):
 
     def adjust_value(self):
         view = self.env.ref('sale_subscription_isp.view_subscription_adjust_value_form')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Mi formulario',
+            'res_model': 'subscription.installment',
+            'view_mode': 'form',
+            'view_id': view.id,
+            'target': 'new',
+            'res_id': self.id,
+        }
+
+    def assign_invoice(self):
+        view = self.env.ref('sale_subscription_isp.view_subscription_assign_invoice_form')
         return {
             'type': 'ir.actions.act_window',
             'name': 'Mi formulario',

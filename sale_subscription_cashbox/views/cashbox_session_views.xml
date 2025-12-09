@@ -63,7 +63,9 @@
                                 <tree create="false" edit="false" delete="false">
                                     <field name="contract_id"/>
                                     <field name="partner_id"/>
+                                    <field name="tipo_documento"/>
                                     <field name="amount_total"/>
+                                    <field name="payment_state"/>
                                     <button string="Imprimir" name="print_ticket_invoice" type="object"/>
                                 </tree>
                             </field>
@@ -78,6 +80,7 @@
                                     <field name="amount" readonly="1"/>
                                     <field name="journal_id" readonly="1"/>
                                     <field name="ref" readonly="1"/>
+                                    <field name="state" readonly="1"/>
                                     <button string="Imprimir" name="print_ticket" type="object"/>
                                 </tree>
                             </field>

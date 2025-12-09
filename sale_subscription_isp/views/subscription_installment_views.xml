@@ -23,7 +23,7 @@
                 <field name="state"/>
                 <field name="is_installation_fee" invisible="1"/>
                 <field name="promotion_applied" invisible="1"/>
-                </tree>
+            </tree>
         </field>
     </record>
 
@@ -36,16 +36,18 @@
                     <button name="mark_as_paid" type="object"
                             string="Marcar como Pagado"
                             class="btn-primary"
-                            invisible="state != 'pending'"/>
+                            invisible="state not in ['pending', 'mora']" groups="account.group_account_manager"/>
                     <button name="process_overdue_installments" type="object"
                             string="Mora"
                             class="btn-secondary"
                             invisible="invoice_id"/>
-<!--                    <button name="compute_balance_advance" type="object"-->
-<!--                            string="Calcular Saldos"-->
-<!--                            class="btn-secondary"/>-->
+                    <!--                    <button name="compute_balance_advance" type="object"-->
+                    <!--                            string="Calcular Saldos"-->
+                    <!--                            class="btn-secondary"/>-->
                     <button name="action_credit_note" type="object" class="btn-warning" string="Nota de crédito"/>
                     <button name="adjust_value" type="object" class="btn-warning" string="Ajustar Valor"/>
+                    <button name="assign_invoice" type="object" class="btn-warning" string="Cambiar Factura"
+                            groups="account.group_account_manager"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -326,6 +328,59 @@
 
                     <group>
                         <field name="amount_total" readonly="0" force_save="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_subscription_assign_invoice_form" model="ir.ui.view">
+        <field name="name">subscription.installment.assign.invoice.form</field>
+        <field name="model">subscription.installment</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group string="Información de la Cuota">
+                        <group>
+                            <field name="name" readonly="1"/>
+                            <field name="subscription_id" readonly="1"/>
+                            <field name="contract_number" readonly="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="is_installation_fee" invisible="1"/>
+                            <field name="promotion_applied" invisible="1"/>
+                            <field name="invoice_id" domain="[('partner_id', '=', partner_id),('move_type','=','out_invoice')]"/>
+                        </group>
+                        <group>
+                            <field name="start" readonly="1"/>
+                            <field name="end" readonly="1"/>
+                            <field name="due" readonly="1"/>
+                            <field name="month_index" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Valores Base">
+                            <field name="amount_internet" readonly="1"/>
+                            <field name="amount_sop" readonly="1"/>
+                            <field name="amount_tv" readonly="1"/>
+                            <field name="amount_subsidy" readonly="1"/>
+                        </group>
+                        <group string="Impuestos">
+                            <field name="tax_iva" readonly="1"/>
+                            <field name="tax_911" readonly="1"/>
+                            <field name="tax_red_cross" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <group string="Promoción y Total" invisible="not promotion_applied">
+                        <group>
+                            <field name="amount_before_promotion" readonly="1"/>
+                            <field name="promotion_discount_percent" readonly="1" widget="percentage"/>
+                            <field name="promotion_discount_amount" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="amount_total" readonly="1" class="oe_subtotal_footer_separator"/>
+                        </group>
                     </group>
                 </sheet>
             </form>

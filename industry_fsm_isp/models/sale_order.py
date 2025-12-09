@@ -233,17 +233,23 @@ class Subscription(models.Model):
             # onu_serial_id
             if record.serial_no and not record.onu_serial_id:
                 company = record.company_id
-                conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
-                json_data = conn.get_onu_full_status_info(self.serial_no)
-                data = json_data['data']['full_status_json']
-                details = data['ONU details']
-                product = self.env['product.template'].search([('name','=', details['Type'])], limit=1)
+                onu_type = record.onu_type
+                if not record.onu_type:
+                    conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+                    json_data = conn.get_onu_full_status_info(self.serial_no)
+                    data = json_data['data']['full_status_json']
+                    details = data.get('ONU details',False)
+                    if not details:
+                        pass
+                    onu_type = details['Type']
+
+                product = self.env['product.template'].search([('name','=', onu_type)], limit=1)
                 QUANT = self.env['stock.quant']
                 PRODUCT = self.env['product.product']
                 location = self.company_id.customer_location_id
                 if not product:
                     product = PRODUCT.create({
-                        'name': details['Type'],
+                        'name': onu_type,
                         'type': 'product',  # Producto almacenable
                         'tracking': 'serial',  # Ya lo dejamos con seguimiento por serie
                     })
