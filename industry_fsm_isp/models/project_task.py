@@ -1,10 +1,20 @@
 import logging
 
-from odoo import fields, models, api
+from odoo import fields, models, api, _
+from odoo import tools
+import json
+
 from odoo.exceptions import UserError
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
 _logger = logging.getLogger(__name__)
+
+def _safe_json(val):
+    """Helper opcional para mostrar json bonito en el chatter."""
+    try:
+        return json.dumps(val, ensure_ascii=False, indent=2)
+    except Exception:
+        return tools.ustr(val)
 
 
 class ProjectTask(models.Model):
@@ -125,6 +135,8 @@ class ProjectTask(models.Model):
             ('subscription_id', '=', self.contract_id.id),
             ('name', '=', '100000')
         ], limit=1)
+        if not self.nap:
+            raise UserError(_('Debe ingresar una Nap'))
 
         # if self.contract_id.subscription_state == '3_progress' and installment and installment.state == 'paid':
         if self.contract_id:
@@ -163,7 +175,7 @@ class ProjectTask(models.Model):
                                     'zone': 'SAN',
                                     # 'odb': odb,
                                     'name': self.contract_id.contract_number,
-                                    'address_or_comment': self.location_id.street,
+                                    'address_or_comment': self.nap,
                                     # 'onu_external_id': onu_id['sn'],
                                     'upload_speed_profile_name': upload_speed_profile_name,
                                     'download_speed_profile_name': download_speed_profile_name
@@ -173,8 +185,28 @@ class ProjectTask(models.Model):
                                 _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
                                 if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
                                     self.authorize_state = True
+                                    self.message_post(body='Onu autorizada en SmartOLT')
                                 else:
                                     self.authorize_state = False
+                                    # Intentamos obtener algún mensaje de error "bonito"
+                                    error_msg = (
+                                            json_data_authorize.get('message')
+                                            or json_data_authorize.get('error')
+                                            or _safe_json(json_data_authorize)
+                                    )
+                                    self.message_post(
+                                        body=_(
+                                            "No se pudo autorizar la ONU %(onu)s en SmartOLT.<br/>"
+                                            "<b>Mensaje:</b> %(msg)s<br/><br/>"
+                                            "<b>Payload enviado:</b><br/><pre>%(payload)s</pre><br/>"
+                                            "<b>Respuesta completa:</b><br/><pre>%(resp)s</pre>"
+                                        ) % {
+                                                 'onu': onu.name,
+                                                 'msg': tools.ustr(error_msg),
+                                                 'payload': _safe_json(payload_authorize),
+                                                 'resp': _safe_json(json_data_authorize),
+                                             }
+                                    )
                                 if self.contract_id.plan_type in ['tv', 'duo']:
                                     json_data_authorize = conn.enable_catv(onu_id['sn'])
                                     if json_data_authorize.get('status') and json_data_authorize.get(
