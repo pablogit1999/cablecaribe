@@ -119,7 +119,7 @@ class CashboxSession(models.Model):
     @api.depends('start_balance', 'cash_real_total', 'payment_ids')
     def _compute_difference(self):
         for session in self:
-            total_payments = sum(session.payment_ids.filtered(lambda x:x.journal_id.type == 'cash').mapped('amount'))
+            total_payments = sum(session.payment_ids.filtered(lambda x:x.journal_id.type == 'cash' and x.state == 'posted').mapped('amount'))
             total_expense = 0
             for expense in session.expenses_ids:
                 total_expense += expense.amount

@@ -53,6 +53,8 @@
                             <span class="o_stat_text">Órdenes de servicio</span>
                         </button>
 
+
+
                     </div>
                     <div class="oe_title">
                         <h1>
@@ -197,7 +199,7 @@
                     <br/>
                     <notebook>
                         <page name="installments" string="Historial de pagos/cuotas">
-                            <button name="action_create_quotas"
+                            <button name="create_next_quotes_per_contrat"
                                     type="object"
                                     icon="fa-refresh"
                                     class="btn-danger"

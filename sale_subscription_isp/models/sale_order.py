@@ -986,8 +986,8 @@ class SaleOrder(models.Model):
             sop_percent_duo=plan_id.sop_percent_duo,
             tv_percent=plan_id.tv_percent,
             tv_percent_duo=plan_id.tv_percent_duo,
-            quintil_flag=plan_id.quintil_flag,
-            quintil_id=plan_id.quintil_id,
+            quintil_flag=quintil_flag,
+            quintil_id=quintil_id,
         )
         if self.plan_type in ['tv', 'simple']:
             amount_tv = price_dict['simple']['tv_amount']
@@ -1025,31 +1025,64 @@ class SaleOrder(models.Model):
         }
         return self.env['subscription.installment'].create(vals)
 
-    def create_next_quotes(self, number=1):
-        self.get_last_generate_quote()
-        for i in range(number):
-            self.create_month_quote(self.amount_total, self.end_date.strftime("%d/%m/%Y"), self.quintil_flag, self.quintil_id)
+    def create_next_quotes_per_contrat(self):
+        self.create_next_quotes(12)
+
+    def create_next_quotes(self, number=12):
+        """Genera `number` cuotas a partir del mes siguiente
+        a la última cuota cuyo name empieza con '20'.
+        Si no hay cuotas, empieza desde el mes siguiente al actual.
+        """
+        for sub in self:
+            # Obtener la fecha de inicio de la última cuota '20xxxxx'
+            last_start = sub.get_last_generate_quote()
+
+            if last_start:
+                # Siguiente mes al de la última cuota
+                current_date = last_start + relativedelta(months=1, day=1)
+            else:
+                # No existen cuotas: primer día del mes siguiente a hoy
+                current_date = fields.Date.today() + relativedelta(months=1, day=1)
+
+            # Generar `number` cuotas mes a mes
+            for i in range(number):
+                sub.create_month_quote(
+                    sub.amount_total_plan,  # o sub.amount_total_plan si prefieres
+                    current_date.strftime("%d/%m/%Y"),
+                    sub.quintil_flag,
+                    sub.quintil_id
+                )
+                # Avanzar al mes siguiente
+                current_date = current_date + relativedelta(months=1)
+
+        return True
 
     def get_last_generate_quote(self):
-        """Obtiene la última cuota generada y actualiza el end_date del contrato.
-
-            Se usa como base para generar las siguientes cuotas.
-            """
+        """
+        Obtiene la última cuota generada (solo las que empiezan con '20'),
+        actualiza end_date del contrato con START y retorna la fecha.
+        """
         for sub in self:
-            # Buscar la última cuota de la suscripción, ordenada por fecha de fin
+            # Buscar la última cuota válida cuyo nombre empiece con "20"
             last_installment = self.env['subscription.installment'].search(
-                [('subscription_id', '=', sub.id),
-                 ('name', 'like', '20%'),],
-                order='end desc, due desc, id desc',
+                [
+                    ('subscription_id', '=', sub.id),
+                    ('name', 'like', '20%'),
+                ],
+                order='start desc, id desc',
                 limit=1,
             )
 
             if last_installment:
-                # Si tiene fecha de fin, la usamos; si no, usamos due como respaldo
-                sub.end_date = last_installment.end or last_installment.due
+                start_date = last_installment.start
             else:
-                # Si no hay cuotas, usamos la fecha de contrato o la fecha actual
-                sub.end_date = sub.contract_date or fields.Date.today()
+                # Si no hay cuotas válidas, usar fecha de contrato o hoy
+                start_date = sub.contract_date or fields.Date.today()
 
-        return True
+            # Actualizar campo end_date con start de la última cuota
+            sub.end_date = start_date
+
+            return start_date  # ← retorna la fecha basada en START
+
+        return False
 
