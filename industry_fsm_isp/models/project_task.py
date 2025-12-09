@@ -334,7 +334,7 @@ class ProjectTask(models.Model):
         # Ejecutar validación base
         res = super().action_fsm_validate(stop_running_timers=stop_running_timers)
 
-        if self.it_is_an_installation and self.onu_serial_id:
+        if self.service_type == 'install' and self.onu_serial_id:
             self.install_onu()
             if self.total_fiber > 150:
                 product = self.env['product.product'].search([('default_code', '=', 'FIBRA')], limit=1)
@@ -498,8 +498,8 @@ class ProjectTask(models.Model):
                 'lot_id': lot.id,
                 'quantity': 1,
                 'product_uom_id': lot.product_id.uom_id.id,
-                'location_id': tech_location.id,
-                'location_dest_id': client_location.id,
+                'location_id': client_location.id,
+                'location_dest_id': tech_location.id,
             })
             # Actualizar contrato en el lote
             lot.write({'subscription_id': self.contract_id.id})
@@ -524,11 +524,11 @@ class ProjectTask(models.Model):
         tech_location = self.env['stock.location'].search([('user_id', '=', self.user_ids[0].id)], limit=1)
         if not tech_location:
             raise UserError('El técnico no tiene bodega')
-        tech_location = self.user_ids[0].stock_location_id
-        client_location = self.company_id.customer_location_id
+        dest_location = self.project_id.internal_return_picking_type_id.default_location_dest_id
         picking = self.env['stock.picking'].create({
             'picking_type_id': self.project_id.internal_return_picking_type_id.id,
             'location_id': tech_location.id,
+            'location_dest_id': dest_location.id,
             'partner_id': self.partner_id.id,
             'origin': self.name,
             'project_task_id': self.id,
@@ -540,8 +540,8 @@ class ProjectTask(models.Model):
             'product_uom_qty': 1,
             'product_uom': lot.product_id.uom_id.id,
             'picking_id': picking.id,
-            'location_id': client_location.id,
-            'location_dest_id': tech_location.id,
+            'location_id': tech_location.id,
+            'location_dest_id': dest_location.id,
         })
         self.env['stock.move.line'].create({
             'move_id': move.id,
@@ -550,7 +550,7 @@ class ProjectTask(models.Model):
             'quantity': 1,
             'product_uom_id': lot.product_id.uom_id.id,
             'location_id': tech_location.id,
-            'location_dest_id': client_location.id,
+            'location_dest_id': dest_location.id,
         })
         # Actualizar contrato en el lote
         lot.write({'subscription_id': self.contract_id.id})
