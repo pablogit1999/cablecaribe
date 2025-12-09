@@ -18,154 +18,104 @@ class ReportSaleOrderCableCaribe(models.AbstractModel):
         }
 
     # ---------------------------------------------------------------------
-    # Helper privado que devuelve los valores calculados para Internet,TV y Soporte
+    # Helper reducido que devuelve internet/tv/sop/taxes según plan_type y name
     # ---------------------------------------------------------------------
     def _get_plan_values(self, doc, line_name):
         """
-        Retorna {'internet': float, 'tv': float}
-        - Validaciones: prioridad sale_plan_id, búsqueda exacta por name, ilike fallback
-        - Llama plan._get_plan_price_dict(...) y elige los valores correctos según plan_type
-        - Siempre devuelve floats (fallback 0.0) y registra logs útiles para depuración
+        Retorna dict con claves: 'internet','tv','sop','tax_911','tax_red_cross'
+        Prioridad de búsqueda:
+          1) order.sale_plan_id
+          2) exact match por name
+          3) ilike fallback (primer candidato)
+        Utiliza los campos ya calculados en smartolt.plan:
+          internet / internet_duo, tv / tv_duo, sop / sop_duo, tax_911 / tax_911_duo, tax_red_cross / tax_red_cross_duo
+        Siempre devuelve floats (fallback 0.0).
         """
-        # Validaciones básicas y obtención del order
+        # Validaciones y obtención del pedido (order)
         if not doc or not line_name:
-            return {'internet': 0.0, 'tv': 0.0}
+            return {'internet': 0.0, 'tv': 0.0, 'sop': 0.0, 'tax_911': 0.0, 'tax_red_cross': 0.0}
         try:
             order = doc[0] if hasattr(doc, 'ids') else doc
         except Exception:
             order = doc
-
         if not order:
-            return {'internet': 0.0, 'tv': 0.0}
+            return {'internet': 0.0, 'tv': 0.0, 'sop': 0.0, 'tax_911': 0.0, 'tax_red_cross': 0.0}
 
-        line_name_norm = (line_name or '').strip()
-        if not line_name_norm:
-            return {'internet': 0.0, 'tv': 0.0}
+        name_norm = (line_name or '').strip()
+        if not name_norm:
+            return {'internet': 0.0, 'tv': 0.0, 'sop': 0.0, 'tax_911': 0.0, 'tax_red_cross': 0.0}
 
-        # 1) Prioridad: order.sale_plan_id
+        # 1) Prioridad: sale_plan_id del pedido
         plan = order.sale_plan_id if getattr(order, 'sale_plan_id', False) else None
-        if plan:
-            _logger.debug("_get_plan_values: usando sale_plan_id=%s para order %s", getattr(plan, 'id', None), order.id)
-        else:
-            # 2) exact match por name
-            plan = self.env['smartolt.plan'].search([('name', '=', line_name_norm)], limit=1)
+
+        # 2) Si no existe sale_plan_id, buscar por name (exacto -> ilike)
+        if not plan:
+            plan = self.env['smartolt.plan'].search([('name', '=', name_norm)], limit=1)
             if not plan:
-                # 3) ilike fallback
-                candidates = self.env['smartolt.plan'].search([('name', 'ilike', line_name_norm)])
+                candidates = self.env['smartolt.plan'].search([('name', 'ilike', name_norm)], limit=1)
                 if candidates:
-                    # intentar escoger el que coincida exactamente en lower() entre candidatos
-                    for p in candidates:
-                        try:
-                            if p.name and p.name.strip().lower() == line_name_norm.lower():
-                                plan = p
-                                break
-                        except Exception:
-                            continue
-                    if not plan:
-                        plan = candidates[0]
-                        _logger.warning(
-                            "_get_plan_values: fallback ilike elegido plan.id=%s name='%s' para line_name='%s'",
-                            plan.id, getattr(plan, 'name', None), line_name_norm
-                        )
+                    plan = candidates
 
         if not plan:
-            _logger.warning("_get_plan_values: no se encontró smartolt.plan para line_name='%s' (order %s)",
-                            line_name_norm, getattr(order, 'id', None))
-            return {'internet': 0.0, 'tv': 0.0}
-
-        # Monto base para el cálculo (ajusta si necesitas otro campo)
-        amount = float(getattr(order, 'amount_total', 0.0) or 0.0)
-
-        # Llamada a la función pura del plan
-        price_dict = plan._get_plan_price_dict(
-            name=plan.name,
-            amount=amount,
-            amount_duo=amount,
-            internet_percent=plan.internet_percent,
-            sop_percent=plan.sop_percent,
-            internet_percent_duo=plan.internet_percent_duo,
-            sop_percent_duo=plan.sop_percent_duo,
-            tv_percent=plan.tv_percent,
-            tv_percent_duo=plan.tv_percent_duo,
-            quintil_flag=bool(getattr(order, 'quintil_flag', False)),
-            quintil_id=getattr(order, 'quintil_id', False),
-        )
+            _logger.warning("_get_plan_values: no se encontró smartolt.plan para '%s' (order %s)", name_norm,
+                            getattr(order, 'id', None))
+            return {'internet': 0.0, 'tv': 0.0, 'sop': 0.0, 'tax_911': 0.0, 'tax_red_cross': 0.0}
 
         # Normalizar plan_type
         plan_type = (getattr(order, 'plan_type', '') or '').strip().lower()
 
-        # Selección Internet
+        # Usar los campos crudos (ya calculados) en smartolt.plan según tipo
         if plan_type == 'duo':
-            internet_val = price_dict.get('duo', {}).get('internet_amount_duo')
-            if internet_val is None:
-                internet_val = float(getattr(plan, 'internet_duo', 0.0))
-            internet_source = 'duo'
+            internet = float(getattr(plan, 'internet_duo', 0.0) or 0.0)
+            tv = float(getattr(plan, 'tv_duo', 0.0) or 0.0)
+            sop = float(getattr(plan, 'sop_duo', None) or getattr(plan, 'sop', 0.0) or 0.0)
+            tax_911 = float(getattr(plan, 'tax_911_duo', None) or getattr(plan, 'tax_911', 0.0) or 0.0)
+            tax_red_cross = float(getattr(plan, 'tax_red_cross_duo', None) or getattr(plan, 'tax_red_cross', 0.0) or 0.0)
+            src = 'duo'
         else:
-            internet_val = price_dict.get('simple', {}).get('internet_amount')
-            if internet_val is None:
-                internet_val = float(getattr(plan, 'internet', 0.0))
-            internet_source = 'simple'
+            # simple / tv / fallback
+            internet = float(getattr(plan, 'internet', 0.0) or 0.0)
+            tv = float(getattr(plan, 'tv', 0.0) or 0.0)
+            sop = float(getattr(plan, 'sop', 0.0) or 0.0)
+            tax_911 = float(getattr(plan, 'tax_911', 0.0) or 0.0)
+            tax_red_cross = float(getattr(plan, 'tax_red_cross', 0.0) or 0.0)
+            src = 'simple'
 
-        # Selección TV
-        if plan_type == 'duo':
-            tv_val = price_dict.get('duo', {}).get('tv_amount_duo')
-            if tv_val is None:
-                tv_val = float(getattr(plan, 'tv_duo', None) or getattr(plan, 'tv', 0.0))
-            tv_source = 'duo'
-        else:
-            tv_val = price_dict.get('simple', {}).get('tv_amount')
-            if tv_val is None:
-                tv_val = float(getattr(plan, 'tv', 0.0))
-            tv_source = 'simple'
-
-        # Selección Soporte
-        if plan_type == 'duo':
-            sop_val = price_dict.get('duo', {}).get('sop_amount_duo')
-            if sop_val is None:
-                sop_val = float(getattr(plan, 'sop_duo', None) or getattr(plan, 'sop', 0.0))
-            sop_source = 'duo'
-        else:
-            sop_val = price_dict.get('simple', {}).get('sop_amount')
-            if sop_val is None:
-                sop_val = float(getattr(plan, 'sop', 0.0))
-            sop_source = 'simple'
-
-        # Log compacto para depuración
-        _logger.info(
-            "_get_plan_values: order=%s line_name='%s' -> plan.id=%s name='%s' plan_type=%s internet(%s)=%s tv(%s)=%s sop(%s)=%s",
-            getattr(order, 'id', None), line_name_norm, plan.id, getattr(plan, 'name', None), plan_type,
-            internet_source, internet_val, tv_source, tv_val, sop_source, sop_val
+        _logger.debug(
+            "_get_plan_values: order=%s name='%s' -> plan.id=%s plan_type=%s src=%s internet=%s tv=%s sop=%s tax_911=%s tax_red_cross=%s",
+            getattr(order, 'id', None), name_norm, getattr(plan, 'id', None), plan_type, src,
+            internet, tv, sop, tax_911, tax_red_cross
         )
 
-        try:
-            return {'internet': float(internet_val or 0.0), 'tv': float(tv_val or 0.0), 'sop': float(sop_val or 0.0)}
-        except (TypeError, ValueError):
-            _logger.exception("_get_plan_values: valores no numéricos para plan '%s' order %s", line_name_norm, getattr(order, 'id', None))
-            return {'internet': 0.0, 'tv': 0.0, 'sop': 0.0}
+        return {
+            'internet': internet,
+            'tv': tv,
+            'sop': sop,
+            'tax_911': tax_911,
+            'tax_red_cross': tax_red_cross,
+        }
 
     # ---------------------------------------------------------------------
-    # plan_internet delega en helper
+    # Wrappers públicos (API para QWeb)
     # ---------------------------------------------------------------------
     def plan_internet(self, doc, line_name):
-        vals = self._get_plan_values(doc, line_name)
-        return vals.get('internet', 0.0)
+        return self._get_plan_values(doc, line_name).get('internet', 0.0)
 
-    # ---------------------------------------------------------------------
-    # plan_tv delega en helper
-    # ---------------------------------------------------------------------
     def plan_tv(self, doc, line_name):
-        vals = self._get_plan_values(doc, line_name)
-        return vals.get('tv', 0.0)
+        return self._get_plan_values(doc, line_name).get('tv', 0.0)
 
-    # ---------------------------------------------------------------------
-    # plan_sop delega en helper
-    # ---------------------------------------------------------------------
     def plan_sop(self, doc, line_name):
-        vals = self._get_plan_values(doc, line_name)
-        return vals.get('sop', 0.0)
+        return self._get_plan_values(doc, line_name).get('sop', 0.0)
+
+    def plan_911(self, doc, line_name):
+        return self._get_plan_values(doc, line_name).get('tax_911', 0.0)
+
+    def plan_red_cross(self, doc, line_name):
+        return self._get_plan_values(doc, line_name).get('tax_red_cross', 0.0)
 
     @api.model
     def _get_report_values(self, docids, data=None):
+        # Exponer siempre service_map y wrappers
         docs = self.env['sale.order'].browse(docids)
         service_map = [
             ('Internet', 'internet'),
@@ -183,4 +133,6 @@ class ReportSaleOrderCableCaribe(models.AbstractModel):
             'plan_internet': self.plan_internet,
             'plan_tv': self.plan_tv,
             'plan_sop': self.plan_sop,
+            'plan_911': self.plan_911,
+            'plan_red_cross': self.plan_red_cross,
         }
