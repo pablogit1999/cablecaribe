@@ -126,7 +126,8 @@ class ProjectTask(models.Model):
             ('name', '=', '100000')
         ], limit=1)
 
-        if self.contract_id.subscription_state == '3_progress' and installment and installment.state == 'paid':
+        # if self.contract_id.subscription_state == '3_progress' and installment and installment.state == 'paid':
+        if self.contract_id:
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
             state = ''
