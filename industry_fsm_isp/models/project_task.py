@@ -157,7 +157,7 @@ class ProjectTask(models.Model):
                             if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
                                 vlans = json_data_vlan['data']['response']
                                 # _logger.info("vlans: %s", vlans)
-                                vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
+                                vlan_dict = next((item for item in vlans if "internet" in item.get("description", "").lower()), None)
                                 # _logger.info("vlan_dict: %s", vlan_dict)
                                 vlan = vlan_dict['vlan']
                                 # _logger.info("vlan: %s", vlan)
