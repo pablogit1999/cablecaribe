@@ -286,6 +286,7 @@ class ProjectTask(models.Model):
             json_data = conn.enable_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Activación realizado con éxito en SmartOLT')
+                self.contract_id.subscription_state = '3_progress'
             else:
                 self.message_post(body="Error en activación en SmartOLT")
 
@@ -304,6 +305,7 @@ class ProjectTask(models.Model):
             json_data = conn.disable_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Corte realizado con éxito en SmartOLT')
+                self.contract_id.subscription_state = '8_cut'
             else:
                 self.message_post(body="Error en corte en SmartOLT")
 
@@ -358,6 +360,7 @@ class ProjectTask(models.Model):
             json_data = conn.delete_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Retiro realizado con éxito en SmartOLT')
+                self.contract_id.subscription_state = '11_removed'
             else:
                 self.message_post(body="Error en retiro en SmartOLT")
 
@@ -541,7 +544,6 @@ class ProjectTask(models.Model):
         picking.action_assign()
         picking.button_validate()
         self.client_return_picking_id = picking.id
-        self.action_delete_device()
         self.contract_id.nap = None
         self.contract_id.precinto = None
         self.contract_id.serial_no = None

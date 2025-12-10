@@ -325,6 +325,7 @@ class SaleOrder(models.Model):
         for record in self:
             if not record.installment_ids:
                 record.create_quotas()
+            record.subscription_state = '9_to_install'
         return res
 
     @api.depends('sale_plan_id' , 'plan_type')
@@ -1057,7 +1058,7 @@ class SaleOrder(models.Model):
 
 
     def create_next_quotes_per_contrat(self):
-        self.create_next_quotes(12)
+        self.create_next_quotes(6)
 
     def create_next_quotes(self, number=12):
         """Genera `number` cuotas a partir del mes siguiente

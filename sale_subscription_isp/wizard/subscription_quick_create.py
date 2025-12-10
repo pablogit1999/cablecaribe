@@ -493,6 +493,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 subscription.message_post(
                     body="💡 Suscripción confirmada automáticamente (sin quintil)."
                 )
+                subscription.subscription_state = '9_to_install'
             except Exception as e:
                 _logger.warning("No se pudo confirmar la suscripción %s: %s", subscription.name, e)
 
