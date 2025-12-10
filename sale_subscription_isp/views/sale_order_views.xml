@@ -223,6 +223,13 @@
                                       string="Agregar Servicio"
                                       context="{'tipo': 'DELETE'}"
                                       invisible="False"/>
+                            - <button name="action_add_extraordinary_quote"
+                                      type="object"
+                                      icon="fa-map-o"
+                                      class="btn-success"
+                                      string="Cuota Extraordinaria"
+                                      context="{'tipo': 'DELETE'}"
+                                      invisible="False"/>
                             <field name="installment_ids" readonly="1"
                                    context="{'form_view_ref':'sale_subscription_isp.view_subscription_installment_form'}">
                                 <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"

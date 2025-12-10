@@ -279,6 +279,12 @@ class CashboxSession(models.Model):
             "context": {"default_session_id": self.id},
         }
 
+    def unlink(self):
+        for record in self:
+            if record.payment_ids:
+                raise UserError("No puede eliminar una caja con movimientos")
+
+
 
 class CashboxSessionTotals(models.Model):
     _name = "cashbox.session.totals"

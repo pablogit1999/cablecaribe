@@ -486,6 +486,23 @@ class SaleOrder(models.Model):
             }
         }
 
+    def action_add_extraordinary_quote(self):
+        view = self.env.ref('sale_subscription_isp.view_subscription_extraordinary_quote_form')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Mi formulario',
+            'res_model': 'subscription.installment',
+            'view_mode': 'form',
+            'view_id': view.id,
+            'target': 'new',  # o 'current'
+            'context': {  # conservar contexto actual (opcional pero recomendado)
+                'default_subscription_id': self.id,
+                'default_name': '200000',
+                'default_partner_id': self.partner_id.id,
+                'default_contract_number': self.contract_number,
+            }
+        }
+
     def update_address(self):
         if self.was_imported:
             vals = {
