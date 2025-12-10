@@ -57,6 +57,7 @@ class SaleOrder(models.Model):
             ('11_removed', 'Retirado'),
             ('12_rejected', 'Rechazado'),
             ('13_to_cut', 'Por Cortar'),
+            ('14_courtesy', 'Cortesía'),
         ],
         ondelete={
             '8_cut': 'cascade',
@@ -1148,10 +1149,51 @@ class SaleOrder(models.Model):
         # True = se puede reactivar, False = no se debe reactivar
         return today <= limit_date
 
+    def action_set_subscription_state_progress(self):
+        """3_progress"""
+        for order in self:
+            order.subscription_state = '3_progress'
+
+    def action_set_subscription_state_cut(self):
+        """8_cut"""
+        for order in self:
+            order.subscription_state = '8_cut'
+
+    def action_set_subscription_state_to_install(self):
+        """9_to_install"""
+        for order in self:
+            order.subscription_state = '9_to_install'
+
+    def action_set_subscription_state_to_reinstall(self):
+        """10_to_reinstall"""
+        for order in self:
+            order.subscription_state = '10_to_reinstall'
+
+    def action_set_subscription_state_removed(self):
+        """11_removed"""
+        for order in self:
+            order.subscription_state = '11_removed'
+
+    def action_set_subscription_state_rejected(self):
+        """12_rejected"""
+        for order in self:
+            order.subscription_state = '12_rejected'
+
+    def action_set_subscription_state_courtesy(self):
+        """14_courtesy"""
+        for order in self:
+            order.subscription_state = '14_courtesy'
+
+    def action_set_subscription_state_churn(self):
+        """6_churn"""
+        for order in self:
+            order.subscription_state = '6_churn'
+
     def write(self, values):
         if 'subscription_state' in values:
             self.project_id.sudo().sale_line_id = False
         return super(SaleOrder, self).write(values)
+
 
     def _create_recurring_invoice(self, batch_size=30):
         pass
@@ -1159,4 +1201,8 @@ class SaleOrder(models.Model):
     def _create_invoices(self, grouped=False, final=False, date=None):
         """ Override to increment periods when needed """
         pass
+
+    def _track_subtype(self, initial_values):
+        self.ensure_one()
+        return False
 

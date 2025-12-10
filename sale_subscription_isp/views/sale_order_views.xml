@@ -33,6 +33,46 @@
         <field name="arch" type="xml">
             <form create="false" delete="false">
                 <header>
+                    <!-- Solo ADMIN de VENTAS puede ver/usar estos botones -->
+                    <button name="action_set_subscription_state_progress"
+                            type="object"
+                            string="En curso"
+                            class="btn-primary"/>
+
+                    <button name="action_set_subscription_state_cut"
+                            type="object"
+                            string="Cortar"
+                            class="btn-danger"/>
+
+                    <button name="action_set_subscription_state_to_install"
+                            type="object"
+                            string="Por instalar"
+                            class="btn-secondary"/>
+
+                    <button name="action_set_subscription_state_to_reinstall"
+                            type="object"
+                            string="Reinstalar"
+                            class="btn-secondary"/>
+
+                    <button name="action_set_subscription_state_removed"
+                            type="object"
+                            string="Retirado"
+                            class="btn-secondary"/>
+
+                    <button name="action_set_subscription_state_rejected"
+                            type="object"
+                            string="Rechazado"
+                            class="btn-secondary"/>
+
+                    <button name="action_set_subscription_state_courtesy"
+                            type="object"
+                            string="Cortesía"
+                            class="btn-info"/>
+
+                    <button name="action_set_subscription_state_churn"
+                            type="object"
+                            string="Cancelado"
+                            class="btn-danger"/>
 
                 </header>
                 <sheet>
@@ -41,7 +81,7 @@
                                 type="object"
                                 icon=""
                                 class="oe_stat_button"
-                                string="Crear Lote" groups="base.group_erp_manager">
+                                string="Crear Lote">
                             <span class="o_stat_text">Crear Lote</span>
                         </button>
                         <!-- Smartbutton: Órdenes de servicio -->
@@ -155,7 +195,7 @@
                             <field name="activated"/>
                             <field name="promotion_id"/>
                             <field name="cutting_days"/>
-<!--                            <field name="subsidy_months_old"/>-->
+                            <!--                            <field name="subsidy_months_old"/>-->
                         </group>
                     </group>
 
