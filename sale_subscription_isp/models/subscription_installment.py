@@ -881,7 +881,7 @@ class SubscriptionInstallment(models.Model):
                 self.tax_iva = price_dict['duo']['iva_duo']
                 self.tax_911 = price_dict['duo']['amount_911_duo']
                 self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
-                self.amount_total = price_dict['simple']['total_duo']
+                self.amount_total = price_dict['duo']['total_duo']
 
     def _get_oldest_unpaid_installment(self):
         """Devuelve la cuota pendiente/mora más antigua de este contrato."""
