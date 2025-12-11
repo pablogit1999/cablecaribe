@@ -169,7 +169,9 @@
                                             <td style="border:1px solid #000; padding:5px; text-align:right;">
                                                 <t t-esc="'%.2f' % float(internet_value or 0.0)"/>
                                             </td>
-                                            <td style="border:1px solid #000; padding:5px; text-align:center;">0</td>
+                                            <td style="border:1px solid #000; padding:5px; text-align:center;">
+                                                <t t-esc="'%.2f' % float(sop_value or 0.0)"/>
+                                            </td>
                                             <td style="border:1px solid #000; padding:5px; text-align:center;">-</td>
                                             <td style="border:1px solid #000; padding:5px; text-align:right;">
                                                 <t t-esc="'%.2f' % float(internet_value or 0.0)"/>
@@ -193,9 +195,7 @@
                                                         <t t-if="field == 'tv'">
                                                             <t t-esc="'%.2f' % float(tv_value or 0.0)"/>
                                                         </t>
-                                                        <t t-elif="field == 'sop'">
-                                                            <t t-esc="'%.2f' % float(sop_value or 0.0)"/>
-                                                        </t>
+                                                        <t t-elif="field == 'sop'">0</t>
                                                         <t t-elif="field == 'tax_911'">
                                                             <t t-esc="'%.2f' % float(amount_911 or 0.0)"/>
                                                         </t>
@@ -235,16 +235,58 @@
                                     </t>
 
 
+                                    <!-- SUBTOTAL (y explicación compacta) -->
+                                    <t t-set="line_name" t-value="doc.order_line and doc.order_line[0].name or ''"/>
 
+                                    <!-- valores ya disponibles / calculados -->
+                                    <t t-set="subtotal_net" t-value="plan_subtotal(doc, line_name)"/>
+                                    <t t-set="tax_factor" t-value="(plan_tax_factor(doc, line_name) or 1.0)"/>
+                                    <t t-set="tv_v" t-value="(tv_value or 0.0)"/>
+                                    <t t-set="sop_with_tax" t-value="(sop_value or 0.0)"/>
+                                    <t t-set="sop_net" t-value="(sop_with_tax / (tax_factor or 1.0))"/>
+                                    <t t-set="iva_v" t-value="plan_iva(doc, line_name)"/>
+                                    <t t-set="amount_911_v" t-value="(amount_911 or 0.0)"/>
+                                    <t t-set="red_cross_v" t-value="(red_cross or 0.0)"/>
 
-
-
+                                    <!-- SUBTOTAL (neto) -->
                                     <tr>
-                                        <td colspan="5" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
+                                        <td colspan="3"></td>
+                                        <td colspan="2" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
+                                            SUBTOTAL (neto):
+                                            <t t-esc="'%.2f' % float(subtotal_net or 0.0)"/>
+                                        </td>
+                                    </tr>
+
+                                    <!-- INTERNET + TV (valores)  y IVA -->
+                                    <tr>
+                                        <td colspan="3" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
+                                            INTERNET + TV:
+                                            <t t-esc="'%.2f' % float((tv_v + (internet_value or 0.0)) or 0.0)"/>
+                                        </td>
+                                        <td colspan="2" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
+                                            IVA:
+                                            <t t-esc="'%.2f' % float(iva_v or 0.0)"/>
+                                        </td>
+                                    </tr>
+
+                                    <!-- 911 y Cruz Roja -->
+                                    <tr>
+                                        <td colspan="3"></td>
+                                        <td colspan="2" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
+                                            911 y Cruz Roja:
+                                            <t t-esc="'%.2f' % float((amount_911_v + red_cross_v) or 0.0)"/>
+                                        </td>
+                                    </tr>
+
+                                    <!-- TOTAL A PAGAR (original) -->
+                                    <tr>
+                                        <td colspan="3"></td>
+                                        <td colspan="2" style="padding:5px; text-align:right; font-weight:bold; font-size:13px; border:1px solid #000;">
                                             TOTAL A PAGAR:
                                             <t t-esc="'%.2f' % (doc.amount_total if doc.amount_total is not None else 0)"/>
                                         </td>
                                     </tr>
+
 
                                 </table>
 
