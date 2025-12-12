@@ -8,6 +8,7 @@ class ResPartner(models.Model):
 
     birthdate_date = fields.Date("Fecha de nacimiento")
     age = fields.Integer('Edad', readonly=True, compute="_compute_age")
+    formatted_location = fields.Char('Locación',compute="_compute_formatted_location")
 
     zone_id = fields.Many2one(
         comodel_name="res.partner.zone",
@@ -45,3 +46,14 @@ class ResPartner(models.Model):
                 _logger.error(f"Error al ejecutar para el contacto {contact.name}: {str(e)}")
                 raise ValueError(f"Error al ejecutar para el contacto {contact.name}: {str(e)}")
         return True
+
+    @api.depends("county_id", "district_id", "neighborhood")
+    def _compute_formatted_location(self):
+        for partner in self:
+            county = partner.county_id.name or ""
+            district = partner.district_id.name or ""
+            neighborhood = partner.neighborhood_id.name or ""
+
+            # El formato que deseas: Cantón, Distrito, Barrio
+            parts = [p for p in [county, district, neighborhood] if p]
+            partner.formatted_location = ", ".join(parts)
