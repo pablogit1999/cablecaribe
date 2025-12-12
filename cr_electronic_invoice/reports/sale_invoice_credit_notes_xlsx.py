@@ -32,15 +32,15 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             'num_format': '0.00%',  # se mostrará como 0.75%
         })
 
-        column_sizes = (18, 27, 25, 10, 15, 15, 40, 10, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15)
+        column_sizes = (18, 27, 25, 18, 16, 20, 10, 15, 15, 40, 10, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15)
         for i, column_size in enumerate(column_sizes):
             sheet.set_column(i, i, column_size)
 
         # Títulos
         sheet.merge_range('A1:B1', u'REPORTE GENERAL DE FACTURACIÓN')
         sheet.merge_range('A2:B2', u'EMPRESA: %s' % self.env.company.name)
-        sheet.write('L2', 0.0075, format_percent)  # 0.75%
-        sheet.write('M2', 0.01, format_percent)  # 1%
+        sheet.write('O2', 0.0075, format_percent)  # 0.75%
+        sheet.write('P2', 0.01, format_percent)  # 1%
 
         lines_row_header = 2
         header_row = 2
@@ -49,79 +49,86 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
         sheet.write(lines_row_header, 0, 'Tipo Comprobante', format_title_header)
         sheet.write(lines_row_header, 1, 'N° Comprobante', format_title_header)
         sheet.write(lines_row_header, 2, 'N° Comprobante Afecta', format_title_header)
-        sheet.write(lines_row_header, 3, 'Fecha', format_title_header)
-        sheet.write(lines_row_header, 4, 'Cédula identificación', format_title_header)
-        sheet.write(lines_row_header, 5, 'Contrato', format_title_header)
-        sheet.write(lines_row_header, 6, 'Nombre', format_title_header)
-        sheet.write(lines_row_header, 7, 'Sucursal', format_title_header)
-        sheet.write(lines_row_header, 8, 'Tarifa TV', format_title_header)
-        sheet.write(lines_row_header, 9, 'Tarifa Internet', format_title_header)
-        sheet.write(lines_row_header, 10, 'Instalación / Traslado', format_title_header)
-        sheet.write(lines_row_header, 11, '911', format_title_header)
-        sheet.write(lines_row_header, 12, 'Cruz Roja', format_title_header)
-        sheet.write(lines_row_header, 13, 'Mora', format_title_header)
-        sheet.write(lines_row_header, 14, 'Soporte y Mantenimiento', format_title_header)
-        sheet.write(lines_row_header, 15, 'Total Grabado', format_title_header)
-        sheet.write(lines_row_header, 16, 'Total Exento', format_title_header)
-        sheet.write(lines_row_header, 17, 'IVA', format_title_header)
-        sheet.write(lines_row_header, 18, 'Total', format_title_header)
+        sheet.write(lines_row_header, 3, 'Estado de factura', format_title_header)
+        sheet.write(lines_row_header, 4, 'Estado FE', format_title_header)
+        sheet.write(lines_row_header, 5, 'Respuesta de Hacienda', format_title_header)
+        sheet.write(lines_row_header, 6, 'Fecha', format_title_header)
+        sheet.write(lines_row_header, 7, 'Cédula identificación', format_title_header)
+        sheet.write(lines_row_header, 8, 'Contrato', format_title_header)
+        sheet.write(lines_row_header, 9, 'Nombre', format_title_header)
+        sheet.write(lines_row_header, 10, 'Sucursal', format_title_header)
+        sheet.write(lines_row_header, 11, 'Tarifa TV', format_title_header)
+        sheet.write(lines_row_header, 12, 'Tarifa Internet', format_title_header)
+        sheet.write(lines_row_header, 13, 'Instalación / Traslado', format_title_header)
+        sheet.write(lines_row_header, 14, '911', format_title_header)
+        sheet.write(lines_row_header, 15, 'Cruz Roja', format_title_header)
+        sheet.write(lines_row_header, 16, 'Mora', format_title_header)
+        sheet.write(lines_row_header, 17, 'Soporte y Mantenimiento', format_title_header)
+        sheet.write(lines_row_header, 18, 'Total Grabado', format_title_header)
+        sheet.write(lines_row_header, 19, 'Total Exento', format_title_header)
+        sheet.write(lines_row_header, 20, 'IVA', format_title_header)
+        sheet.write(lines_row_header, 21, 'Total', format_title_header)
 
         # ===== Acumuladores para totales por columna =====
-        sum_col8 = sum_col9 = sum_col10 = 0.0
         sum_col11 = sum_col12 = sum_col13 = 0.0
         sum_col14 = sum_col15 = 0.0
         sum_col16 = sum_col17 = sum_col18 = 0.0
+        sum_col19 = sum_col20 = sum_col21 = 0.0
 
         row = header_row + 1
         for line in lines:
             sheet.write(row, 0, line.get('tipo_documento') or '', format_text)
             sheet.write(row, 1, line.get('sequence') or '', format_text)
+            sheet.write(row, 2, line.get('invoice_reference') or '', format_text)
+            sheet.write(row, 3, line.get('invoice_status') or '', format_text)
+            sheet.write(row, 4, line.get('invoice_fe') or '', format_text)
+            sheet.write(row, 5, line.get('electronic_invoice_return_message') or '', format_text)
 
             if line.get('invoice_date'):
-                sheet.write(row, 3, line['invoice_date'], format_date)
+                sheet.write(row, 6, line['invoice_date'], format_date)
 
-            sheet.write(row, 4, line.get('vat') or '', format_text)
-            sheet.write(row, 5, line.get('contract_name') or '', format_text)
-            sheet.write(row, 6, line.get('partner_name') or '', format_text_name)
-            sheet.write(row, 7, line.get('state') or '', format_text)
-            col8 = float(line.get('consu_price_unit', 0.0))        # Tarifa TV
-            col9 = float(line.get('price_internet', 0.0))          # Tarifa Internet (por ahora 0.0 si no la usas)
-            col10 = float(line.get('price_subscription', 0.0))     # Instalación / Traslado
-            col11 = float(line.get('price_911', 0.0))              # 911
-            col12 = float(line.get('price_cruz_roja', 0.0))        # Cruz Roja
-            col13 = float(line.get('price_mora', 0.0))             # Mora
-            col14 = float(line.get('price_soporte', 0.0))          # Soporte y Mant.
-            col16 = float(line.get('iva_0', 0.0))                  # IVA 0% (base exenta)
-            col17 = float(line.get('iva_13', 0.0))                 # IVA 13%
+            sheet.write(row, 7, line.get('vat') or '', format_text)
+            sheet.write(row, 8, line.get('contract_name') or '', format_text)
+            sheet.write(row, 9, line.get('partner_name') or '', format_text_name)
+            sheet.write(row, 10, line.get('state') or '', format_text)
+            col11 = float(line.get('consu_price_unit', 0.0))        # Tarifa TV
+            col12 = float(line.get('price_internet', 0.0))          # Tarifa Internet (por ahora 0.0 si no la usas)
+            col13 = float(line.get('price_subscription', 0.0))     # Instalación / Traslado
+            col14 = float(line.get('price_911', 0.0))              # 911
+            col15 = float(line.get('price_cruz_roja', 0.0))        # Cruz Roja
+            col16 = float(line.get('price_mora', 0.0))             # Mora
+            col17 = float(line.get('price_soporte', 0.0))          # Soporte y Mant.
+            col19 = float(line.get('iva_0', 0.0))                  # IVA 0% (base exenta)
+            col20 = float(line.get('iva_13', 0.0))                 # IVA 13%
 
-            sheet.write(row, 8, col8, format_number)
-            sheet.write(row, 9, col9, format_number)
-            sheet.write(row, 10, col10, format_number)
             sheet.write(row, 11, col11, format_number)
             sheet.write(row, 12, col12, format_number)
             sheet.write(row, 13, col13, format_number)
             sheet.write(row, 14, col14, format_number)
-
-            total_grabado = col8 + col9 + col10 + col11 + col12 + col13 + col14
-            sheet.write(row, 15, total_grabado, format_number)
+            sheet.write(row, 15, col15, format_number)
             sheet.write(row, 16, col16, format_number)
             sheet.write(row, 17, col17, format_number)
 
-            total = total_grabado + col16 + col17
-            sheet.write(row, 18, total, format_number)
+            total_grabado = col11 + col12 + col13 + col14 + col15 + col16 + col17
+            sheet.write(row, 18, total_grabado, format_number)
+            sheet.write(row, 19, col19, format_number)
+            sheet.write(row, 20, col20, format_number)
+
+            total = total_grabado + col19 + col20
+            sheet.write(row, 21, total, format_number)
 
             # ===== Acumular totales por columna =====
-            sum_col8 += col8
-            sum_col9 += col9
-            sum_col10 += col10
             sum_col11 += col11
             sum_col12 += col12
             sum_col13 += col13
             sum_col14 += col14
-            sum_col15 += total_grabado
+            sum_col15 += col15
             sum_col16 += col16
             sum_col17 += col17
-            sum_col18 += total
+            sum_col18 += total_grabado
+            sum_col19 += col19
+            sum_col20 += col20
+            sum_col21 += total
 
             row += 1
 
@@ -129,9 +136,6 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
         total_row = row  # primera fila libre después de los datos
 
         # Totales por columna
-        sheet.write(total_row, 8, sum_col8, format_total_number)
-        sheet.write(total_row, 9, sum_col9, format_total_number)
-        sheet.write(total_row, 10, sum_col10, format_total_number)
         sheet.write(total_row, 11, sum_col11, format_total_number)
         sheet.write(total_row, 12, sum_col12, format_total_number)
         sheet.write(total_row, 13, sum_col13, format_total_number)
@@ -140,6 +144,9 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
         sheet.write(total_row, 16, sum_col16, format_total_number)
         sheet.write(total_row, 17, sum_col17, format_total_number)
         sheet.write(total_row, 18, sum_col18, format_total_number)
+        sheet.write(total_row, 19, sum_col19, format_total_number)
+        sheet.write(total_row, 20, sum_col20, format_total_number)
+        sheet.write(total_row, 21, sum_col21, format_total_number)
 
         # ===== Fila extra: (Total Internet col 9) * L2 =====
         extra_row = total_row + 1
@@ -151,16 +158,16 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
         internet_total_cell = f"J{excel_total_row}"
 
         # Fórmula que referencia J{fila_totales} y L2 y M2
-        formula = f"={internet_total_cell}*$L$2"
-        formula_1 = f"={internet_total_cell}*$M$2"
+        formula = f"={internet_total_cell}*$O$2"
+        formula_1 = f"={internet_total_cell}*$P$2"
 
         # Valor precalculado en Python
-        result_075 = sum_col9 * 0.0075
-        result_1 = sum_col9 * 0.01
+        result_075 = sum_col12 * 0.0075
+        result_1 = sum_col12 * 0.01
 
         # Escribir fórmula en col 11 (L) con valor precalculado
-        sheet.write_formula(extra_row, 11, formula, format_total_number, result_075)
+        sheet.write_formula(extra_row, 14, formula, format_total_number, result_075)
 
         # Escribir fórmula en col 12 (M) con valor precalculado
-        sheet.write_formula(extra_row, 12, formula_1, format_total_number, result_1)
+        sheet.write_formula(extra_row, 15, formula_1, format_total_number, result_1)
 

@@ -8,8 +8,15 @@
         <field name="arch" type="xml">
             <form string="Reporte General Facturación">
                 <group>
-                    <field name="date_start"/>
-                    <field name="date_end"/>
+                    <group>
+                        <field name="date_start"/>
+                        <field name="date_end"/>
+                    </group>
+                    <group>
+                        <field name="check_draft"/>
+                        <field name="check_posted"/>
+                        <field name="check_cancel"/>
+                    </group>
                 </group>
                 <footer>
                     <button string="Descargar XLSX"
