@@ -42,7 +42,7 @@ class InvoiceImpl:
                                 "FACTURA": quote.name,
                                 "PERIODO": period,
                                 "NOMBRE": quote.partner_id.name,
-                                "VENCIMIENTO": quote.end.strftime("%d/%m/%Y"),
+                                "VENCIMIENTO": quote.due.strftime("%d/%m/%Y"),
                                 "IDDEUDOR": vat
                             })
                     else:

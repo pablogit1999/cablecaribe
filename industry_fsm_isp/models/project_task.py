@@ -92,7 +92,7 @@ class ProjectTask(models.Model):
     @api.depends('fiber_begin', 'fiber_end')
     def compute_total_fiber(self):
         for task in self:
-            task.total_fiber = task.fiber_end - task.fiber_begin
+            task.total_fiber = task.fiber_begin - task.fiber_end
 
 
     @api.depends('user_ids')

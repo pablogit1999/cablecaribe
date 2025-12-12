@@ -381,7 +381,7 @@ class SubscriptionInstallment(models.Model):
 
     def process_overdue_installments(self):
         """Función para procesar cuotas vencidas usando parámetro del sistema"""
-        today = fields.Date.today()
+        today = fields.Date.context_today(self)
 
         cutoff_day = int(self.env['ir.config_parameter'].sudo().get_param('fecha_vencimiento', '11'))
 
