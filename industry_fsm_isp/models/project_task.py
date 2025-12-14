@@ -306,6 +306,7 @@ class ProjectTask(models.Model):
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Corte realizado con éxito en SmartOLT')
                 self.contract_id.subscription_state = '8_cut'
+                self.contract_id.cut_date = fields.Date.today()
             else:
                 self.message_post(body="Error en corte en SmartOLT")
 
