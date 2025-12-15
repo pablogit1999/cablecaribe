@@ -73,34 +73,14 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
             consu_price_unit = consu_lines and consu_lines[0].price_unit or 0.0
 
             # --- PLANES DE INTERNET ---
-            plan_codes = {
-                'plan100': 'price_internet',
-                'plan10': 'price_internet',
-                'plan150': 'price_internet',
-                'plan15': 'price_internet',
-                'plan175': 'price_internet',
-                'plan1': 'price_internet',
-                'plan1_5': 'price_internet',
-                'plan200': 'price_internet',
-                'plan20': 'price_internet',
-                'plan250': 'price_internet',
-                'plan300': 'price_internet',
-                'plan30': 'price_internet',
-                'plan3g': 'price_internet',
-                'plan4g': 'price_internet',
-                'plan500': 'price_internet',
-            }
-            plan_special_prices = {v: 0.0 for v in plan_codes.values()}
-
-            service_lines = move.invoice_line_ids.filtered(
+            plan_field_name = 'price_internet'
+            plan_special_prices = {plan_field_name: 0.0}
+            plan_lines = move.invoice_line_ids.filtered(
                 lambda l: l.product_id
-                          and l.product_id.default_code in plan_codes
+                          and (l.product_id.default_code or '').upper().startswith('PLAN')
             )
-
-            for line in service_lines:
-                field_name = plan_codes.get(line.product_id.default_code)
-                if field_name:
-                    plan_special_prices[field_name] += line.price_unit
+            for line in plan_lines:
+                plan_special_prices[plan_field_name] += line.price_unit
 
             # --- Servicios especiales (911, Cruz Roja, etc.) ---
             special_codes = {
