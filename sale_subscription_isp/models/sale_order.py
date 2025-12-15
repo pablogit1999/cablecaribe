@@ -268,6 +268,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=smartolt_plan_id.tv_percent_duo,
             quintil_flag=quintil_flag,
             quintil_id=quintil_id,
+            exonerado=self.partner_id.has_exoneration
         )
         if smartolt_plan_id.only_tv:
             plan_type_selected = 'tv'
@@ -389,6 +390,9 @@ class SaleOrder(models.Model):
                 has_promotion = promotion_result['has_promotion']
 
                 service_iva = service_total * (tax_rate / 100.0)
+
+                if self.partner_id.has_exoneration:
+                    service_iva = 0
 
                 base_tax_911 = tax_911_amount
                 base_tax_red_cross = tax_red_cross_amount
@@ -650,6 +654,8 @@ class SaleOrder(models.Model):
                     has_promotion = promotion_result['has_promotion']
 
                     service_iva = service_total * (tax_rate / 100.0)
+                    if self.partner_id.has_exoneration:
+                        service_iva = 0
 
                     base_tax_911 = tax_911_amount
                     base_tax_red_cross = tax_red_cross_amount
@@ -925,6 +931,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=plan.tv_percent_duo,
             quintil_flag=self.quintil_flag,
             quintil_id=self.quintil_id,
+            exonerado=self.partner_id.has_exoneration
         )
 
     # ------------------------------------------------------------------
@@ -1014,6 +1021,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=plan_id.tv_percent_duo,
             quintil_flag=quintil_flag,
             quintil_id=quintil_id,
+            exonerado=self.partner_id.has_exoneration
         )
         if self.plan_type in ['tv', 'simple']:
             amount_tv = price_dict['simple']['tv_amount']

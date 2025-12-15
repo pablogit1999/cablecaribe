@@ -239,7 +239,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
         installments = self.env['subscription.installment'].search(domain)
         if installments:
             first_installment = installments[0]
-            self.partner_id = first_installment.partner_id
+            self.partner_id = first_installment.subscription_id.partner_id
             self.subscription_id = first_installment.subscription_id
             self.currency_id = first_installment.currency_id
 

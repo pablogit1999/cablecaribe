@@ -53,6 +53,15 @@
                                 <field name="identification_id" options='{"no_open": True, "no_create": True}'/>
                                 <field name="vat" readonly="partner_found"/>
                                 <field name="quintil_user_id" readonly="1"/>
+                                <field name="has_exoneration"/>
+                                <field name="type_exoneration" required="has_exoneration" invisible="not has_exoneration"/>
+                                <field name="exoneration_number" required="has_exoneration" invisible="not has_exoneration"/>
+                                <field name="percentage_exoneration" invisible="not has_exoneration"/>
+                                <field name="exoneration_article" invisible="not has_exoneration"/>
+                                <field name="exoneration_incise" invisible="not has_exoneration"/>
+                                <field name="oficial_institution_id" required="has_exoneration" invisible="not has_exoneration"/>
+                                <field name="date_issue" required="has_exoneration" invisible="not has_exoneration"/>
+                                <field name="date_notification" required="has_exoneration" invisible="not has_exoneration"/>
                             </group>
                             <group>
                                 <field name="street"/>

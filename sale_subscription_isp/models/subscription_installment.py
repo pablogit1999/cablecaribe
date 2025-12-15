@@ -559,7 +559,7 @@ class SubscriptionInstallment(models.Model):
             return False
         if not payment_method_id:
             payment_method_id = self.env.ref("cr_electronic_invoice.PaymentMethods_1").id
-        partner = installments[0].partner_id
+        partner = installments[0].subscription_id.partner_id
         today = fields.Date.context_today(self.with_context(tz='America/Costa_Rica'))
         invoice_vals = {
             'partner_id': partner.id, 'move_type': 'out_invoice',
@@ -633,6 +633,11 @@ class SubscriptionInstallment(models.Model):
                     'tax_ids': [(6, 0, installment.product_id.taxes_id.ids)] if installment.product_id else [],
                 }))
             else:
+                if installment.subscription_id.partner_id.has_exoneration:
+                    sale_iva = self.env['account.tax'].search(
+                        [('iva_tax_code', '=', '08'), ('name', '=', 'IVA EXONERADO'), ('type_tax_use', '=', 'sale')])
+                    if not sale_iva:
+                        raise UserError("No se encontró  el impuesto de IVA EXONERADO")
                 # Cuotas de servicio normal - descomponer en componentes
                 if installment.amount_internet > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
@@ -866,7 +871,8 @@ class SubscriptionInstallment(models.Model):
                 tv_percent=plan_id.tv_percent,
                 tv_percent_duo=plan_id.tv_percent_duo,
                 quintil_flag=self.subscription_id.quintil_flag,
-                quintil_id=self.subscription_id.quintil_id
+                quintil_id=self.subscription_id.quintil_id,
+                exonerado=self.partner_id.has_exoneration
             )
             if self.subscription_id.plan_type in ['tv','simple']:
                 self.amount_tv = price_dict['simple']['tv_amount']
