@@ -473,6 +473,8 @@ class SubscriptionInstallment(models.Model):
                     default_values_list=[default_vals],
                     cancel=True,  # 👈 esto hace la conciliación factura <-> NC
                 )
+                new_moves.button_draft()
+                new_moves.action_post()
                 return new_moves
 
 
