@@ -141,6 +141,7 @@ class CableCaribePlan(models.Model):
         comodel_name='cable.caribe.quintil',
         string='Quintil',
         required=False)
+    has_exoneration = fields.Boolean('¿Tiene Exoneración?')
 
 
     def action_get_profiles(self):
@@ -193,7 +194,7 @@ class CableCaribePlan(models.Model):
     @api.model
     def _get_plan_price_dict(self, *, name, amount, amount_duo, internet_percent,
                              sop_percent, internet_percent_duo, sop_percent_duo, tv_percent, tv_percent_duo,
-                             quintil_flag=False, quintil_id=False):
+                             quintil_flag=False, quintil_id=False, exonerado=False):
         """Devuelve un diccionario con todos los valores calculados del plan,
         sin escribir nada en la BD.
         """
@@ -210,6 +211,8 @@ class CableCaribePlan(models.Model):
 
         # IVA principal
         tax_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
+
+
         tax_factor = 1 + (tax_rate / 100.0)
 
         # === PLAN SIMPLE ===
@@ -241,6 +244,15 @@ class CableCaribePlan(models.Model):
         iva_duo = subtotal_duo * tax_rate / 100.0
         price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
         total_duo = round(price_unit_duo, 0)
+
+        if exonerado:
+            iva = 0.0
+            iva_duo = 0.0
+            price_unit = subtotal + iva + amount_911 + amount_red_cross
+            total = round(price_unit, 0)
+            price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
+            total_duo = round(price_unit_duo, 0)
+
 
         return {
             'tax_rate': tax_rate,
@@ -350,6 +362,7 @@ class CableCaribePlan(models.Model):
                 tv_percent_duo=record.tv_percent_duo,
                 quintil_flag=record.quintil_flag,
                 quintil_id=record.quintil_id,
+                exonerado=record.has_exoneration
             )
             record._apply_plan_price_dict(price_dict)
 

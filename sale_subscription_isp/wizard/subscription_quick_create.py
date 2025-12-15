@@ -33,8 +33,11 @@ class SubscriptionQuickCreate(models.TransientModel):
         ondelete='restrict')
     country_code = fields.Char(related='country_id.code', string="Código País")
     county_id = fields.Many2one("res.country.county", string="Canton")
-    district_id = fields.Many2one("res.country.district", string="District")
-    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Neighborhood")
+    district_id = fields.Many2one("res.country.district", string="Distrito")
+    neighborhood_id = fields.Many2one("res.country.neighborhood", string="Barrio")
+    zone_id = fields.Many2one(
+        comodel_name="res.partner.zone", string="Zona", help="Zona del contacto.",
+    )
     partner_latitude = fields.Float(string='Latitud', digits=(10, 7))
     partner_longitude = fields.Float(string='Longitud', digits=(10, 7))
     email = fields.Char(string='Email')
@@ -42,6 +45,39 @@ class SubscriptionQuickCreate(models.TransientModel):
     mobile = fields.Char(string='Celular', unaccent=False)
     identification_id = fields.Many2one('identification.type', string='Tipo Identificación')
     quintil_user_id = fields.Many2one('cable.caribe.quintil', string='Quintil')
+
+    # exoneracion
+    has_exoneration = fields.Boolean(string='¿Tiene exoneración?', default=False)
+    type_exoneration = fields.Many2one(
+        comodel_name="aut.ex",
+        string="Tipo de Autorización"
+    )
+    exoneration_number = fields.Char("Número de exoneración")
+    percentage_exoneration = fields.Float(
+        string="Porcentaje de exoneración del IVA",
+        required=False
+    )
+    exoneration_article = fields.Char(
+        string="Articulo de exoneración"
+    )
+    exoneration_incise = fields.Char(
+        string="Inciso de exoneración"
+    )
+    oficial_institution_id = fields.Many2one(
+        comodel_name="exo.institution",
+        string="Emisor oficial de exoneración"
+    )
+    date_issue = fields.Date(
+        string="Fecha de emisión"
+    )
+    date_expiration = fields.Date(
+        string="Fecha de expiración"
+    )
+    date_notification = fields.Date(
+        string="Last notification date"
+    )
+
+
     plan_id = fields.Many2one(
         comodel_name='sale.subscription.plan', string="Plan recurrente",
         default=lambda self: self.env['sale.subscription.plan'].search([('name', '=', 'Mensual')], limit=1).id or False)
@@ -327,6 +363,15 @@ class SubscriptionQuickCreate(models.TransientModel):
             'partner_not_found_message': '<div class="alert alert-success"><i class="fa fa-check-circle"></i> <strong>Cliente encontrado:</strong> ' + partner.name + '</div>',
             'partner_has_quintil': has_quintil,
             'quintil_usage_message': quintil_message,
+            'has_exoneration': partner.has_exoneration,
+            'type_exoneration': partner.type_exoneration,
+            'exoneration_number': partner.exoneration_number,
+            'percentage_exoneration': partner.percentage_exoneration,
+            'exoneration_article': partner.exoneration_article,
+            'exoneration_incise': partner.exoneration_incise,
+            'oficial_institution_id': partner.oficial_institution_id.id if partner.oficial_institution_id else False,
+            'date_issue': partner.date_issue,
+            'date_notification': partner.date_notification,
         })
 
     def action_save_new_partner(self):
@@ -362,6 +407,16 @@ class SubscriptionQuickCreate(models.TransientModel):
             'partner_latitude': self.partner_latitude,
             'partner_longitude': self.partner_longitude,
             'identification_id': self.identification_id.id,
+            'has_exoneration': self.has_exoneration,
+            'type_exoneration': self.type_exoneration.id if self.type_exoneration else False,
+            'exoneration_number': self.exoneration_number,
+            'percentage_exoneration': self.percentage_exoneration,
+            'exoneration_article': self.exoneration_article,
+            'exoneration_incise': self.exoneration_incise,
+            'oficial_institution_id': self.oficial_institution_id.id if self.oficial_institution_id else False,
+            'date_issue': self.date_issue,
+            'date_notification': self.date_notification,
+
         }
 
         partner = self.env['res.partner'].create(partner_vals)

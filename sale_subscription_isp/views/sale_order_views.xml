@@ -30,6 +30,7 @@
     <record id="sale_subscription_isp_form" model="ir.ui.view">
         <field name="name">sale.view.order.form.inherit</field>
         <field name="model">sale.order</field>
+        <field name="priority">1</field>
         <field name="arch" type="xml">
             <form create="false" delete="false">
                 <header>
@@ -108,7 +109,7 @@
                             <field name="partner_id"
                                    widget="res_partner_many2one"
                                    context="{'res_partner_search_mode': 'customer', 'show_address': 0, 'show_vat': True}"
-                                   placeholder="Type to find a customer..." readonly="state in ['cancel', 'sale']"/>
+                                   placeholder="Type to find a customer..." />
                             <field name="dummy_compute_location"/>
                             <field name="customer_type"/>
                             <field name="quintil_flag"/>
@@ -195,6 +196,8 @@
                             <field name="activated"/>
                             <field name="promotion_id"/>
                             <field name="cutting_days"/>
+                            <field name="cut_date" readonly="1"/>
+                            <field name="reactivation_date" readonly="1"/>
                             <!--                            <field name="subsidy_months_old"/>-->
                         </group>
                     </group>
@@ -358,7 +361,6 @@
                                         <field name="quote_due"/>
                                         <field name="balance_payment"/>
                                         <field name="quote_due_flag"/>
-                                        <field name="days_cut"/>
                                     </group>
                                 </page>
                                 <page name="promotion_details" string="Detalles de Promoción"
