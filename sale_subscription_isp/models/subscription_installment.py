@@ -129,6 +129,8 @@ class SubscriptionInstallment(models.Model):
     new_partner_latitude = fields.Float(string='Latitud', digits=(10, 7), readonly=False)
     new_partner_longitude = fields.Float(string='Longitud', digits=(10, 7), readonly=False)
 
+    adjust_amount = fields.Float(string='Tarija', digits=(10, 7), readonly=False)
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         self.name = "400000"
@@ -379,7 +381,7 @@ class SubscriptionInstallment(models.Model):
 
     def process_overdue_installments(self):
         """Función para procesar cuotas vencidas usando parámetro del sistema"""
-        today = fields.Date.today()
+        today = fields.Date.context_today(self)
 
         cutoff_day = int(self.env['ir.config_parameter'].sudo().get_param('fecha_vencimiento', '11'))
 
@@ -471,6 +473,8 @@ class SubscriptionInstallment(models.Model):
                     default_values_list=[default_vals],
                     cancel=True,  # 👈 esto hace la conciliación factura <-> NC
                 )
+                new_moves.button_draft()
+                new_moves.action_post()
                 return new_moves
 
 
@@ -555,7 +559,7 @@ class SubscriptionInstallment(models.Model):
             return False
         if not payment_method_id:
             payment_method_id = self.env.ref("cr_electronic_invoice.PaymentMethods_1").id
-        partner = installments[0].partner_id
+        partner = installments[0].subscription_id.partner_id
         today = fields.Date.context_today(self.with_context(tz='America/Costa_Rica'))
         invoice_vals = {
             'partner_id': partner.id, 'move_type': 'out_invoice',
@@ -629,6 +633,11 @@ class SubscriptionInstallment(models.Model):
                     'tax_ids': [(6, 0, installment.product_id.taxes_id.ids)] if installment.product_id else [],
                 }))
             else:
+                if installment.subscription_id.partner_id.has_exoneration:
+                    sale_iva = self.env['account.tax'].search(
+                        [('iva_tax_code', '=', '08'), ('name', '=', 'IVA EXONERADO'), ('type_tax_use', '=', 'sale')])
+                    if not sale_iva:
+                        raise UserError("No se encontró  el impuesto de IVA EXONERADO")
                 # Cuotas de servicio normal - descomponer en componentes
                 if installment.amount_internet > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
@@ -845,38 +854,42 @@ class SubscriptionInstallment(models.Model):
             'res_id': self.id,
         }
 
-    @api.onchange('amount_total')
+    @api.onchange('amount_total','adjust_amount')
     def _onchange_amount_total(self):
         plan_id = self.subscription_id.sale_plan_id
 
         # Llamamos a la función pura del modelo del plan
-        price_dict = plan_id._get_plan_price_dict(
-            name=plan_id.name,
-            amount=self.amount_total,
-            amount_duo=self.amount_total,
-            internet_percent=plan_id.internet_percent,
-            sop_percent=plan_id.sop_percent,
-            internet_percent_duo=plan_id.internet_percent_duo,
-            sop_percent_duo=plan_id.sop_percent_duo,
-            tv_percent=plan_id.tv_percent,
-            tv_percent_duo=plan_id.tv_percent_duo,
-            quintil_flag=self.subscription_id.quintil_flag,
-            quintil_id=self.subscription_id.quintil_id,
-        )
-        if self.subscription_id.plan_type in ['tv','simple']:
-            self.amount_tv = price_dict['simple']['tv_amount']
-            self.amount_internet = price_dict['simple']['internet_amount']
-            self.amount_sop = price_dict['simple']['sop_amount']
-            self.tax_iva = price_dict['simple']['iva']
-            self.tax_911 = price_dict['simple']['amount_911']
-            self.tax_red_cross = price_dict['simple']['amount_red_cross']
-        else:
-            self.amount_tv = price_dict['duo']['tv_amount_duo']
-            self.amount_internet = price_dict['duo']['internet_amount_duo']
-            self.amount_sop = price_dict['duo']['sop_amount_duo']
-            self.tax_iva = price_dict['duo']['iva_duo']
-            self.tax_911 = price_dict['duo']['amount_911_duo']
-            self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
+        if self.adjust_amount > 0:
+            price_dict = plan_id._get_plan_price_dict(
+                name=plan_id.name,
+                amount=self.adjust_amount,
+                amount_duo=self.adjust_amount,
+                internet_percent=plan_id.internet_percent,
+                sop_percent=plan_id.sop_percent,
+                internet_percent_duo=plan_id.internet_percent_duo,
+                sop_percent_duo=plan_id.sop_percent_duo,
+                tv_percent=plan_id.tv_percent,
+                tv_percent_duo=plan_id.tv_percent_duo,
+                quintil_flag=self.subscription_id.quintil_flag,
+                quintil_id=self.subscription_id.quintil_id,
+                exonerado=self.partner_id.has_exoneration
+            )
+            if self.subscription_id.plan_type in ['tv','simple']:
+                self.amount_tv = price_dict['simple']['tv_amount']
+                self.amount_internet = price_dict['simple']['internet_amount']
+                self.amount_sop = price_dict['simple']['sop_amount']
+                self.tax_iva = price_dict['simple']['iva']
+                self.tax_911 = price_dict['simple']['amount_911']
+                self.tax_red_cross = price_dict['simple']['amount_red_cross']
+                self.amount_total = price_dict['simple']['total']
+            else:
+                self.amount_tv = price_dict['duo']['tv_amount_duo']
+                self.amount_internet = price_dict['duo']['internet_amount_duo']
+                self.amount_sop = price_dict['duo']['sop_amount_duo']
+                self.tax_iva = price_dict['duo']['iva_duo']
+                self.tax_911 = price_dict['duo']['amount_911_duo']
+                self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
+                self.amount_total = price_dict['duo']['total_duo']
 
     def _get_oldest_unpaid_installment(self):
         """Devuelve la cuota pendiente/mora más antigua de este contrato."""

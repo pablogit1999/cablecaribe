@@ -57,6 +57,7 @@
                             <group>
                                 <group>
                                     <field name="quintil_flag"/>
+                                    <field name="has_exoneration"/>
                                 </group>
                                 <group>
                                     <field name="quintil_id"/>

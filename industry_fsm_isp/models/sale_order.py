@@ -73,7 +73,8 @@ class Subscription(models.Model):
             ('name', '=', '100000')
         ], limit=1)
         is_activate = False
-        if self.subscription_state == '3_progress' and installment and installment.state == 'paid':
+        # if self.subscription_state == '3_progress' and installment and installment.state == 'paid':
+        if external_id:
             company = self.company_id or self.env.company
             conn = ConnectionSmartoltApi(
                 company.smartolt_url,
@@ -87,6 +88,8 @@ class Subscription(models.Model):
                     self.activated = True
                     is_activate = True
                     self.task_id.onu_activated = True
+                    self.subscription_state = '3_progress'
+                    self.reactivation_date = fields.Date.today()
                 else:
                     message += _('⚠️ Error al habilitar ONU:\n\n')
                     message += json.dumps(json_data, indent=2, ensure_ascii=False)

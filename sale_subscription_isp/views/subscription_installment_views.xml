@@ -10,6 +10,7 @@
                   decoration-danger="state == 'cancelled'"
                   decoration-bf="promotion_applied == True">
                 <field name="name"/>
+                <field name="installment_observation"/>
                 <field name="subscription_id"/>
                 <field name="contract_number"/>
                 <field name="partner_id"/>
@@ -30,13 +31,13 @@
     <record id="view_subscription_installment_form" model="ir.ui.view">
         <field name="name">subscription.installment.form</field>
         <field name="model">subscription.installment</field>
+        <field name="priority">1</field>
         <field name="arch" type="xml">
             <form>
                 <header>
                     <button name="mark_as_paid" type="object"
                             string="Marcar como Pagado"
-                            class="btn-primary"
-                            invisible="state not in ['pending', 'mora']" groups="account.group_account_manager"/>
+                            class="btn-primary" groups="sales_team.group_sale_manager"/>
                     <button name="process_overdue_installments" type="object"
                             string="Mora"
                             class="btn-secondary"
@@ -45,9 +46,9 @@
                     <!--                            string="Calcular Saldos"-->
                     <!--                            class="btn-secondary"/>-->
                     <button name="action_credit_note" type="object" class="btn-warning" string="Nota de crédito"/>
-                    <button name="adjust_value" type="object" class="btn-warning" string="Ajustar Valor"/>
+                    <button name="adjust_value" type="object" class="btn-warning" string="Ajustar Valor" groups="sales_team.group_sale_manager"/>
                     <button name="assign_invoice" type="object" class="btn-warning" string="Cambiar Factura"
-                            groups="account.group_account_manager"/>
+                            groups="sales_team.group_sale_manager"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -278,6 +279,52 @@
         </field>
     </record>
 
+    <record id="sale_subscription_isp.view_subscription_extraordinary_quote_form" model="ir.ui.view">
+        <field name="name">subscription.installment.extraordinary.quote.form</field>
+        <field name="model">subscription.installment</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group string="Información de la Cuota">
+                        <group>
+                            <field name="name" readonly="1"/>
+                            <field name="subscription_id" readonly="1"/>
+                            <field name="is_installation_fee" invisible="1"/>
+                            <field name="promotion_applied" invisible="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="contract_number" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="start"/>
+                            <field name="end"/>
+                            <field name="due"/>
+                            <field name="month_index"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Valores Base">
+                            <field name="amount_internet"/>
+                            <field name="amount_sop"/>
+                            <field name="amount_tv"/>
+                            <field name="amount_subsidy"/>
+                        </group>
+                        <group string="Impuestos">
+                            <field name="tax_iva"/>
+                            <field name="tax_911"/>
+                            <field name="tax_red_cross"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <field name="adjust_amount" />
+                        <field name="amount_total" readonly="1" force_save="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <record id="view_subscription_adjust_value_form" model="ir.ui.view">
         <field name="name">subscription.installment.additional.service.form</field>
         <field name="model">subscription.installment</field>
@@ -327,7 +374,8 @@
                     </group>
 
                     <group>
-                        <field name="amount_total" readonly="0" force_save="1"/>
+                        <field name="adjust_amount" />
+                        <field name="amount_total" readonly="1" force_save="1"/>
                     </group>
                 </sheet>
             </form>

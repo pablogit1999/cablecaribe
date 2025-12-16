@@ -57,6 +57,7 @@ class SaleOrder(models.Model):
             ('11_removed', 'Retirado'),
             ('12_rejected', 'Rechazado'),
             ('13_to_cut', 'Por Cortar'),
+            ('14_courtesy', 'Cortesía'),
         ],
         ondelete={
             '8_cut': 'cascade',
@@ -122,7 +123,6 @@ class SaleOrder(models.Model):
     quote_due = fields.Integer(string='Cuotas vencidas')
     balance_payment = fields.Float(string='Saldo a pagar')
     quote_due_flag = fields.Boolean(string='Tiene cuotas vencidas?', compute='_compute_quote_due_flag', store=True)
-    days_cut = fields.Integer(string='Días para corte', default=24)
 
     street = fields.Char(string='Calle', related='location_id.street', readonly=False)
     street2 = fields.Char(string='Calle 2', related='location_id.street2', readonly=False)
@@ -153,6 +153,8 @@ class SaleOrder(models.Model):
     amount_total_due = fields.Monetary('Total a pagar', compute='compute_amount_total_due')
     location_id = fields.Many2one('res.partner', compute='compute_location', string='Ubicación', store=True)
     dummy_compute_location = fields.Boolean('Calcular Ubicación')
+    cut_date = fields.Date(string='Fecha de corte')
+    reactivation_date = fields.Date(string='Fecha de reactivación')
 
     pon = fields.Char()
     catv = fields.Char()
@@ -266,6 +268,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=smartolt_plan_id.tv_percent_duo,
             quintil_flag=quintil_flag,
             quintil_id=quintil_id,
+            exonerado=self.partner_id.has_exoneration
         )
         if smartolt_plan_id.only_tv:
             plan_type_selected = 'tv'
@@ -324,6 +327,7 @@ class SaleOrder(models.Model):
         for record in self:
             if not record.installment_ids:
                 record.create_quotas()
+            record.subscription_state = '9_to_install'
         return res
 
     @api.depends('sale_plan_id' , 'plan_type')
@@ -386,6 +390,9 @@ class SaleOrder(models.Model):
                 has_promotion = promotion_result['has_promotion']
 
                 service_iva = service_total * (tax_rate / 100.0)
+
+                if self.partner_id.has_exoneration:
+                    service_iva = 0
 
                 base_tax_911 = tax_911_amount
                 base_tax_red_cross = tax_red_cross_amount
@@ -483,6 +490,23 @@ class SaleOrder(models.Model):
             'context': { # conservar contexto actual (opcional pero recomendado)
                 'default_subscription_id': self.id,
                 'default_name': '400000'
+            }
+        }
+
+    def action_add_extraordinary_quote(self):
+        view = self.env.ref('sale_subscription_isp.view_subscription_extraordinary_quote_form')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Mi formulario',
+            'res_model': 'subscription.installment',
+            'view_mode': 'form',
+            'view_id': view.id,
+            'target': 'new',  # o 'current'
+            'context': {  # conservar contexto actual (opcional pero recomendado)
+                'default_subscription_id': self.id,
+                'default_name': '200000',
+                'default_partner_id': self.partner_id.id,
+                'default_contract_number': self.contract_number,
             }
         }
 
@@ -630,6 +654,8 @@ class SaleOrder(models.Model):
                     has_promotion = promotion_result['has_promotion']
 
                     service_iva = service_total * (tax_rate / 100.0)
+                    if self.partner_id.has_exoneration:
+                        service_iva = 0
 
                     base_tax_911 = tax_911_amount
                     base_tax_red_cross = tax_red_cross_amount
@@ -905,6 +931,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=plan.tv_percent_duo,
             quintil_flag=self.quintil_flag,
             quintil_id=self.quintil_id,
+            exonerado=self.partner_id.has_exoneration
         )
 
     # ------------------------------------------------------------------
@@ -994,6 +1021,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=plan_id.tv_percent_duo,
             quintil_flag=quintil_flag,
             quintil_id=quintil_id,
+            exonerado=self.partner_id.has_exoneration
         )
         if self.plan_type in ['tv', 'simple']:
             amount_tv = price_dict['simple']['tv_amount']
@@ -1039,7 +1067,7 @@ class SaleOrder(models.Model):
 
 
     def create_next_quotes_per_contrat(self):
-        self.create_next_quotes(12)
+        self.create_next_quotes(6)
 
     def create_next_quotes(self, number=12):
         """Genera `number` cuotas a partir del mes siguiente
@@ -1084,10 +1112,15 @@ class SaleOrder(models.Model):
                 current_year_month = (today.year, today.month)
 
                 if last_year_month < current_year_month:
-                    # Última cuota está atrasada → usar mes actual
-                    start_date = today.replace(day=1)  # Primer día del mes actual
+                    # Última cuota está atrasada → usar primer día del mes actual
+                    start_date = today.replace(day=1)
+
+                elif last_year_month == current_year_month:
+                    # Última cuota es del mismo mes → usar primer día del mes siguiente
+                    start_date = today.replace(day=1) + relativedelta(months=1)
+
                 else:
-                    # Última cuota es igual o mayor → usar la última cuota
+                    # Última cuota está en un mes futuro → usar la fecha de la última cuota
                     start_date = last_date
             else:
                 # No existe ninguna cuota → usar fecha actual
@@ -1126,10 +1159,105 @@ class SaleOrder(models.Model):
         # True = se puede reactivar, False = no se debe reactivar
         return today <= limit_date
 
+    def _get_installments_to_cut(self):
+        """
+        Devuelve todas las cuotas (subscription.installment) que deberían estar cortadas
+        según la regla:
+        - Solo cuotas en estado 'pending' o 'mora'
+        - Solo cuotas mensuales (name empieza con '20...' u otro patrón que uses)
+        - Se consideran 'para cortar' si: hoy > (start + 1 mes + cutting_days)
+        """
+        today = fields.Date.context_today(self)
+        installments_to_cut = self.env['subscription.installment']
+
+        orders = self.search([('subscription_state', 'in', ['3_progress'])])
+        for order in orders:
+            duration = int(order.cutting_days or 0)
+
+            # Cuotas mensuales pendientes/mora de este contrato
+            pending_monthly = order.installment_ids.filtered(
+                lambda i: i.state in ('pending', 'mora')
+                          and i.name.startswith('20')  # ajusta si el nombre cambia
+                          and i.start
+            )
+
+            # Filtrar las que ya superaron la fecha límite
+            to_cut = pending_monthly.filtered(
+                lambda i: today > (i.start + relativedelta(months=1, days=duration))
+            )
+
+            installments_to_cut |= to_cut
+
+        return installments_to_cut
+
+    def mass_cut_service(self):
+        for installment in self._get_installments_to_cut():
+            installment.subscription_id.with_delay().action_set_subscription_state_cut()
+
+
+
+    def action_set_subscription_state_progress(self):
+        """3_progress"""
+        for order in self:
+            order.subscription_state = '3_progress'
+            order.reactivation_date = fields.Date.today()
+
+    def action_set_subscription_state_cut(self):
+        """8_cut"""
+        for order in self:
+            company = self.company_id or self.env.company
+            order.subscription_state = '8_cut'
+            order.cut_date = fields.Date.today()
+            conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
+            serial = False
+            if order.onu_serial_id:
+                serial = order.onu_serial_id.name
+            if order.serial_no:
+                serial = order.serial_no
+            if not serial:
+                order.message_post(body="No hay ONU en el contrato para ejecutar comando en SmartOLT")
+            if serial:
+                json_data = conn.disable_onu(serial)
+                if json_data.get('status') and json_data.get('response_code') == 'success':
+                    order.message_post(body='Corte realizado con éxito en SmartOLT')
+                else:
+                    order.message_post(body="Error en corte en SmartOLT")
+
+    def action_set_subscription_state_to_install(self):
+        """9_to_install"""
+        for order in self:
+            order.subscription_state = '9_to_install'
+
+    def action_set_subscription_state_to_reinstall(self):
+        """10_to_reinstall"""
+        for order in self:
+            order.subscription_state = '10_to_reinstall'
+
+    def action_set_subscription_state_removed(self):
+        """11_removed"""
+        for order in self:
+            order.subscription_state = '11_removed'
+
+    def action_set_subscription_state_rejected(self):
+        """12_rejected"""
+        for order in self:
+            order.subscription_state = '12_rejected'
+
+    def action_set_subscription_state_courtesy(self):
+        """14_courtesy"""
+        for order in self:
+            order.subscription_state = '14_courtesy'
+
+    def action_set_subscription_state_churn(self):
+        """6_churn"""
+        for order in self:
+            order.subscription_state = '6_churn'
+
     def write(self, values):
         if 'subscription_state' in values:
             self.project_id.sudo().sale_line_id = False
         return super(SaleOrder, self).write(values)
+
 
     def _create_recurring_invoice(self, batch_size=30):
         pass
@@ -1137,4 +1265,8 @@ class SaleOrder(models.Model):
     def _create_invoices(self, grouped=False, final=False, date=None):
         """ Override to increment periods when needed """
         pass
+
+    def _track_subtype(self, initial_values):
+        self.ensure_one()
+        return False
 

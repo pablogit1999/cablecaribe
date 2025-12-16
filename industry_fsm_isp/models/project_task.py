@@ -1,10 +1,20 @@
 import logging
 
-from odoo import fields, models, api
+from odoo import fields, models, api, _
+from odoo import tools
+import json
+
 from odoo.exceptions import UserError
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 
 _logger = logging.getLogger(__name__)
+
+def _safe_json(val):
+    """Helper opcional para mostrar json bonito en el chatter."""
+    try:
+        return json.dumps(val, ensure_ascii=False, indent=2)
+    except Exception:
+        return tools.ustr(val)
 
 
 class ProjectTask(models.Model):
@@ -82,7 +92,7 @@ class ProjectTask(models.Model):
     @api.depends('fiber_begin', 'fiber_end')
     def compute_total_fiber(self):
         for task in self:
-            task.total_fiber = task.fiber_end - task.fiber_begin
+            task.total_fiber = task.fiber_begin - task.fiber_end
 
 
     @api.depends('user_ids')
@@ -125,6 +135,8 @@ class ProjectTask(models.Model):
             ('subscription_id', '=', self.contract_id.id),
             ('name', '=', '100000')
         ], limit=1)
+        if not self.nap:
+            raise UserError(_('Debe ingresar una Nap'))
 
         # if self.contract_id.subscription_state == '3_progress' and installment and installment.state == 'paid':
         if self.contract_id:
@@ -145,7 +157,7 @@ class ProjectTask(models.Model):
                             if json_data_vlan.get('status') and json_data_vlan.get('response_code') == 'success':
                                 vlans = json_data_vlan['data']['response']
                                 # _logger.info("vlans: %s", vlans)
-                                vlan_dict = next((item for item in vlans if item["scope"] == 'internet'), None)
+                                vlan_dict = next((item for item in vlans if "internet" in item.get("description", "").lower()), None)
                                 # _logger.info("vlan_dict: %s", vlan_dict)
                                 vlan = vlan_dict['vlan']
                                 # _logger.info("vlan: %s", vlan)
@@ -163,7 +175,7 @@ class ProjectTask(models.Model):
                                     'zone': 'SAN',
                                     # 'odb': odb,
                                     'name': self.contract_id.contract_number,
-                                    'address_or_comment': self.location_id.street,
+                                    'address_or_comment': self.nap,
                                     # 'onu_external_id': onu_id['sn'],
                                     'upload_speed_profile_name': upload_speed_profile_name,
                                     'download_speed_profile_name': download_speed_profile_name
@@ -173,8 +185,28 @@ class ProjectTask(models.Model):
                                 _logger.info("Respuesta authorize_onu: %s", json_data_authorize)
                                 if json_data_authorize.get('status') and json_data_authorize.get('response_code') == 'success':
                                     self.authorize_state = True
+                                    self.message_post(body='Onu autorizada en SmartOLT')
                                 else:
                                     self.authorize_state = False
+                                    # Intentamos obtener algún mensaje de error "bonito"
+                                    error_msg = (
+                                            json_data_authorize.get('message')
+                                            or json_data_authorize.get('error')
+                                            or _safe_json(json_data_authorize)
+                                    )
+                                    self.message_post(
+                                        body=_(
+                                            "No se pudo autorizar la ONU %(onu)s en SmartOLT.<br/>"
+                                            "<b>Mensaje:</b> %(msg)s<br/><br/>"
+                                            "<b>Payload enviado:</b><br/><pre>%(payload)s</pre><br/>"
+                                            "<b>Respuesta completa:</b><br/><pre>%(resp)s</pre>"
+                                        ) % {
+                                                 'onu': onu.name,
+                                                 'msg': tools.ustr(error_msg),
+                                                 'payload': _safe_json(payload_authorize),
+                                                 'resp': _safe_json(json_data_authorize),
+                                             }
+                                    )
                                 if self.contract_id.plan_type in ['tv', 'duo']:
                                     json_data_authorize = conn.enable_catv(onu_id['sn'])
                                     if json_data_authorize.get('status') and json_data_authorize.get(
@@ -254,6 +286,7 @@ class ProjectTask(models.Model):
             json_data = conn.enable_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Activación realizado con éxito en SmartOLT')
+                self.contract_id.subscription_state = '3_progress'
             else:
                 self.message_post(body="Error en activación en SmartOLT")
 
@@ -272,6 +305,8 @@ class ProjectTask(models.Model):
             json_data = conn.disable_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Corte realizado con éxito en SmartOLT')
+                self.contract_id.subscription_state = '8_cut'
+                self.contract_id.cut_date = fields.Date.today()
             else:
                 self.message_post(body="Error en corte en SmartOLT")
 
@@ -326,6 +361,7 @@ class ProjectTask(models.Model):
             json_data = conn.delete_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Retiro realizado con éxito en SmartOLT')
+                self.contract_id.subscription_state = '11_removed'
             else:
                 self.message_post(body="Error en retiro en SmartOLT")
 
@@ -334,7 +370,7 @@ class ProjectTask(models.Model):
         # Ejecutar validación base
         res = super().action_fsm_validate(stop_running_timers=stop_running_timers)
 
-        if self.it_is_an_installation and self.onu_serial_id:
+        if self.service_type == 'install' and self.onu_serial_id:
             self.install_onu()
             if self.total_fiber > 150:
                 product = self.env['product.product'].search([('default_code', '=', 'FIBRA')], limit=1)
@@ -498,8 +534,8 @@ class ProjectTask(models.Model):
                 'lot_id': lot.id,
                 'quantity': 1,
                 'product_uom_id': lot.product_id.uom_id.id,
-                'location_id': tech_location.id,
-                'location_dest_id': client_location.id,
+                'location_id': client_location.id,
+                'location_dest_id': tech_location.id,
             })
             # Actualizar contrato en el lote
             lot.write({'subscription_id': self.contract_id.id})
@@ -509,7 +545,6 @@ class ProjectTask(models.Model):
         picking.action_assign()
         picking.button_validate()
         self.client_return_picking_id = picking.id
-        self.action_delete_device()
         self.contract_id.nap = None
         self.contract_id.precinto = None
         self.contract_id.serial_no = None
@@ -524,11 +559,11 @@ class ProjectTask(models.Model):
         tech_location = self.env['stock.location'].search([('user_id', '=', self.user_ids[0].id)], limit=1)
         if not tech_location:
             raise UserError('El técnico no tiene bodega')
-        tech_location = self.user_ids[0].stock_location_id
-        client_location = self.company_id.customer_location_id
+        dest_location = self.project_id.internal_return_picking_type_id.default_location_dest_id
         picking = self.env['stock.picking'].create({
             'picking_type_id': self.project_id.internal_return_picking_type_id.id,
             'location_id': tech_location.id,
+            'location_dest_id': dest_location.id,
             'partner_id': self.partner_id.id,
             'origin': self.name,
             'project_task_id': self.id,
@@ -540,8 +575,8 @@ class ProjectTask(models.Model):
             'product_uom_qty': 1,
             'product_uom': lot.product_id.uom_id.id,
             'picking_id': picking.id,
-            'location_id': client_location.id,
-            'location_dest_id': tech_location.id,
+            'location_id': tech_location.id,
+            'location_dest_id': dest_location.id,
         })
         self.env['stock.move.line'].create({
             'move_id': move.id,
@@ -550,7 +585,7 @@ class ProjectTask(models.Model):
             'quantity': 1,
             'product_uom_id': lot.product_id.uom_id.id,
             'location_id': tech_location.id,
-            'location_dest_id': client_location.id,
+            'location_dest_id': dest_location.id,
         })
         # Actualizar contrato en el lote
         lot.write({'subscription_id': self.contract_id.id})

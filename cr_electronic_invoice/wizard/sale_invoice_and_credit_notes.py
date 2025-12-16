@@ -2,6 +2,11 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
+state_translation = {
+    'draft': 'Borrador',
+    'posted': 'Publicado',
+    'cancel': 'Cancelado',
+}
 
 class SaleInvoiceCreditNotesWizard(models.TransientModel):
     _name = "sale.invoice.credit.notes.wizard"
@@ -16,15 +21,33 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
         required=True,
     )
 
+    check_draft = fields.Boolean('Borrador',
+                                 help='Si esta opción esta marcada, mostrara los resultados que están en estado borrador.')
+    check_posted = fields.Boolean('Publicado', default=True,
+                                  help='Si esta opción esta marcada, mostrara los resultados que están en estado abierto.')
+    check_cancel = fields.Boolean('Anulado',
+                                  help='Si esta opción esta marcada, mostrara los resultados que están en estado anulado.')
+
     def generate_data(self):
         self.ensure_one()
 
         domain = [
             ('move_type', 'in', ['out_invoice', 'out_refund']),
             ('invoice_date', '>=', self.date_start),
-            ('invoice_date', '<=', self.date_end),
-            ('state', '!=', 'cancel'),
+            ('invoice_date', '<=', self.date_end)
         ]
+
+        states = []
+
+        if self.check_draft:
+            states.append('draft')
+        if self.check_posted:
+            states.append('posted')
+        if self.check_cancel:
+            states.append('cancel')
+
+        if states:
+            domain.append(('state', 'in', states))
 
         moves = self.env['account.move'].search(domain, order='invoice_date, id')
 
@@ -36,6 +59,12 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 selection = selection(move.env)
             selection_dict = dict(selection or [])
 
+            field_fe = move._fields.get('state_tributacion')
+            selection_fe = field_fe.selection if field_fe else []
+            if callable(selection_fe):
+                selection_fe = selection_fe(move.env)
+            selection_fe_dict = dict(selection_fe or [])
+
             # --- Tarifa TV ---
             consu_lines = move.invoice_line_ids.filtered(
                 lambda l: l.product_id
@@ -44,34 +73,14 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
             consu_price_unit = consu_lines and consu_lines[0].price_unit or 0.0
 
             # --- PLANES DE INTERNET ---
-            plan_codes = {
-                'plan100': 'price_internet',
-                'plan10': 'price_internet',
-                'plan150': 'price_internet',
-                'plan15': 'price_internet',
-                'plan175': 'price_internet',
-                'plan1': 'price_internet',
-                'plan1_5': 'price_internet',
-                'plan200': 'price_internet',
-                'plan20': 'price_internet',
-                'plan250': 'price_internet',
-                'plan300': 'price_internet',
-                'plan30': 'price_internet',
-                'plan3g': 'price_internet',
-                'plan4g': 'price_internet',
-                'plan500': 'price_internet',
-            }
-            plan_special_prices = {v: 0.0 for v in plan_codes.values()}
-
-            service_lines = move.invoice_line_ids.filtered(
+            plan_field_name = 'price_internet'
+            plan_special_prices = {plan_field_name: 0.0}
+            plan_lines = move.invoice_line_ids.filtered(
                 lambda l: l.product_id
-                          and l.product_id.default_code in plan_codes
+                          and (l.product_id.default_code or '').upper().startswith('PLAN')
             )
-
-            for line in service_lines:
-                field_name = plan_codes.get(line.product_id.default_code)
-                if field_name:
-                    plan_special_prices[field_name] += line.price_unit
+            for line in plan_lines:
+                plan_special_prices[plan_field_name] += line.price_unit
 
             # --- Servicios especiales (911, Cruz Roja, etc.) ---
             special_codes = {
@@ -111,6 +120,10 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
             lines.append({
                 'tipo_documento': selection_dict.get(move.tipo_documento, move.tipo_documento),
                 'sequence': move.sequence or move.name,
+                'invoice_reference': move.invoice_id.name if move.invoice_id else "",
+                'invoice_status': state_translation.get(move.state, move.state),
+                'invoice_fe': selection_fe_dict.get(move.state_tributacion, move.state_tributacion),
+                'electronic_invoice_return_message': move.electronic_invoice_return_message,
                 'invoice_date': move.invoice_date,
                 'vat': move.partner_id.vat or '',
                 'state': move.partner_id.state_id.name,
