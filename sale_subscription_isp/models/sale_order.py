@@ -616,7 +616,7 @@ class SaleOrder(models.Model):
                         'subscription_id': sub.id,
                         'contract_number': sub.contract_number,
                         'partner_id': sub.partner_id.id,
-                        'start': start,
+                        'start': fields.Date.context_today(self),
                         'end': end,
                         'due': due,
                         'month_index': month_index,
@@ -682,8 +682,8 @@ class SaleOrder(models.Model):
                         'amount_total': float_round(int(final_total), 2),
                         'promotion_applied': has_promotion,
                     }
-                    if start > fields.Date.today():
-                        vals.update({'state': 'upcoming'})
+                    # if start > fields.Date.context_today(self):
+                    #     vals.update({'state': 'upcoming'})
 
                     if has_promotion:
                         discount_factor = (1 - (promotion_result['discount_percent'] / 100.0))
@@ -713,29 +713,31 @@ class SaleOrder(models.Model):
                         })
 
                     quote = self.env['subscription.installment'].create(vals)
-                    if start > fields.Date.today():
-                        quote.write({'state': 'upcoming'})
+                    # if start > fields.Date.context_today(self):
+                    #     quote.write({'state': 'upcoming'})
 
     def _calculate_billing_start_date(self):
-        today = fields.Date.today()
+        today = fields.Date.context_today(self)
         if self.quote_due_flag:
             today = today - relativedelta(months=self.quote_due)
         if self.promotion_id and self.promotion_id.month_free:
             end_of_month = today + relativedelta(day=31)
             days_to_month_end = (end_of_month - today).days
             # Si quedan más de 15 días del mes, facturar el próximo mes
-            if days_to_month_end > 15:
-                return today + relativedelta(months=1, day=1)
-            else:
-                # Si quedan 15 días o menos, facturar en dos meses
-                return today + relativedelta(months=2, day=1)
+            # if days_to_month_end > 15:
+            #     return today + relativedelta(months=1, day=1)
+            # else:
+            #     # Si quedan 15 días o menos, facturar en dos meses
+            # return today + relativedelta(months=2, day=1)
+            return today + relativedelta(months=1, day=1)
         # si quedan más de 15 días, facturar este mes; si no, el próximo
         end_of_month = today + relativedelta(day=31)
         days_to_month_end = (end_of_month - today).days
-        if days_to_month_end > 15:
-            return today  # Facturar desde hoy
-        else:
-            return today + relativedelta(months=1, day=1)  # Facturar desde el próximo mes
+        # if days_to_month_end > 15:
+        #     return today  # Facturar desde hoy
+        # else:
+        #     return today + relativedelta(months=1, day=1)  # Facturar desde el próximo mes
+        return today + relativedelta(months=1, day=1)
 
     def _apply_promotion_discount_auto(self, base_amount, month_index):
         promotion = self.promotion_id
