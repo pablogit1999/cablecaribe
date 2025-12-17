@@ -1097,7 +1097,7 @@ class SaleOrder(models.Model):
             last_installment = self.env['subscription.installment'].search(
                 [
                     ('subscription_id', '=', sub.id),
-                    ('name', 'like', '20%'),
+                    ('name', 'like', '2%'),
                 ],
                 order='start desc, id desc',
                 limit=1,
@@ -1145,7 +1145,7 @@ class SaleOrder(models.Model):
         # Solo cuotas mensuales pendientes (ignorar 'CUOTA DE MORA')
         pending_monthly = self.installment_ids.filtered(
             lambda i: i.state in ('pending', 'mora')
-                      and i.name.startswith('20')  # ajusta al nombre real de tu campo
+                      and i.name.startswith('2')  # ajusta al nombre real de tu campo
         ).sorted(key='start')
 
         # Si ya no hay cuotas mensuales pendientes -> reactivar
@@ -1177,7 +1177,7 @@ class SaleOrder(models.Model):
             # Cuotas mensuales pendientes/mora de este contrato
             pending_monthly = order.installment_ids.filtered(
                 lambda i: i.state in ('pending', 'mora')
-                          and i.name.startswith('20')  # ajusta si el nombre cambia
+                          and i.name.startswith('2')  # ajusta si el nombre cambia
                           and i.start
             )
 
