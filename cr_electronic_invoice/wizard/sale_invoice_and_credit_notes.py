@@ -101,6 +101,16 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 if field_name:
                     special_prices[field_name] = line.price_unit
 
+            excluded_special = set(special_codes.keys())
+
+            other_lines = move.invoice_line_ids.filtered(lambda l:
+                l.product_id and (l.product_id.default_code or '').strip()
+                and l.product_id.detailed_type != 'consu'
+                and not (l.product_id.default_code or '').upper().startswith('PLAN')
+                and (l.product_id.default_code or '') not in excluded_special)
+
+            others_amount = sum(other_lines.mapped('price_unit'))
+
             tax_lines = move.line_ids.filtered(lambda l: l.tax_line_id)
             iva_13_amount = sum(
                 tax_lines.filtered(
@@ -138,6 +148,7 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 'price_subscription': float(special_prices.get('price_subscription') or 0.0),
                 'iva_0': float(iva_0_base or 0.0),
                 'iva_13': iva_13_amount,
+                'others_amount': float(others_amount),
             })
 
         return {

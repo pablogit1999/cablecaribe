@@ -32,7 +32,7 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             'num_format': '0.00%',  # se mostrará como 0.75%
         })
 
-        column_sizes = (18, 27, 25, 18, 16, 20, 10, 15, 15, 40, 10, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15)
+        column_sizes = (18, 27, 25, 18, 16, 20, 10, 15, 15, 40, 10, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15)
         for i, column_size in enumerate(column_sizes):
             sheet.set_column(i, i, column_size)
 
@@ -64,16 +64,17 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
         sheet.write(lines_row_header, 15, 'Cruz Roja', format_title_header)
         sheet.write(lines_row_header, 16, 'Mora', format_title_header)
         sheet.write(lines_row_header, 17, 'Soporte y Mantenimiento', format_title_header)
-        sheet.write(lines_row_header, 18, 'Total Grabado', format_title_header)
-        sheet.write(lines_row_header, 19, 'Total Exento', format_title_header)
-        sheet.write(lines_row_header, 20, 'IVA', format_title_header)
-        sheet.write(lines_row_header, 21, 'Total', format_title_header)
+        sheet.write(lines_row_header, 18, 'Otros', format_title_header)
+        sheet.write(lines_row_header, 19, 'Total Grabado', format_title_header)
+        sheet.write(lines_row_header, 20, 'Total Exento', format_title_header)
+        sheet.write(lines_row_header, 21, 'IVA', format_title_header)
+        sheet.write(lines_row_header, 22, 'Total', format_title_header)
 
         # ===== Acumuladores para totales por columna =====
         sum_col11 = sum_col12 = sum_col13 = 0.0
-        sum_col14 = sum_col15 = 0.0
-        sum_col16 = sum_col17 = sum_col18 = 0.0
-        sum_col19 = sum_col20 = sum_col21 = 0.0
+        sum_col14 = sum_col15 = sum_col16 = 0.0
+        sum_col17 = sum_col18 = sum_col19 =0.0
+        sum_col20 = sum_col21 = sum_col22 = 0.0
 
         row = header_row + 1
         for line in lines:
@@ -98,8 +99,9 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             col15 = float(line.get('price_cruz_roja', 0.0))        # Cruz Roja
             col16 = float(line.get('price_mora', 0.0))             # Mora
             col17 = float(line.get('price_soporte', 0.0))          # Soporte y Mant.
-            col19 = float(line.get('iva_0', 0.0))                  # IVA 0% (base exenta)
-            col20 = float(line.get('iva_13', 0.0))                 # IVA 13%
+            col18 = float(line.get('others_amount', 0.0))          # Otros
+            col20 = float(line.get('iva_0', 0.0))                  # IVA 0% (base exenta)
+            col21 = float(line.get('iva_13', 0.0))                 # IVA 13%
 
             sheet.write(row, 11, col11, format_number)
             sheet.write(row, 12, col12, format_number)
@@ -108,14 +110,15 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sheet.write(row, 15, col15, format_number)
             sheet.write(row, 16, col16, format_number)
             sheet.write(row, 17, col17, format_number)
+            sheet.write(row, 18, col18, format_number)
 
-            total_grabado = col11 + col12 + col13 + col14 + col15 + col16 + col17
-            sheet.write(row, 18, total_grabado, format_number)
-            sheet.write(row, 19, col19, format_number)
+            total_grabado = col11 + col12 + col13 + col14 + col15 + col16 + col17 + col18
+            sheet.write(row, 19, total_grabado, format_number)
             sheet.write(row, 20, col20, format_number)
+            sheet.write(row, 21, col21, format_number)
 
-            total = total_grabado + col19 + col20
-            sheet.write(row, 21, total, format_number)
+            total = total_grabado + col20 + col21
+            sheet.write(row, 22, total, format_number)
 
             # ===== Acumular totales por columna =====
             sum_col11 += col11
@@ -125,10 +128,11 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sum_col15 += col15
             sum_col16 += col16
             sum_col17 += col17
-            sum_col18 += total_grabado
-            sum_col19 += col19
+            sum_col18 += col18
+            sum_col19 += total_grabado
             sum_col20 += col20
-            sum_col21 += total
+            sum_col21 += col21
+            sum_col22 += total
 
             row += 1
 
@@ -147,6 +151,7 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
         sheet.write(total_row, 19, sum_col19, format_total_number)
         sheet.write(total_row, 20, sum_col20, format_total_number)
         sheet.write(total_row, 21, sum_col21, format_total_number)
+        sheet.write(total_row, 22, sum_col22, format_total_number)
 
         # ===== Fila extra: (Total Internet col 9) * L2 =====
         extra_row = total_row + 1
