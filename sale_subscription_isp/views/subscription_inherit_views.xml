@@ -1,0 +1,16 @@
+<odoo>
+    <record id="sale_subscription_isp_inherit_form" model="ir.ui.view">
+        <field name="name">sale.view.order.form.inherit.form</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_subscription_isp.sale_subscription_isp_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='technical_info']" position="after">
+                <page string="Condiciones de Contrato" name="contract_conditions">
+                    <group>
+                        <field name="contract_conditions_edit"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

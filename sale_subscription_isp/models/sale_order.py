@@ -31,6 +31,46 @@ class SaleOrder(models.Model):
     alert_flag = fields.Boolean(
         string='seleccionar quintil?',
         required=False)
+    contract_conditions_edit = fields.Html(
+        string="Editar Condiciones de Contrato de Internet",
+        sanitize=False,
+        default="""
+        <div style="font-size:11px; line-height:1.3; margin-bottom:5px;">
+            <strong>ALQUILER DE LÍNEA:</strong> ¢5,000<br/><br/>
+
+            <strong>CÓDIGO PARA PAGO EN LÍNEA:</strong> 34000401<br/><br/>
+
+            <strong>Próximo pago de mensualidad:</strong>
+            Del 1 al 11 de ENERO ¢19800.
+            (Tarifa incluye impuestos de Cruz Roja y 911),
+            pagando ENERO.
+            Si paga después del 11 de cada mes se cobra morosidad de ¢1200,
+            ¢21000 (Tarifa incluye impuestos de Cruz Roja y 911)
+            <br/><br/>
+
+            <strong>PUNTOS DE PAGO:</strong>
+            BANCO NACIONAL, BCR, BN SERVICIOS, TUCÁN, PALI,
+            MAXI, MEGASUPER, SINPE MÓVIL 61968074
+            (En el detalle debe colocar su código y enviar evidencia del pago realizado vía Whatsapp)
+            <br/><br/>
+
+            <strong>REPORTES AL:</strong>
+            27687676 (Extensiones 101, 102, 116, 117)
+            WHATSAPP 27687676 (mensaje de texto)
+            <br/><br/>
+
+            <strong>FACEBOOK:</strong> CABLE CARIBE C.R<br/><br/>
+
+            <strong>LÍNEA GRATUITA:</strong> 800 2768306<br/><br/>
+
+            <strong>Nota:</strong>
+            Si su instalación sobrepasa los 150 m de cable de fibra,
+            deberá asumir el pago del cable adicional por un costo de ¢60 el metro.<br/>
+            En caso de desconexión del servicio, deberá devolver el equipo a la empresa.<br/>
+            Este contrato no tiene cláusula de permanencia.
+        </div>
+        """
+    )
 
     @api.onchange('quintil_flag')
     def _onchange_activated(self):
