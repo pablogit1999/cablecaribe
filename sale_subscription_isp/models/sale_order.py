@@ -38,7 +38,7 @@ class SaleOrder(models.Model):
         <div style="font-size:11px; line-height:1.3; margin-bottom:5px;">
             <strong>ALQUILER DE LÍNEA:</strong> ¢5,000<br/><br/>
 
-            <strong>CÓDIGO PARA PAGO EN LÍNEA:</strong> 34000401<br/><br/>
+            <strong>CÓDIGO PARA PAGO EN LÍNEA:</strong> {{contract_number}}<br/><br/>
 
             <strong>Próximo pago de mensualidad:</strong>
             Del 1 al 11 de ENERO ¢19800.
@@ -71,6 +71,21 @@ class SaleOrder(models.Model):
         </div>
         """
     )
+    contract_conditions_rendered = fields.Html(
+        string="Condiciones renderizadas",
+        compute="_compute_contract_conditions_rendered",
+        sanitize=False,
+        store=False,
+    )
+
+    @api.depends('contract_conditions_edit', 'contract_number')
+    def _compute_contract_conditions_rendered(self):
+        for order in self:
+            html = order.contract_conditions_edit or ''
+            order.contract_conditions_rendered = html.replace(
+                '{{contract_number}}',
+                order.contract_number or ''
+            )
 
     @api.onchange('quintil_flag')
     def _onchange_activated(self):

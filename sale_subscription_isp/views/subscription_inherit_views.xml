@@ -6,9 +6,16 @@
         <field name="arch" type="xml">
             <xpath expr="//page[@name='technical_info']" position="after">
                 <page string="Condiciones de Contrato" name="contract_conditions">
-                    <group>
-                        <field name="contract_conditions_edit"/>
+                    <group string="Condiciones del contrato">
+                        <field name="contract_conditions_edit" widget="html"/>
+
+                        <separator string="Vista previa (PDF)" />
+
+                        <field name="contract_conditions_rendered"
+                               widget="html"
+                               readonly="1"/>
                     </group>
+
                 </page>
             </xpath>
         </field>

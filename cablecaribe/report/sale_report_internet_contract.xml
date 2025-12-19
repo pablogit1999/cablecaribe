@@ -280,9 +280,13 @@
 
                         <br/>
 
-                        <t>
-                            <t t-esc="doc.contract_conditions_edit"/>
+<!--                        <t>-->
+<!--                            <t t-esc="doc.contract_conditions_edit"/>-->
+<!--                        </t>-->
+                        <t t-foreach="docs" t-as="doc">
+                            <t t-raw="doc.contract_conditions_rendered"/>
                         </t>
+
 
 
 <!--                        <div style="border: 1.85px solid #000; border-radius: 10px; padding:10px; margin-bottom:10px; background-color:#fff;">-->
