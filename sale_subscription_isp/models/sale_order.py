@@ -1,6 +1,9 @@
 # Copyright 2025 Manexware S.A.
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 import logging
+import calendar
+from markupsafe import Markup
+
 
 from dateutil.relativedelta import relativedelta
 
@@ -1161,7 +1164,7 @@ class SaleOrder(models.Model):
         # True = se puede reactivar, False = no se debe reactivar
         return today <= limit_date
 
-    def _get_installments_to_cut(self):
+    def _get_installments_to_cut(self, date=False):
         """
         Devuelve todas las cuotas (subscription.installment) que deberían estar cortadas
         según la regla:
@@ -1170,6 +1173,10 @@ class SaleOrder(models.Model):
         - Se consideran 'para cortar' si: hoy > (start + 1 mes + cutting_days)
         """
         today = fields.Date.context_today(self)
+
+        if date:
+            today = date
+
         installments_to_cut = self.env['subscription.installment']
 
         orders = self.search([('subscription_state', 'in', ['3_progress'])])
@@ -1185,7 +1192,7 @@ class SaleOrder(models.Model):
 
             # Filtrar las que ya superaron la fecha límite
             to_cut = pending_monthly.filtered(
-                lambda i: today > (i.start + relativedelta(months=1, days=duration))
+                lambda i: today >= (i.start + relativedelta(months=1, days=duration - 1))
             )
 
             installments_to_cut |= to_cut
@@ -1209,7 +1216,8 @@ class SaleOrder(models.Model):
         for order in self:
             company = self.company_id or self.env.company
             order.subscription_state = '8_cut'
-            order.cut_date = fields.Date.today()
+            order.cut_date = fields.Date.context_today(self)
+            order.set_current_installment_amount_by_cutoff_date()
             conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
             serial = False
             if order.onu_serial_id:
@@ -1224,6 +1232,84 @@ class SaleOrder(models.Model):
                     order.message_post(body='Corte realizado con éxito en SmartOLT')
                 else:
                     order.message_post(body="Error en corte en SmartOLT")
+
+    def set_current_installment_amount_by_cutoff_date(self, used_days=None, today=None):
+        """
+        Busca la cuota del mes actual y recalcula su valor:
+        (Tarifa / días del mes) * días usados del mes
+
+        :param used_days: int -> días usados en el mes (si None, se calcula como día actual del mes)
+        :param today: date -> permite pruebas (si None, usa context_today)
+        """
+        for rec in self:
+            # Fecha "hoy" respetando timezone/context
+            today = today or fields.Date.context_today(rec)
+
+            # Primer y último día del mes actual
+            first_day = today.replace(day=1)
+            last_day = today.replace(day=calendar.monthrange(today.year, today.month)[1])
+
+            days_in_month = (last_day - first_day).days + 1  # 28..31
+
+            # Días usados: si no te lo pasan, por defecto día del mes (ej: si hoy es 19 => 19 días usados)
+            used_days_calc = used_days if used_days is not None else today.day
+            used_days_calc = max(0, min(used_days_calc, days_in_month))  # clamp
+
+            # 1) Buscar la cuota del mes actual
+            # Ajusta: installment_model, campos de relación y fecha
+            installment = self.env["subscription.installment"].search([
+                ("subscription_id", "=", rec.id),  # ajusta relación
+                ("start", ">=", first_day),  # ajusta campo fecha (date/start_date)
+                ("start", "<=", last_day),
+                ('name', 'like', '2%'),
+                # opcional: excluir canceladas
+                ("state", "in", ["pending","mora"]),
+            ], limit=1, order="start asc")
+
+            if not installment:
+                continue
+
+            # 2) Tarifa base (ajusta al campo real)
+            tarifa = rec.amount_total_plan  # o rec.recurring_monthly / rec.plan_id.price / etc.
+
+            # Evitar división por cero
+            if not days_in_month:
+                continue
+
+            # 3) Fórmula
+            new_amount = (tarifa / days_in_month) * used_days_calc
+
+            # 4) Guardar
+            installment.write({
+                "adjust_amount": new_amount,
+            })
+            installment._onchange_amount_total()
+            # Mensaje en el chatter
+            month_name = today.strftime("%B %Y")
+            old_amount = installment.amount_total
+            rec.message_post(
+                body=Markup(
+                    _(
+                        "<b>Cuota actualizada</b><br/>"
+                        "La cuota del mes <b>%s</b> fue recalculada por corte.<br/>"
+                        "<ul>"
+                        "<li>Tarifa mensual: <b>%.2f</b></li>"
+                        "<li>Días del mes: <b>%s</b></li>"
+                        "<li>Días usados: <b>%s</b></li>"
+                        "<li>Valor anterior: <b>%.2f</b></li>"
+                        "<li>Nuevo valor: <b>%.2f</b></li>"
+                        "</ul>"
+                    ) % (
+                        month_name.capitalize(),
+                        tarifa,
+                        days_in_month,
+                        used_days_calc,
+                        old_amount,
+                        new_amount,
+                    )
+                )
+            )
+
 
     def action_set_subscription_state_to_install(self):
         """9_to_install"""

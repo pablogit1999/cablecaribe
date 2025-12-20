@@ -7,6 +7,10 @@
                 <sheet>
                     <group>
                         <span string="Genera y descarga un Excel con los contratos próximos a cortar."/>
+
+                    </group>
+                    <group>
+                        <field name="date"/>
                     </group>
 
                     <footer>
@@ -35,7 +39,7 @@
             name="Contratos próximos a cortar"
             parent="sale_subscription.menu_sale_subscription_root"
             action="action_wizard_contracts_to_cut"
-            sequence="200"
+            sequence="35"
     />
 
 

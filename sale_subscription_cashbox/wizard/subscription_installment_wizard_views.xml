@@ -135,6 +135,7 @@
                                 <group>
                                     <field name="journal_id" invisible="1"/>
                                     <field name="type" invisible="1"/>
+                                    <field name="date" required="1"/>
                                     <field name="bank_id" required="is_bank_transfer or is_check and amount > 0" invisible="type == 'cash'"/>
                                     <field name="credit_card_id" required="is_tc and amount > 0" invisible="not is_tc"/>
                                     <field name="lote" required="is_tc and amount > 0" invisible="not is_tc"/>

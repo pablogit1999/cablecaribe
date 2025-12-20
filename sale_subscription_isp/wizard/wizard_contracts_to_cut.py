@@ -17,13 +17,15 @@ class WizardContractsToCut(models.TransientModel):
     _name = 'wizard.contracts.to.cut'
     _description = 'Contratos próximos a cortar'
 
+
+    date = fields.Date(string="Fecha", default=fields.Date.context_today)
     file_name = fields.Char()
     file_data = fields.Binary(string="Archivo Excel")
 
     def action_generate_excel(self):
         SaleOrder = self.env['sale.order']
 
-        installments_to_cut = SaleOrder._get_installments_to_cut()
+        installments_to_cut = SaleOrder._get_installments_to_cut(self.date)
 
         if not installments_to_cut:
             raise UserError("No existen contratos próximos a cortar.")

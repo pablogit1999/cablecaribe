@@ -22,6 +22,7 @@ class SubscriptionInstallment(models.Model):
     name = fields.Char(string="No. Cuota", required=True)
     subscription_id = fields.Many2one(
         comodel_name='sale.order', string="Orden de subscripción", ondelete='cascade', required=True)
+    subscription_state = fields.Selection(related='subscription_id.subscription_state', string='Estado de la subscripción', store=True)
     contract_number = fields.Char(string="No. Contrato", required=True)
     partner_id = fields.Many2one('res.partner', string="Cliente", required=True)
     start = fields.Date(string="Periodo Desde", required=True)
