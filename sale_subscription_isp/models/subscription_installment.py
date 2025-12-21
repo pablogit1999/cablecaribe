@@ -237,10 +237,11 @@ class SubscriptionInstallment(models.Model):
             if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total,0):
                 rec.mark_as_paid()
             else:
-                if rec.start > fields.Date.context_today(self):
-                    rec.state = 'upcoming'
-                else:
-                    rec.state = 'pending'
+                if rec.subscription_id.subscription_state in ['3_progress','9_to_install']:
+                    if rec.start > fields.Date.context_today(self):
+                        rec.state = 'upcoming'
+                    else:
+                        rec.state = 'pending'
 
 
 

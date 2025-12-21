@@ -907,7 +907,7 @@ class SaleOrder(models.Model):
         """Saldo a fecha actual"""
         for record in self:
             amount_total_due = 0
-            for installment in record.installment_ids.filtered(lambda x: x.due <= fields.Date.today() and
+            for installment in record.installment_ids.filtered(lambda x: x.start <= fields.Date.context_today(self) and
                                                                          x.state in ['pending' , 'mora']):
                 amount_total_due += installment.amount_total
             record.amount_total_due = round(amount_total_due,2)
@@ -1241,13 +1241,13 @@ class SaleOrder(models.Model):
             # Cuotas mensuales pendientes/mora de este contrato
             pending_monthly = order.installment_ids.filtered(
                 lambda i: i.state in ('pending', 'mora')
-                          and i.name.startswith('2')  # ajusta si el nombre cambia
+                          # and i.name.startswith('2')  # ajusta si el nombre cambia
                           and i.start
             )
 
             # Filtrar las que ya superaron la fecha límite
             to_cut = pending_monthly.filtered(
-                lambda i: today >= (i.start + relativedelta(months=1, days=duration - 1))
+                lambda i: today >= (i.start.replace(day=1) + relativedelta(months=1, days=duration - 1))
             )
 
             installments_to_cut |= to_cut
@@ -1259,12 +1259,14 @@ class SaleOrder(models.Model):
             installment.subscription_id.with_delay().action_set_subscription_state_cut()
 
 
-
     def action_set_subscription_state_progress(self):
         """3_progress"""
         for order in self:
+            if order.subscription_state != '9_to_install':
+                order.reactivate_contract_and_recompute_installments()
             order.subscription_state = '3_progress'
             order.reactivation_date = fields.Date.today()
+
 
     def action_set_subscription_state_cut(self):
         """8_cut"""
@@ -1321,6 +1323,16 @@ class SaleOrder(models.Model):
                 ("state", "in", ["pending","mora"]),
             ], limit=1, order="start asc")
 
+            # >>> AQUI: cancelar todas las cuotas futuras <<<
+            future_installments = self.env["subscription.installment"].search([
+                ("subscription_id", "=", rec.id),
+                ("start", ">", last_day),
+                ("state", "not in", ["cancelled", "paid"]),
+            ])
+            if future_installments:
+                future_installments.write({"state": "cancelled"})
+            # <<< FIN >>>
+
             if not installment:
                 continue
 
@@ -1339,6 +1351,9 @@ class SaleOrder(models.Model):
                 "adjust_amount": new_amount,
             })
             installment._onchange_amount_total()
+
+
+
             # Mensaje en el chatter
             month_name = today.strftime("%B %Y")
             old_amount = installment.amount_total
@@ -1365,6 +1380,123 @@ class SaleOrder(models.Model):
                 )
             )
 
+    def reactivate_contract_and_recompute_installments(self):
+        """
+        Reactivación:
+        1) Cancela cuotas de meses en pausa (meses completos anteriores al mes actual).
+        2) Recalcula la cuota del mes actual por días restantes desde hoy.
+        3) Deja un message_post descriptivo (sin HTML).
+        """
+        for order in self:
+            today = fields.Date.context_today(order)
+            first_day_month = today.replace(day=1)
+            last_day_month = today + relativedelta(day=31)
+            days_in_month = calendar.monthrange(today.year, today.month)[1]
+            days_remaining = days_in_month - (today.day - 1)  # incluye hoy
+
+            # 1) Determinar tarifa mensual base (ajusta: amount_total, recurring_monthly, etc.)
+            monthly_rate = order.amount_total  # <-- AJUSTAR a tu campo real de tarifa mensual
+
+            current_inst = self.env["subscription.installment"].search([
+                ("subscription_id", "=", order.id),  # ajusta relación
+                ("start", ">=", first_day_month),  # ajusta campo fecha (date/start_date)
+                ("start", "<=", last_day_month),
+                ('name', 'like', '2%'),
+                # opcional: excluir canceladas
+                ("state", "in", ["pending", "mora"]),
+            ], limit=1, order="start asc")
+
+            # >>> AQUI: cancelar todas las cuotas futuras <<<
+            future_installments = self.env["subscription.installment"].search([
+                ("subscription_id", "=", order.id),
+                ("start", ">", last_day_month),
+                ("state", "in", ["cancelled"]),
+            ])
+            if future_installments:
+                future_installments.write({"state": "upcoming"})
+            # <<< FIN >>>
+
+            # 3) Cancelar meses en pausa (meses completos antes del mes actual)
+            #    Tomamos la "última cuota activa/pagada" como referencia.
+            #    Si tienes un campo suspension_date / paused_from, úsalo en lugar de esto.
+            last_valid_inst = self.env["subscription.installment"].search([
+                ("subscription_id", "=", order.id),
+                ('start', '<', first_day_month),
+                ('state', 'in', ['upcoming']),  # <-- AJUSTA estados válidos
+            ], order='start desc', limit=1)
+
+
+            # Mes desde el cual empezar a cancelar (mes siguiente al último válido)
+            cancel_from = None
+            if last_valid_inst:
+                cancel_from = last_valid_inst.start + relativedelta(months=1, day=1)
+            else:
+                # Si no hay historial, podrías no cancelar nada o cancelar desde el inicio del contrato.
+                # Mejor: no cancelar nada aquí.
+                cancel_from = None
+
+            cancel_to = first_day_month + relativedelta(months=-1, day=1)  # primer día del mes anterior
+
+            canceled_count = 0
+            if cancel_from and cancel_from <= cancel_to:
+                to_cancel = self.env["subscription.installment"].search([
+                    ("subscription_id", "=", order.id),
+                    ('start', '>=', cancel_from),
+                    ('start', '<=', cancel_to + relativedelta(day=31)),
+                    ('state', 'not in', ('paid', 'pending', 'mora')),  # no tocar pagadas ni ya canceladas
+                ])
+                # OJO: si necesitas cancelar incluso 'draft', inclúyelos igual.
+                to_cancel.write({'state': 'cancelled'})
+                canceled_count = len(to_cancel)
+
+            # 4) Recalcular mes actual por días restantes
+            new_amount = (monthly_rate / days_in_month) * days_remaining
+
+            # Redondeo (ajusta a la moneda)
+            currency = order.currency_id
+            new_amount = currency.round(new_amount)
+
+            if current_inst:
+                old_amount = current_inst.amount_total
+                current_inst.write({
+                    'adjust_amount': new_amount,
+                })
+                current_inst._onchange_amount_total()
+            else:
+
+                # Si no existe la cuota del mes actual, la creas
+                quote = order.create_month_quote(
+                    order.amount_total_plan,  # o sub.amount_total_plan si prefieres
+                    today.strftime("%d/%m/%Y"),
+                    order.quintil_flag,
+                    order.quintil_id
+                )
+                quote.write({
+                    'adjust_amount': new_amount,
+                })
+                quote._onchange_amount_total()
+                old_amount = 0.0
+
+            # 5) Message post (sin HTML)
+            msg = _(
+                "Reactivación de contrato:\n"
+                "- Fecha de reactivación: %(today)s\n"
+                "- Cuota del mes recalculada por días restantes: %(days_remaining)s/%(days_in_month)s\n"
+                "- Tarifa mensual base: %(monthly_rate)s\n"
+                "- Valor anterior cuota mes actual: %(old_amount)s\n"
+                "- Nuevo valor cuota mes actual: %(new_amount)s\n"
+                "- Meses en pausa marcados como cancelados: %(canceled_count)s"
+            ) % {
+                      'today': today.strftime('%d/%m/%Y'),
+                      'days_remaining': days_remaining,
+                      'days_in_month': days_in_month,
+                      'monthly_rate': currency.format(monthly_rate),
+                      'old_amount': currency.format(old_amount),
+                      'new_amount': currency.format(new_amount),
+                      'canceled_count': canceled_count,
+                  }
+
+            order.message_post(body=msg)
 
     def action_set_subscription_state_to_install(self):
         """9_to_install"""
