@@ -2,6 +2,8 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 import logging
 import calendar
+import json
+from odoo import tools
 from markupsafe import Markup
 
 
@@ -15,6 +17,13 @@ from datetime import datetime
 
 
 _logger = logging.getLogger(__name__)
+
+def _safe_json(val):
+    """Helper opcional para mostrar json bonito en el chatter."""
+    try:
+        return json.dumps(val, ensure_ascii=False, indent=2)
+    except Exception:
+        return tools.ustr(val)
 
 
 class SaleOrder(models.Model):
@@ -1289,6 +1298,22 @@ class SaleOrder(models.Model):
                 if json_data.get('status') and json_data.get('response_code') == 'success':
                     order.message_post(body='Corte realizado con éxito en SmartOLT')
                 else:
+                    error_msg = (
+                            json_data.get('message')
+                            or json_data.get('error')
+                            or _safe_json(json_data)
+                    )
+                    self.message_post(
+                        body=Markup(_(
+                            "No se pudo autorizar la ONU %(onu)s en SmartOLT.<br/>"
+                            "<b>Mensaje:</b> %(msg)s<br/><br/>"
+                            "<b>Respuesta completa:</b><br/><pre>%(resp)s</pre>"
+                        ) % {
+                                 'onu': serial,
+                                 'msg': tools.ustr(error_msg),
+                                 'resp': _safe_json(json_data),
+                             }
+                    ))
                     order.message_post(body="Error en corte en SmartOLT")
 
     def set_current_installment_amount_by_cutoff_date(self, used_days=None, today=None):
