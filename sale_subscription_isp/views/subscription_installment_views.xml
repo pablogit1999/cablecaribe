@@ -78,6 +78,7 @@
                         <group>
                             <field name="name"/>
                             <field name="subscription_id"/>
+                            <field name="subscription_state"/>
                             <field name="contract_number"/>
                             <field name="partner_id"/>
                             <field name="original_installment_id" invisible="not is_overdue_fee"/>
@@ -444,7 +445,8 @@
                 <field name="contract_number"/>
                 <field name="partner_id"/>
                 <field name="subscription_id"/>
-
+                <filter name="in_progres" string="Subs. En Progreso" domain="[('subscription_state', '=', '3_progress')]"/>
+                <filter name="cut" string="Subs cortado" domain="[('subscription_state', '=', '8_cut')]"/>
                 <filter name="pending" string="Pendientes" domain="[('state', '=', 'pending')]"/>
                 <filter name="paid" string="Pagadas" domain="[('state', '=', 'paid')]"/>
                 <filter name="installation" string="Instalación" domain="[('is_installation_fee', '=', True)]"/>
@@ -454,6 +456,7 @@
 
                 <group expand="0" string="Agrupar por">
                     <filter name="group_by_subscription" string="Suscripción" domain="[]" context="{'group_by': 'subscription_id'}"/>
+                    <filter name="group_by_subscription_state" string="Estado subscripción" domain="[]" context="{'group_by': 'subscription_state'}"/>
                     <filter name="group_by_partner" string="Cliente" domain="[]" context="{'group_by': 'partner_id'}"/>
                     <filter name="group_by_state" string="Estado" domain="[]" context="{'group_by': 'state'}"/>
                     <filter name="group_by_month" string="Mes de Servicio" domain="[]" context="{'group_by': 'start:month'}"/>

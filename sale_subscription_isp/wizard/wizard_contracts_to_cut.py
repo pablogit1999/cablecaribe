@@ -17,13 +17,15 @@ class WizardContractsToCut(models.TransientModel):
     _name = 'wizard.contracts.to.cut'
     _description = 'Contratos próximos a cortar'
 
+
+    date = fields.Date(string="Fecha", default=fields.Date.context_today)
     file_name = fields.Char()
     file_data = fields.Binary(string="Archivo Excel")
 
     def action_generate_excel(self):
         SaleOrder = self.env['sale.order']
 
-        installments_to_cut = SaleOrder._get_installments_to_cut()
+        installments_to_cut = SaleOrder._get_installments_to_cut(self.date)
 
         if not installments_to_cut:
             raise UserError("No existen contratos próximos a cortar.")
@@ -37,9 +39,12 @@ class WizardContractsToCut(models.TransientModel):
             "Contrato",
             "Cliente",
             "Estado contrato",
-            "Cuota",
-            "Identificador cuota",
-            "Monto cuota",
+            "# Cuotas pendiente",
+            "Fecha cuota mas antigua",
+            "Planes",
+            "Mora",
+            "Otros",
+            "Total pendiente",
         ])
         # Agrupación por contrato
         aggregated = {}  # order_id -> data
@@ -52,12 +57,23 @@ class WizardContractsToCut(models.TransientModel):
             data = aggregated.setdefault(contract.id, {
                 'contract': contract,
                 'count': 0,
+                'planes': 0.0,
+                'mora': 0.0,
+                'otro': 0.0,
                 'total': 0.0,
                 'oldest_installment': inst,
             })
 
             data['count'] += 1
-            data['total'] += inst.amount_total or 0.0
+            if inst.name.startswith('2'):
+                data['planes'] += inst.amount_total
+                data['total'] += inst.amount_total
+            elif inst.name.startswith('3'):
+                data['mora'] += inst.amount_total
+                data['total'] += inst.amount_total
+            else:
+                data['otros'] += inst.amount_total
+                data['total'] += inst.amount_total
 
             # Detectar la cuota más antigua
             if inst.start and (
@@ -80,9 +96,11 @@ class WizardContractsToCut(models.TransientModel):
                 contract.partner_id.name,
                 state_label,
                 data['count'],  # Nº de cuotas para cortar
-                oldest.name,  # Código cuota más antigua
-                oldest.start,  # 📅 Fecha cuota más antigua (NUEVA COLUMNA)
-                round(data['total'], 2),  # Total pendiente
+                data['oldest_installment'].start.strftime("%d/%m/%Y"),
+                data['planes'],
+                data['mora'],
+                data['otro'],
+                round(data['total'], 2),
             ])
 
         # Guardar Excel en memoria

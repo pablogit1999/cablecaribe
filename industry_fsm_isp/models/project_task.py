@@ -286,7 +286,7 @@ class ProjectTask(models.Model):
             json_data = conn.enable_onu(serial)
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Activación realizado con éxito en SmartOLT')
-                self.contract_id.subscription_state = '3_progress'
+                self.contract_id.action_set_subscription_state_progress()
             else:
                 self.message_post(body="Error en activación en SmartOLT")
 
@@ -306,7 +306,9 @@ class ProjectTask(models.Model):
             if json_data.get('status') and json_data.get('response_code') == 'success':
                 self.message_post(body='Corte realizado con éxito en SmartOLT')
                 self.contract_id.subscription_state = '8_cut'
-                self.contract_id.cut_date = fields.Date.today()
+                self.contract_id.is_onu_olt_cut = True
+                self.contract_id.set_current_installment_amount_by_cutoff_date()
+                self.contract_id.cut_date = fields.Date.context_today(self)
             else:
                 self.message_post(body="Error en corte en SmartOLT")
 
@@ -617,9 +619,9 @@ class ProjectTask(models.Model):
                 raise UserError("No hay tipo de picking de salida definido para este proyecto")
             if not self.user_ids:
                 raise UserError("No hay técnico asignado")
-            tech_location = self.user_ids[0].stock_location_id
+            tech_location = self.env['stock.location'].search([('user_id', '=', self.user_ids[0].id)], limit=1)
             if not tech_location:
-                raise UserError('Técnico sin bodega')
+                raise UserError('El técnico no tiene bodega')
 
             # Valores mínimos para crear el picking
             vals = {

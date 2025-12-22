@@ -18,6 +18,7 @@ class SubscriptionPaymentWizard(models.TransientModel):
     currency_id = fields.Many2one(
         'res.currency', string='Moneda', default=lambda self: self.env.company.currency_id)
     amount_received = fields.Monetary('Monto Recibido')
+    date = fields.Date('Fecha', default=fields.Date.context_today)
     amount = fields.Monetary('Monto')
     payment_file = fields.Binary('Archivo de pago')
     is_tc = fields.Boolean("Es TC", related='journal_id.is_tc')

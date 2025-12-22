@@ -22,6 +22,7 @@ class SubscriptionInstallment(models.Model):
     name = fields.Char(string="No. Cuota", required=True)
     subscription_id = fields.Many2one(
         comodel_name='sale.order', string="Orden de subscripción", ondelete='cascade', required=True)
+    subscription_state = fields.Selection(related='subscription_id.subscription_state', string='Estado de la subscripción', store=True)
     contract_number = fields.Char(string="No. Contrato", required=True)
     partner_id = fields.Many2one('res.partner', string="Cliente", required=True)
     start = fields.Date(string="Periodo Desde", required=True)
@@ -211,23 +212,7 @@ class SubscriptionInstallment(models.Model):
             reactive = self.subscription_id._can_reactivate_service()
             if reactive and rec.subscription_id.subscription_state == '8_cut':
                 # No hay más moras pendientes, reactivar servicio
-                rec.subscription_id.write({'subscription_state':'3_progress'})
-
-                company = self.env.company
-                conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
-                serial = False
-                if self.subscription_id.onu_serial_id:
-                    serial = self.subscription_id.onu_serial_id.name
-                if self.subscription_id.serial_no:
-                    serial = self.subscription_id.serial_no
-                if not serial:
-                    self.subscription_id.message_post(body="No hay ONU en el contrato para ejecutar comando en SmartOLT")
-                if serial:
-                    json_data = conn.enable_onu(serial)
-                    if json_data.get('status') and json_data.get('response_code') == 'success':
-                        self.subscription_id.message_post(body='Activación realizado con éxito en SmartOLT')
-                    else:
-                        self.subscription_id.message_post(body="Error en activación en SmartOLT")
+                rec.subscription_id.action_set_subscription_state_progress()
 
 
     @api.constrains('invoice_payment_state', 'amount_total')
@@ -236,10 +221,11 @@ class SubscriptionInstallment(models.Model):
             if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total,0):
                 rec.mark_as_paid()
             else:
-                if rec.start > fields.Date.context_today(self):
-                    rec.state = 'upcoming'
-                else:
-                    rec.state = 'pending'
+                if rec.subscription_id.subscription_state in ['3_progress','9_to_install']:
+                    if rec.start > fields.Date.context_today(self):
+                        rec.state = 'upcoming'
+                    else:
+                        rec.state = 'pending'
 
 
 
