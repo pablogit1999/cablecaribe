@@ -89,7 +89,8 @@ class Subscription(models.Model):
                     is_activate = True
                     self.task_id.onu_activated = True
                     self.subscription_state = '3_progress'
-                    self.reactivation_date = fields.Date.today()
+                    self.is_onu_olt_cut = False
+                    self.reactivation_date = fields.Date.context_today(self)
                 else:
                     message += _('⚠️ Error al habilitar ONU:\n\n')
                     message += json.dumps(json_data, indent=2, ensure_ascii=False)

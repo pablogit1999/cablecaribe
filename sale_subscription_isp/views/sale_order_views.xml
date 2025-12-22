@@ -322,6 +322,7 @@
                                     <field name="olt" string="OLT"/>
                                     <field name="onu_serial_id" readonly="1"/>
                                     <field name="serial_no" string="ONU SN"/>
+                                    <field name="is_onu_olt_cut" />
                                     <field name="onu_type" string="MODELO"/>
                                     <field name="onu_state" string="ESTADO ONU"/>
                                     <field name="router" string="Router"/>

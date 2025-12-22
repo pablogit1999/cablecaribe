@@ -230,6 +230,7 @@ class SaleOrder(models.Model):
     u_reconnection = fields.Char()
     onu_type = fields.Char()
     onu_state = fields.Char()
+    is_onu_olt_cut = fields.Boolean(string='OLT Cortado', tracking=True)
 
     @api.depends('partner_id', 'contract_number', 'dummy_compute_location')
     def compute_location(self):
@@ -1268,6 +1269,11 @@ class SaleOrder(models.Model):
         for subscription in subscriptions:
             subscription.with_delay().action_set_subscription_state_cut()
 
+    def mass_cut_service_in_olt(self):
+        subscriptions = self.search([('subscription_state', 'in', ['8_cut']), ('is_onu_olt_cut','=', False)])
+        for subscription in subscriptions:
+            subscription.with_delay().action_set_subscription_state_cut()
+
 
     def action_set_subscription_state_progress(self):
         """3_progress"""
@@ -1275,7 +1281,33 @@ class SaleOrder(models.Model):
             if order.subscription_state != '9_to_install':
                 order.reactivate_contract_and_recompute_installments()
             order.subscription_state = '3_progress'
-            order.reactivation_date = fields.Date.today()
+            company = self.company_id or self.env.company
+            conn = ConnectionSmartoltApi(
+                company.smartolt_url,
+                company.smartolt_api_key
+            )
+            try:
+                serial = False
+                if order.onu_serial_id:
+                    serial = order.onu_serial_id.name
+                if order.serial_no:
+                    serial = order.serial_no
+                if not serial:
+                    order.message_post(body="No hay ONU en el contrato para ejecutar comando en SmartOLT")
+                json_data = conn.enable_onu(serial)
+                message = ''
+                if json_data.get('status') and json_data.get('response_code') == 'success':
+                    message += _('🟢 ONU habilitada correctamente.\n\n')
+                    message += json.dumps(json_data['data']['response'], indent=2, ensure_ascii=False)
+                    order.activated = True
+                    order.is_onu_olt_cut = False
+                    order.reactivation_date = fields.Date.context_today(order)
+                else:
+                    message += _('⚠️ Error al habilitar ONU:\n\n')
+                    message += json.dumps(json_data, indent=2, ensure_ascii=False)
+            except Exception as e:
+                message = _("Ocurrió un error al habilitar la ONU:\n%s") % str(e)
+                _logger.exception("Error habilitando ONU para %s %s", order.display_name, message)
 
 
     def action_set_subscription_state_cut(self):
@@ -1297,6 +1329,7 @@ class SaleOrder(models.Model):
                 json_data = conn.disable_onu(serial)
                 if json_data.get('status') and json_data.get('response_code') == 'success':
                     order.message_post(body='Corte realizado con éxito en SmartOLT')
+                    order.is_onu_olt_cut = True
                 else:
                     error_msg = (
                             json_data.get('message')
