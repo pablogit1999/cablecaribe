@@ -1255,9 +1255,9 @@ class SaleOrder(models.Model):
         return installments_to_cut
 
     def mass_cut_service(self):
-        installments = self._get_installments_to_cut().mapped('subscription_id')
-        for installment in installments:
-            installment.subscription_id.with_delay().action_set_subscription_state_cut()
+        subscriptions = self._get_installments_to_cut().mapped('subscription_id')
+        for subscription in subscriptions:
+            subscription.with_delay().action_set_subscription_state_cut()
 
 
     def action_set_subscription_state_progress(self):
