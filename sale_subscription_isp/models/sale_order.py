@@ -1255,7 +1255,8 @@ class SaleOrder(models.Model):
         return installments_to_cut
 
     def mass_cut_service(self):
-        for installment in self._get_installments_to_cut():
+        installments = self._get_installments_to_cut().mapped('subscription_id')
+        for installment in installments:
             installment.subscription_id.with_delay().action_set_subscription_state_cut()
 
 
@@ -1450,7 +1451,15 @@ class SaleOrder(models.Model):
                 canceled_count = len(to_cancel)
 
             # 4) Recalcular mes actual por días restantes
-            new_amount = (monthly_rate / days_in_month) * days_remaining
+            if (
+                    current_inst
+                    and current_inst.start.year == today.year
+                    and current_inst.start.month == today.month
+                    and current_inst.start <= today
+            ):
+                new_amount = monthly_rate
+            else:
+                new_amount = (monthly_rate / days_in_month) * days_remaining
 
             # Redondeo (ajusta a la moneda)
             currency = order.currency_id

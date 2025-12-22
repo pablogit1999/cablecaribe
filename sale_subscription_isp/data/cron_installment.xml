@@ -7,7 +7,7 @@
         <field name="state">code</field>
         <field name="code">model.process_overdue_installments()</field>
         <field name="interval_number">1</field>
-        <field name="interval_type">days</field>
+        <field name="interval_type">months</field>
         <field name="numbercall">-1</field>
         <field name="active">True</field>
         <field name="priority">10</field>
@@ -23,7 +23,7 @@
             <field name="code">model.mass_cut_service()</field>
             <!-- Ejecutar cada día a las 03:00 -->
             <field name="interval_number">1</field>
-            <field name="interval_type">days</field>
+            <field name="interval_type">months</field>
             <field name="numbercall">-1</field>
             <field name="active">False</field>
             <!-- 03:00 AM UTC (ajusta si necesitas otra hora) -->
