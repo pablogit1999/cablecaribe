@@ -893,18 +893,18 @@ class AccountInvoiceElectronic(models.Model):
                                 detalle_mensaje = 'Aceptado'
                                 tipo = 1
                                 tipo_documento = 'CCE'
-                                sequence = inv.company_id.CCE_sequence_id.next_by_id()
+                                sequence = inv.journal_id.CCE_sequence_id.next_by_id()
 
                             elif inv.state_invoice_partner == '2':
                                 detalle_mensaje = 'Aceptado parcial'
                                 tipo = 2
                                 tipo_documento = 'CPCE'
-                                sequence = inv.company_id.CPCE_sequence_id.next_by_id()
+                                sequence = inv.journal_id.CPCE_sequence_id.next_by_id()
                             else:
                                 detalle_mensaje = 'Rechazado'
                                 tipo = 3
                                 tipo_documento = 'RCE'
-                                sequence = inv.company_id.RCE_sequence_id.next_by_id()
+                                sequence = inv.journal_id.RCE_sequence_id.next_by_id()
 
                             # Si el mensaje fue rechazado, necesitamos generar un nuevo id
                             if inv.state_tributacion in ['rechazado', 'error']:
