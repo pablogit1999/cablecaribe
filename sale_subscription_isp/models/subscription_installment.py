@@ -225,10 +225,10 @@ class SubscriptionInstallment(models.Model):
                     reactive = self.subscription_id._can_reactivate_service()
                     if not reactive:
                         rec.subscription_id.action_set_subscription_state_cut()
-                    if rec.start > fields.Date.context_today(self):
-                        rec.state = 'upcoming'
-                    else:
-                        rec.state = 'pending'
+                if rec.start > fields.Date.context_today(self):
+                    rec.state = 'upcoming'
+                else:
+                    rec.state = 'pending'
 
 
 
