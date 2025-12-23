@@ -307,6 +307,7 @@ class ProjectTask(models.Model):
                 self.message_post(body='Corte realizado con éxito en SmartOLT')
                 self.contract_id.subscription_state = '8_cut'
                 self.contract_id.is_onu_olt_cut = True
+                self.contract_id.activated = False
                 self.contract_id.set_current_installment_amount_by_cutoff_date()
                 self.contract_id.cut_date = fields.Date.context_today(self)
             else:
