@@ -1191,7 +1191,7 @@ class SaleOrder(models.Model):
 
                 else:
                     # Última cuota está en un mes futuro → usar la fecha de la última cuota
-                    start_date = last_date
+                    start_date = last_date.replace(day=1) + relativedelta(months=1)
             else:
                 # No existe ninguna cuota → usar fecha actual
                 start_date = today + relativedelta(months=1, day=1)
@@ -1210,7 +1210,7 @@ class SaleOrder(models.Model):
         """
         self.ensure_one()
         today = fields.Date.context_today(self)
-        duration = int(self.cutting_days or 0)
+        duration = int(self.cutting_days - 1 or 0)
 
         # Solo cuotas mensuales pendientes (ignorar 'CUOTA DE MORA')
         pending_monthly = self.installment_ids.filtered(
@@ -1227,7 +1227,7 @@ class SaleOrder(models.Model):
         limit_date = oldest.start + relativedelta(months=1, days=duration)
 
         # True = se puede reactivar, False = no se debe reactivar
-        return today <= limit_date
+        return today < limit_date
 
     def _get_installments_to_cut(self, date=False):
         """
@@ -1302,11 +1302,14 @@ class SaleOrder(models.Model):
                     order.activated = True
                     order.is_onu_olt_cut = False
                     order.reactivation_date = fields.Date.context_today(order)
+                    order.message_post(body=message)
                 else:
                     message += _('⚠️ Error al habilitar ONU:\n\n')
                     message += json.dumps(json_data, indent=2, ensure_ascii=False)
+                    order.message_post(body=message)
             except Exception as e:
                 message = _("Ocurrió un error al habilitar la ONU:\n%s") % str(e)
+                order.message_post(body=message)
                 _logger.exception("Error habilitando ONU para %s %s", order.display_name, message)
 
 
@@ -1330,15 +1333,16 @@ class SaleOrder(models.Model):
                 if json_data.get('status') and json_data.get('response_code') == 'success':
                     order.message_post(body='Corte realizado con éxito en SmartOLT')
                     order.is_onu_olt_cut = True
+                    order.activated = False
                 else:
                     error_msg = (
                             json_data.get('message')
                             or json_data.get('error')
                             or _safe_json(json_data)
                     )
-                    self.message_post(
+                    order.message_post(
                         body=Markup(_(
-                            "No se pudo autorizar la ONU %(onu)s en SmartOLT.<br/>"
+                            "No se pudo cortar la ONU %(onu)s en SmartOLT.<br/>"
                             "<b>Mensaje:</b> %(msg)s<br/><br/>"
                             "<b>Respuesta completa:</b><br/><pre>%(resp)s</pre>"
                         ) % {

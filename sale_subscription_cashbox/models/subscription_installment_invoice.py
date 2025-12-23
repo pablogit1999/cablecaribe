@@ -317,7 +317,7 @@ class SubscriptionInstallmentInvoice(models.Model):
             if overdue_count > 0:
                 service_message += f" Se pagaron {overdue_count} cuotas de mora."
                 # Reactivar servicios cortados si se pagaron todas las moras
-                self._reactivate_services_if_no_overdue(subscriptions_with_installments)
+                # self._reactivate_services_if_no_overdue(subscriptions_with_installments)
                 # ✅ Luego limpiar el wizard, pero sin tocar campos requeridos
             self.dummy_avoid_save = True
             return self.env.ref('sale_subscription_cashbox.action_ticket_caja_report_payment').report_action(payment)
@@ -448,7 +448,7 @@ class SubscriptionInstallmentInvoice(models.Model):
             remaining_overdue = self.env['subscription.installment'].get_pending_overdue_fees(subscription.id)
             if not remaining_overdue and subscription.subscription_state == '8_cut':
                 # No hay más moras pendientes, reactivar servicio
-                subscription.subscription_state = '3_progress'
+                subscription.subscription_state = '8_active'
 
     @staticmethod
     def _mark_installments_as_paid(installments, invoice, payment, advance=0.0):

@@ -202,7 +202,7 @@ class SubscriptionInstallment(models.Model):
         for rec in self:
             rec.state = 'paid'
             rec.subscription_id.compute_location()
-            rec.payment_date = fields.Date.today()
+            rec.payment_date = fields.Date.context_today(self)
             rec.quintil_tax_verificate()
             if rec.name == '100000' and not rec.service_task_created:
                 rec._create_installation_service()
@@ -222,10 +222,13 @@ class SubscriptionInstallment(models.Model):
                 rec.mark_as_paid()
             else:
                 if rec.subscription_id.subscription_state in ['3_progress','9_to_install']:
-                    if rec.start > fields.Date.context_today(self):
-                        rec.state = 'upcoming'
-                    else:
-                        rec.state = 'pending'
+                    reactive = self.subscription_id._can_reactivate_service()
+                    if not reactive:
+                        rec.subscription_id.action_set_subscription_state_cut()
+                if rec.start > fields.Date.context_today(self):
+                    rec.state = 'upcoming'
+                else:
+                    rec.state = 'pending'
 
 
 
