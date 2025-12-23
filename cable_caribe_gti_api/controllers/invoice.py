@@ -41,7 +41,7 @@ class InvoiceImpl:
                                 "MONTO": float(round(amount, 2)),
                                 "FACTURA": quote.name,
                                 "PERIODO": period,
-                                "NOMBRE": quote.partner_id.name,
+                                "NOMBRE": quote.subscription_id.partner_id.name,
                                 "VENCIMIENTO": quote.due.strftime("%d/%m/%Y"),
                                 "IDDEUDOR": vat
                             })
