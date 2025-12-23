@@ -1,5 +1,2 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_res_partner_zone_user,access_res_partner_zone_user,model_res_partner_zone,base.group_user,1,1,1,1
-access_account_payment_fsm,access_account_payment_fsm,account.model_account_payment,industry_fsm.group_fsm_user,1,0,1,0
-access_sale_order_fsm_read,access_sale_order_fsm_read,sale.model_sale_order,industry_fsm.group_fsm_user,1,0,0,0
-
