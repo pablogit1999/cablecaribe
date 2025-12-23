@@ -10,7 +10,7 @@
     "license": "OPL-1",
     "category": "Other",
     "version": "17.0.1.0.1",
-    "depends": ["cr_electronic_invoice", "hr", "queue_job"],
+    "depends": ["cr_electronic_invoice", "hr", "queue_job", 'industry_fsm'],
     "data": [
         "security/ir.model.access.csv",
         "data/ir_cron.xml",

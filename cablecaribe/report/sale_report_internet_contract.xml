@@ -30,7 +30,7 @@
                                 <td style="width:20%; padding: 0; vertical-align: top;">
                                     <div style="height:120px; display:flex; align-items:flex-start; justify-content:center;">
                                         <img t-att-src="image_data_uri(res_company.logo)"
-                                             style="max-height:120px; max-width:200px;"/>
+                                             style="max-height:120px; max-width:200px; border: 1px solid #000;"/>
                                     </div>
                                 </td>
 
@@ -47,7 +47,7 @@
                                 </td>
 
                                 <!-- COLUMNA 3: FECHA + ALQUILER DE LÍNEA -->
-                                <td style="width:20%; padding: 5px; text-align: right; vertical-align: top;;">
+                                <td style="width:20%; padding: 5px; text-align: right; vertical-align: top;">
 
                                     <div style="font-size:14px; font-weight:bold; margin-bottom:5px; text-align:center;">
                                         ALQUILER DE LÍNEA
