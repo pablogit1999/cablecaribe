@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
+    <data noupdate="1">
     <!-- reference codes -->
     <record id="ReferenceCode_1" model="reference.code">
         <field name="code">01</field>
@@ -79,5 +79,5 @@
         <field name="name">Otros</field>
         <field name="active">true</field>
     </record>
-
+    </data>
 </odoo>

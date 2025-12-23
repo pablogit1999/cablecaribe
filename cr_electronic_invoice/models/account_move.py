@@ -563,7 +563,7 @@ class AccountInvoiceElectronic(models.Model):
         elif self.move_type == 'in_invoice' and self.partner_id.country_id and self.partner_id.identification_id and \
                 self.partner_id.vat and self.xml_supplier_approval is False:
             tipo_documento = 'FEC'
-            sequence = self.company_id.FEC_sequence_id.next_by_id()
+            sequence = self.journal_id.FEC_sequence_id.next_by_id()
 
         return (tipo_documento, sequence)
 

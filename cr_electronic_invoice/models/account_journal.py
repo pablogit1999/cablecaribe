@@ -31,6 +31,10 @@ class AccountJournalInherit(models.Model):
         comodel_name="ir.sequence",
         string="Sequence of Electronic Export Invoices"
     )
+    FEC_sequence_id = fields.Many2one(
+        comodel_name="ir.sequence",
+        string="Sequence Supplier Electronic Purchase Invoices"
+    )
     NC_sequence_id = fields.Many2one(
         comodel_name="ir.sequence",
         string="Electronic Credit Notes Sequence"

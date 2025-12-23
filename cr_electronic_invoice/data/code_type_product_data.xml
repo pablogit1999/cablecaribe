@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
+    <data noupdate="1">
     <!-- product code types -->
     <record id="CodeTypeProduct_01" model="code.type.product">
         <field name="code">01</field>
@@ -26,5 +26,5 @@
         <field name="code">99</field>
         <field name="name">Otros</field>
     </record>
-
+    </data>
 </odoo>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
+    <data noupdate="1">
     <!-- discount codes -->
     <record id="DiscountCode_1" model="discount.code">
         <field name="code">01</field>
@@ -73,5 +73,5 @@
         <field name="name">Otros descuentos</field>
         <field name="active">true</field>
     </record>
-
+    </data>
 </odoo>
