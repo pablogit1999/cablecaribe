@@ -17,6 +17,7 @@ from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltA
 class SubscriptionInstallment(models.Model):
     _name = "subscription.installment"
     _description = "Cuota de suscripción (pendiente/pagada)"
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = "is_overdue_fee desc, start asc"
 
     name = fields.Char(string="No. Cuota", required=True)
@@ -25,9 +26,9 @@ class SubscriptionInstallment(models.Model):
     subscription_state = fields.Selection(related='subscription_id.subscription_state', string='Estado de la subscripción', store=True)
     contract_number = fields.Char(string="No. Contrato", required=True)
     partner_id = fields.Many2one('res.partner', string="Cliente", required=True)
-    start = fields.Date(string="Periodo Desde", required=True)
-    end = fields.Date(string="Hasta", required=True)
-    due = fields.Date(string="Fecha de vencimiento", required=True)
+    start = fields.Date(string="Periodo Desde", required=True, tracking=True)
+    end = fields.Date(string="Hasta", required=True, tracking=True)
+    due = fields.Date(string="Fecha de vencimiento", required=True, tracking=True)
     month_index = fields.Integer(string="Mes #", help="Mes ordinal desde inicio del contrato")
     amount_internet = fields.Monetary(string="Base Internet", currency_field='currency_id')
     amount_tv = fields.Monetary(string="Base TV", currency_field='currency_id')
@@ -35,7 +36,7 @@ class SubscriptionInstallment(models.Model):
     tax_iva = fields.Monetary(string="IVA 13%", currency_field='currency_id')
     tax_911 = fields.Monetary(string="Impuesto 911", currency_field='currency_id')
     tax_red_cross = fields.Monetary(string="Cruz Roja", currency_field='currency_id')
-    amount_total = fields.Monetary(string="Total cliente", currency_field='currency_id')
+    amount_total = fields.Monetary(string="Total cliente", currency_field='currency_id', tracking=True)
     currency_id = fields.Many2one('res.currency', string="Moneda", required=True,
                                   default=lambda self: self.env.company.currency_id)
     state = fields.Selection([
@@ -44,11 +45,11 @@ class SubscriptionInstallment(models.Model):
         ('mora', 'En Mora'),
         ('upcoming', 'Upcoming'),
         ('cancelled', 'Cancelada')
-    ], default='pending', required=True)
-    invoice_id = fields.Many2one('account.move', string="Factura")
+    ], default='pending', required=True, tracking=True)
+    invoice_id = fields.Many2one('account.move', string="Factura", tracking=True)
     payment_ref = fields.Char(string="Referencia de pago (banco)")
     external_reference = fields.Char(string="Referencia externa (opcional)")
-    payment_date = fields.Date(string="Fecha de pago")
+    payment_date = fields.Date(string="Fecha de pago", tracking=True)
     amount_sop = fields.Monetary(string="Soporte", currency_field='currency_id')
 
     # CAMPOS PARA PROMOCIONES Y MORA
@@ -130,7 +131,7 @@ class SubscriptionInstallment(models.Model):
     new_partner_latitude = fields.Float(string='Latitud', digits=(10, 7), readonly=False)
     new_partner_longitude = fields.Float(string='Longitud', digits=(10, 7), readonly=False)
 
-    adjust_amount = fields.Float(string='Tarija', digits=(10, 7), readonly=False)
+    adjust_amount = fields.Float(string='Tarija', digits=(10, 7), readonly=False, tracking=True)
 
     @api.onchange('product_id')
     def _onchange_product_id(self):

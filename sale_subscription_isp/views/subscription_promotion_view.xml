@@ -45,6 +45,8 @@
                             <field name="subs_discount" invisible="promo_type == 'disc'"/>
                             <field name="month_free" invisible="promo_type == 'cort'"/>
                             <field name="is_currently_active" invisible="1"/>
+                            <field name="default_promotion_begin_month"/>
+                            <field name="default_promotion_end_month"/>
                         </group>
                         <group string="Periodo de Vigencia">
                             <field name="date_from"/>

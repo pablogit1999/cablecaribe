@@ -15,6 +15,16 @@ class SubscriptionQuickCreate(models.TransientModel):
     _description = "Creación rápida de suscripción con cliente"
     _rec_name = 'vat'
 
+    def default_get_promotion(self):
+        days = self.env.company.days_begin_month_promotion or 0
+        if fields.Date.context_today(self) < fields.Date.context_today(self).replace(day=days):
+            return self.env['subscription.promotion'].search([('is_currently_active', '=', True),
+                                                              ('active','=', True),
+                                                              ('default_promotion_begin_month', '=', True)], limit=1)
+        else:
+            return self.env['subscription.promotion'].search([('is_currently_active', '=', True),
+                                                              ('active','=', True),('default_promotion_end_month', '=', True)], limit=1)
+
     # Datos del cliente
     partner_name = fields.Char(string="Nombre del Cliente", required=False)
     partner_id = fields.Many2one(comodel_name='res.partner', string="Cliente")
@@ -118,7 +128,8 @@ class SubscriptionQuickCreate(models.TransientModel):
     promotion_id = fields.Many2one(
         'subscription.promotion',
         string='Promoción',
-        domain=[('active', '=', True), ('is_currently_active', '=', True)]
+        domain=[('active', '=', True), ('is_currently_active', '=', True)],
+        default=default_get_promotion,
     )
     month_free_promotion = fields.Boolean(
         related='promotion_id.month_free',
