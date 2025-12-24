@@ -29,7 +29,6 @@
         'views/salespeople_views.xml',
         'views/salespeople_menu.xml',
         'views/product_view.xml',
-        "views/subscription_inherit_views.xml",
         'wizard/wizard_contracts_to_cut_views.xml',
     ],
     "assets": {

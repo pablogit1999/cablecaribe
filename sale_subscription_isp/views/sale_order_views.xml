@@ -378,6 +378,18 @@
                             </notebook>
 
                         </page>
+                        <page string="Condiciones de Contrato" name="contract_conditions">
+                            <group string="Condiciones del contrato">
+                                <field name="contract_conditions_edit" widget="html"/>
+
+                                <separator string="Vista previa (PDF)" />
+
+                                <field name="contract_conditions_rendered"
+                                       widget="html"
+                                       readonly="1"/>
+                            </group>
+
+                        </page>
                     </notebook>
                 </sheet>
                 <div class="oe_chatter">
