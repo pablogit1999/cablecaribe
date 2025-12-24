@@ -30,6 +30,9 @@
                         </group>
                         <group cols="2" invisible="(type != 'purchase')">
                             <field name="FEC_sequence_id"/>
+                            <field name="CCE_sequence_id"/>
+                            <field name="CPCE_sequence_id"/>
+                            <field name="RCE_sequence_id"/>
                         </group>
                         <group cols="2">
                             <field name="sucursal"/>
