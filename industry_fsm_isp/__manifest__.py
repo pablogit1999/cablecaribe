@@ -31,8 +31,7 @@
         "views/task_solution_views.xml",
         "views/stock_location_views.xml",
         "views/project_project_views.xml",
-        "views/stock_picking_views.xml",
-        "views/project_task_service_field_views.xml",
+        "views/stock_picking_views.xml"
     ],
     "assets": {
         "web.assets_backend": [

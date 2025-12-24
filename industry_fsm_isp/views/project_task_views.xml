@@ -39,6 +39,18 @@
             <field name="stage_id" position="attributes">
                 <attribute name="options">{'clickable': '0', 'fold_field': 'fold'}</attribute>
             </field>
+            <xpath expr="//form/sheet" position="before">
+
+                <!-- Campo técnico requerido para modifiers -->
+                <field name="has_other_tasks" invisible="1"/>
+
+                <div invisible="not has_other_tasks"
+                     class="alert alert-warning"
+                     style="width:100%; box-sizing:border-box; padding:16px;">
+                    <field name="still_with_pending_task" widget="html" nolabel="1"/>
+                </div>
+
+            </xpath>
             <xpath expr="//field[@name='tag_ids']" position="after">
                 <field name="location_id" invisible="0"/>
                 <field name="subs_onu_serial_id" />
