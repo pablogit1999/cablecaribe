@@ -87,7 +87,47 @@ class ProjectTask(models.Model):
     retire_onu_done = fields.Boolean('Retiro realizado')
     return_onu_done = fields.Boolean('Devolución realizada')
     intermediate_onu_serial_id = fields.Many2one('stock.lot')
+    # show_not_report_warning = fields.Boolean(
+    #     compute='_compute_show_not_report_warning',
+    #     store=False
+    # )
+    has_other_tasks = fields.Boolean(
+        compute='_compute_has_other_tasks'
+    )
 
+    still_with_pending_task = fields.Html(
+        string='Advertencia de tarea existente',
+        compute='_compute_still_with_pending_task_html',
+        sanitize=False
+    )
+
+    @api.depends('contract_id')
+    def _compute_has_other_tasks(self):
+        for task in self:
+            if not task.contract_id:
+                task.has_other_tasks = False
+                continue
+
+            domain = [('contract_id', '=', task.contract_id.id)]
+
+            # SOLO excluir el id si el registro ya existe en BD
+            if task.id:
+                domain.append(('id', '!=', task.id))
+
+            count = self.env['project.task'].search_count(domain)
+            task.has_other_tasks = count > 0
+
+    @api.depends('contract_id','has_other_tasks')
+    def _compute_still_with_pending_task_html(self):
+        for task in self:
+            task.still_with_pending_task = (
+                """
+                <strong>Advertencia:</strong> Está intentando crear una tarea sin antes finalizar la existente.
+                <br/>
+                por favor finalice primero la tarea existente para este contrato'.
+                """
+                if task.has_other_tasks else ''
+            )
 
     @api.depends('fiber_begin', 'fiber_end')
     def compute_total_fiber(self):

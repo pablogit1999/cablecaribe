@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
+    <data noupdate="1">
     <record id="AutEx_1" model="aut.ex">
         <field name="code">01</field>
         <field name="name">Compras autorizadas por la Dirección General de Tributación</field>
@@ -72,5 +72,5 @@
         <field name="name">Otros</field>
         <field name="active" eval="True"/>
     </record>
-
+    </data>
 </odoo>

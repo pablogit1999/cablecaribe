@@ -11,3 +11,6 @@ access_task_reason_user,access_task_reason_user,model_task_reason,industry_fsm.g
 
 access_task_solution_manager,access_task_solution_manager,model_task_solution,industry_fsm.group_fsm_manager,1,1,1,1
 access_task_solution_user,access_task_solution_user,model_task_solution,industry_fsm.group_fsm_user,1,0,0,0
+
+access_account_payment_fsm,access_account_payment_fsm,account.model_account_payment,industry_fsm.group_fsm_user,1,0,1,0
+access_sale_order_fsm_read,access_sale_order_fsm_read,sale.model_sale_order,industry_fsm.group_fsm_user,1,0,0,0

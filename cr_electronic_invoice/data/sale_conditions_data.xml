@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
+    <data noupdate="1">
     <!-- sale conditions -->
     <record id="SaleConditions_1"
         model="sale.conditions">
@@ -113,5 +113,5 @@
         <field name="name">Otros (se debe indicar la condición de la venta en la representación gráfica)</field>
         <field name="active">true</field>
     </record>
-
+    </data>
 </odoo>

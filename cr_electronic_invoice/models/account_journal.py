@@ -31,6 +31,22 @@ class AccountJournalInherit(models.Model):
         comodel_name="ir.sequence",
         string="Sequence of Electronic Export Invoices"
     )
+    FEC_sequence_id = fields.Many2one(
+        comodel_name="ir.sequence",
+        string="Sequence Supplier Electronic Purchase Invoices"
+    )
+    CCE_sequence_id = fields.Many2one(
+        comodel_name="ir.sequence",
+        string="Sequence Supplier Invoice Acceptance"
+    )
+    CPCE_sequence_id = fields.Many2one(
+        comodel_name="ir.sequence",
+        string="Sequence Supplier Invoice Partial Acceptance "
+    )
+    RCE_sequence_id = fields.Many2one(
+        comodel_name="ir.sequence",
+        string="Sequence Supplier Invoice Rejection"
+    )
     NC_sequence_id = fields.Many2one(
         comodel_name="ir.sequence",
         string="Electronic Credit Notes Sequence"

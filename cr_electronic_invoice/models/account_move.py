@@ -563,7 +563,7 @@ class AccountInvoiceElectronic(models.Model):
         elif self.move_type == 'in_invoice' and self.partner_id.country_id and self.partner_id.identification_id and \
                 self.partner_id.vat and self.xml_supplier_approval is False:
             tipo_documento = 'FEC'
-            sequence = self.company_id.FEC_sequence_id.next_by_id()
+            sequence = self.journal_id.FEC_sequence_id.next_by_id()
 
         return (tipo_documento, sequence)
 
@@ -893,18 +893,18 @@ class AccountInvoiceElectronic(models.Model):
                                 detalle_mensaje = 'Aceptado'
                                 tipo = 1
                                 tipo_documento = 'CCE'
-                                sequence = inv.company_id.CCE_sequence_id.next_by_id()
+                                sequence = inv.journal_id.CCE_sequence_id.next_by_id()
 
                             elif inv.state_invoice_partner == '2':
                                 detalle_mensaje = 'Aceptado parcial'
                                 tipo = 2
                                 tipo_documento = 'CPCE'
-                                sequence = inv.company_id.CPCE_sequence_id.next_by_id()
+                                sequence = inv.journal_id.CPCE_sequence_id.next_by_id()
                             else:
                                 detalle_mensaje = 'Rechazado'
                                 tipo = 3
                                 tipo_documento = 'RCE'
-                                sequence = inv.company_id.RCE_sequence_id.next_by_id()
+                                sequence = inv.journal_id.RCE_sequence_id.next_by_id()
 
                             # Si el mensaje fue rechazado, necesitamos generar un nuevo id
                             if inv.state_tributacion in ['rechazado', 'error']:
