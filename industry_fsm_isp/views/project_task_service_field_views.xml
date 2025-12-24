@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="project_task_service_field_view_form_inherit" model="ir.ui.view">
+        <field name="name">project.task.service.field.form.inherit</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet" position="before">
+
+                <!-- Campo técnico requerido para modifiers -->
+                <field name="has_other_tasks" invisible="1"/>
+
+                <div invisible="not has_other_tasks"
+                     class="alert alert-warning"
+                     style="width:100%; box-sizing:border-box; padding:16px;">
+                    <field name="still_with_pending_task" widget="html" nolabel="1"/>
+                </div>
+
+            </xpath>
+
+
+        </field>
+    </record>
+</odoo>
