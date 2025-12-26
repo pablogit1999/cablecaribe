@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+
+        <record id="account_reconciliation_rule_multi_company" model="ir.rule">
+            <field name="name">Regla Multiempresa - Conciliacion Bancaria</field>
+            <field name="model_id" ref="model_account_reconciliation"/>
+            <field name="domain_force">[('company_id', 'parent_of', company_ids)]</field>
+        </record>
+
+    </data>
+</odoo>

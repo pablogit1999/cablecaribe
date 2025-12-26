@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="res_config_settings_bank_reconciliation" model="ir.ui.view">
+            <field name="name">res.config.settings.bank.reconciliation</field>
+            <field name="model">res.config.settings</field>
+            <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//block[@id='invoicing_settings']" position="after">
+                    <block id="payment_advance_settings" title="Conciliación Bancaria">
+                        <setting id="unidentified_accounts" string="Cuentas de movimientos no identificados">
+                            <div class="content-group">
+                                <div class="row mt16">
+                                    <label for="unidentified_debits_id" class="o_light_label"/>
+                                    <field name="unidentified_debits_id"/>
+                                </div>
+                                <div class="row">
+                                    <label for="unidentified_deposits_id" class="o_light_label"/>
+                                    <field name="unidentified_deposits_id"/>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                </xpath>
+            </field>
+        </record>
+
+    </data>
+</odoo>

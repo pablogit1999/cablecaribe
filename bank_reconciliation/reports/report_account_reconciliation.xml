@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="account_reconciliation_report">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div>
+                            <head>
+                                <style>
+                                    table {
+                                        width: 100%;
+                                    }
+
+                                    th, td {
+                                        padding: 1px;
+                                    }
+
+                                    .conciliation table, th, td {
+                                        border-collapse: collapse;
+                                        font-size: 10px;
+                                    }
+
+                                    td.order {
+                                        text-align: right;
+                                    }
+                                </style>
+                            </head>
+                            <div align="center">
+                                <strong style="font-size: 20px;">INFORME DE CONCILIACION</strong>
+                            </div>
+                            <div align="left" class="container">
+                                <!--                                <strong style="font-size: 15px;">-->
+                                <!--                                    <t t-esc="doc.journal_id.name"/>-->
+                                <!--                                </strong>-->
+                                <table class="table table-borderless table-sm">
+                                    <tr>
+                                        <td class="size">
+                                            <strong>Diario:</strong>
+                                        </td>
+                                        <td class="size">
+                                            <t t-esc="doc.journal_id.name"/>
+                                        </td>
+                                        <td class="size">
+                                            <strong>Fecha:</strong>
+                                        </td>
+                                        <td class="size">
+                                            <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="size">
+                                            <strong>Conciliación:</strong>
+                                        </td>
+                                        <td class="size">
+                                            <t t-esc="doc.name"/>
+                                        </td>
+                                        <td class="size">
+                                            <strong>Desde:</strong>
+                                        </td>
+                                        <td class="size">
+                                            <t t-esc="doc.start_date"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="size">
+                                            <strong>Usuario:</strong>
+                                        </td>
+                                        <td class="size">
+                                            <t t-esc="user.name"/>
+                                        </td>
+                                        <td class="size">
+                                            <strong>Hasta:</strong>
+                                        </td>
+                                        <td class="size">
+                                            <t t-esc="doc.end_date"/>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <!--                                <strong style="font-size: 15px;">-->
+                                <!--                                    <t t-esc="doc.name"/>-->
+                                <!--                                </strong>-->
+                            </div>
+                            <br/>
+                            <div align="center" class="container">
+                                <table class="table table-bordered table-sm">
+                                    <tr class="table-success">
+                                        <th></th>
+                                        <th>SEGUN LIBROS</th>
+                                        <th>SEGUN BANCOS</th>
+                                        <th>DIFERENCIA</th>
+                                    </tr>
+                                    <tr>
+                                        <th style="text-align:left;">SALDOS</th>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.journal_start)"/>
+                                        </td>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.start_balance)"/>
+                                        </td>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.difference_start)"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th style="text-align:left;">INGRESOS</th>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.journal_income)"/>
+                                        </td>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.income_balance)"/>
+                                        </td>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.difference_income)"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th style="text-align:left;">EGRESOS</th>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.journal_expenses)"/>
+                                        </td>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.expenses_balance)"/>
+                                        </td>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.difference_expenses)"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th style="text-align:left;">SALDO ACTUAL</th>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.journal_end)"/>
+                                        </td>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.end_balance)"/>
+                                        </td>
+                                        <td class="order">
+                                            <t t-esc="'{0:,.2f}'.format(doc.difference_end)"/>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <br/>
+                            <div class="conciliation" id="data_result">
+                                <strong>
+                                    <span>MOVIMIENTOS</span>
+                                </strong>
+                                <br/>
+                                <table class="table table-bordered table-sm">
+                                    <tr class="table-success">
+                                        <th width="100px">NUMERO</th>
+                                        <th width="120px">FECHA</th>
+                                        <th width="175px">GLOSA</th>
+                                        <th width="400px">REF</th>
+                                        <th width="400px">BENEFICIARIO</th>
+                                        <th width="100px">VALOR</th>
+                                    </tr>
+                                    <t t-foreach="doc.account_move_line_ids" t-as="account_move_line">
+                                        <tr class="justify-content-center">
+                                            <td style="font-size:9px;">
+                                                <t t-esc="account_move_line.move_id.name"/>
+                                            </td>
+                                            <td style="font-size:9px;">
+                                                <t t-esc="account_move_line.move_id.date"/>
+                                            </td>
+                                            <td style="font-size:9px;">
+                                                <t t-esc="account_move_line.name"/>
+                                            </td>
+                                            <td style="font-size:9px;">
+                                                <t t-esc="account_move_line.move_id.ref"/>
+                                            </td>
+                                            <td style="font-size:9px;">
+                                                <t t-esc="account_move_line.partner_id.name"/>
+                                            </td>
+                                            <td align="right">
+                                                <t t-esc="'{0:,.2f}'.format(account_move_line.balance)"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </table>
+                            </div>
+                            <br/>
+                            <br/>
+                            <br/>
+                            <br/>
+                            <div>
+                                <table style="font-size:12px;">
+                                    <tbody class="firma">
+                                        <tr>
+                                            <th scope="col">
+                                                <div align="center">_________________________</div>
+                                            </th>
+                                            <th scope="col">
+                                                <div align="center">_________________________</div>
+                                            </th>
+
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div align="center">
+                                                    Elaborado por:
+                                                    <br/>
+                                                    <t t-esc="user.name"></t>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div align="center">
+                                                    Autorizado por:
+                                                    <br/>
+                                                    <t t-esc="doc.auth_user.name"></t>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,577 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* bank_reconciliation
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 17.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-07-03 15:30+0000\n"
+"PO-Revision-Date: 2024-07-03 10:42-0500\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es_EC\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.4.3\n"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "<strong>BANCOS</strong>"
+msgstr "<strong>BANCOS</strong>"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "<strong>DIFER.</strong>"
+msgstr "<strong>DIFER.</strong>"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "<strong>LIBROS</strong>"
+msgstr "<strong>LIBROS</strong>"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "A Borrador"
+msgstr "A Borrador"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_search_view
+msgid "Account"
+msgstr "Cuenta"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Account Reconciliation"
+msgstr "Conciliación de cuentas"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_needaction
+msgid "Action Needed"
+msgstr "Acción necesaria"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_attachment_count
+msgid "Attachment Count"
+msgstr "Recuento de archivos adjuntos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__auth_user
+msgid "Autorizado por"
+msgstr "Autorizado por"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__end_balance
+msgid "Balance Final"
+msgstr "Balance Final"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__start_balance
+msgid "Balance Inicial"
+msgstr "Balance Inicial"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields.selection,name:bank_reconciliation.selection__account_reconciliation__type__bank
+msgid "Banco"
+msgstr "Banco"
+
+#. module: bank_reconciliation
+#: model:ir.ui.menu,name:bank_reconciliation.menu_reconciliation
+msgid "Bancos"
+msgstr "Bancos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields.selection,name:bank_reconciliation.selection__account_reconciliation__state__draft
+msgid "Borrador"
+msgstr "Borrador"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Borrar anulados"
+msgstr "Borrar anulados"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Borrar no conciliados"
+msgstr "Borrar no conciliados"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Calcular"
+msgstr "Calcular"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_move_line_reconciliation_tree_2_view
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Cancelar"
+msgstr "Cancelar"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Cancelar todos"
+msgstr "Cancelar todos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields.selection,name:bank_reconciliation.selection__account_reconciliation__state__close
+msgid "Cerrado"
+msgstr "Cerrado"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Cheques G/NC"
+msgstr "Cheques G/NC"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__checks_bank_ids
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Cheques girados y no cobrados"
+msgstr "Cheques girados y no cobrados"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__company_id
+msgid "Compañía"
+msgstr "Compañía"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_move_line__account_reconciliation_ids
+msgid "Conciliaciones Bancarias"
+msgstr "Conciliaciones Bancarias"
+
+#. module: bank_reconciliation
+#: model:ir.actions.act_window,name:bank_reconciliation.action_account_reconciliation_bank
+#: model:ir.ui.menu,name:bank_reconciliation.sub_reconciliation_bank
+msgid "Conciliación Bancaria"
+msgstr "Conciliación Bancaria"
+
+#. module: bank_reconciliation
+#: model:ir.model,name:bank_reconciliation.model_account_reconciliation
+msgid "Conciliación de documentos"
+msgstr "Conciliación de documentos"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_move_line_reconciliation_tree_2_view
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Confirmar"
+msgstr "Confirmar"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Confirmar todos"
+msgstr "Confirmar todos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__create_date
+msgid "Created on"
+msgstr "Creado en"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__account_account_id
+msgid "Cuenta Predeterminada"
+msgstr "Cuenta Predeterminada"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Cuentas"
+msgstr "Cuentas"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "D/C no incluidos - Banco"
+msgstr "D/C no incluidos - Banco"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "D/OC no incluidos - Libros"
+msgstr "D/OC no incluidos - Libros"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__deposits_bank_ids
+msgid "Depositos y Créditos no incluidos"
+msgstr "Depositos y Créditos no incluidos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__deposits_book_ids
+msgid "Depositos y otros Créditos no incluidos"
+msgstr "Depositos y otros Créditos no incluidos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_journal__unidentified_deposits_id
+msgid "Depósitos no identificados"
+msgstr "Depósitos no identificados"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Depósitos y Créditos no incluidos por el Banco."
+msgstr "Depósitos y Créditos no incluidos por el Banco."
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Depósitos y otros Créditos no incluidos en Libros"
+msgstr "Depósitos y otros Créditos no incluidos en Libros"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__journal_id
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_search_view
+msgid "Diario"
+msgstr "Diario"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__difference_expenses
+msgid "Diferencia de Egresos"
+msgstr "Diferencia de Egresos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__difference_income
+msgid "Diferencia de Ingresos"
+msgstr "Diferencia de Ingresos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__difference_end
+msgid "Diferencia final"
+msgstr "Diferencia final"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__difference_start
+msgid "Diferencia inicial"
+msgstr "Diferencia inicial"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_journal__unidentified_debits_id
+msgid "Débitos no identificados"
+msgstr "Débitos no identificados"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__debits_book_ids
+msgid "Débitos no registrados"
+msgstr "Débitos no registrados"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__debits_bank_ids
+msgid "Débitos no registrados "
+msgstr "Débitos no registrados "
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Débitos no registrados - Banco"
+msgstr "Débitos no registrados - Banco"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Débitos no registrados - Libros"
+msgstr "Débitos no registrados - Libros"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Débitos no registrados en Libros"
+msgstr "Débitos no registrados en Libros"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Débitos no registrados por el Banco"
+msgstr "Débitos no registrados por el Banco"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields.selection,name:bank_reconciliation.selection__account_reconciliation__type__cash
+msgid "Efectivo"
+msgstr "Efectivo"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__expenses_balance
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Egresos"
+msgstr "Egresos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__journal_expenses
+msgid "Egresos Libros"
+msgstr "Egresos Libros"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__account_move_line_ids
+msgid "Entradas de diario"
+msgstr "Entradas de diario"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__state
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_search_view
+msgid "Estado"
+msgstr "Estado"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__date
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_search_view
+msgid "Fecha"
+msgstr "Fecha"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_search_view
+msgid "Fecha Final"
+msgstr "Fecha Final"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_search_view
+msgid "Fecha Inicial"
+msgstr "Fecha Inicial"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__end_date
+msgid "Fecha final"
+msgstr "Fecha final"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__start_date
+msgid "Fecha inicial"
+msgstr "Fecha inicial"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_follower_ids
+msgid "Followers"
+msgstr "Seguidores"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Seguidores (Socios)"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_search_view
+msgid "Group By"
+msgstr "Agrupar por"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__has_message
+msgid "Has Message"
+msgstr "Tiene mensaje"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__id
+msgid "ID"
+msgstr "ID"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,help:bank_reconciliation.field_account_reconciliation__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Si está marcado, los mensajes nuevos requieren su atención."
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,help:bank_reconciliation.field_account_reconciliation__message_has_error
+#: model:ir.model.fields,help:bank_reconciliation.field_account_reconciliation__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Si está marcado, algunos mensajes tienen un error de entrega."
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__income_balance
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Ingresos"
+msgstr "Ingresos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__journal_income
+msgid "Ingresos Libros"
+msgstr "Ingresos Libros"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_is_follower
+msgid "Is Follower"
+msgstr "Es seguidor"
+
+#. module: bank_reconciliation
+#: model:ir.model,name:bank_reconciliation.model_account_journal
+msgid "Journal"
+msgstr "Diario"
+
+#. module: bank_reconciliation
+#: model:ir.model,name:bank_reconciliation.model_account_move_line
+msgid "Journal Item"
+msgstr "Apunte contable"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__write_uid
+msgid "Last Updated by"
+msgstr "Actualizado por última vez por"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__write_date
+msgid "Last Updated on"
+msgstr "Ultima actualización el"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__journal_end
+msgid "Libro final"
+msgstr "Libro final"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__journal_start
+msgid "Libro inicial"
+msgstr "Libro inicial"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,help:bank_reconciliation.field_account_move_line__payment_method_line_id
+msgid ""
+"Manual: Pay or Get paid by any method outside of Odoo.\n"
+"Payment Providers: Each payment provider has its own Payment Method. Request a transaction on/to a card thanks to a payment token saved by the partner when buying or subscribing online.\n"
+"Check: Pay bills by check and print it from Odoo.\n"
+"Batch Deposit: Collect several customer checks at once generating and submitting a batch deposit to your bank. Module account_batch_payment is necessary.\n"
+"SEPA Credit Transfer: Pay in the SEPA zone by submitting a SEPA Credit Transfer file to your bank. Module account_sepa is necessary.\n"
+"SEPA Direct Debit: Get paid in the SEPA zone thanks to a mandate your partner will have granted to you. Module account_sepa is necessary.\n"
+msgstr ""
+"Manual: pague o cobre con cualquier método fuera de Odoo.\n"
+"Proveedores de pago: cada proveedor tiene su propio método de pago. Solicite una transacción en o a una tarjeta gracias al token de pago que el contacto guarda al hacer una compra o suscribirse en línea.\n"
+"Cheque: pague las facturas con un cheque e imprímalo desde Odoo.\n"
+"Depósito por lote: cobre varios cheques de clientes a la vez y genere y envíe un depósito por lote a su banco. Es necesario el módulo account_batch_payment.\n"
+"Transferencia de crédito SEPA: pague en la zona SEPA al enviar un archivo de transferencia de crédito SEPA a su banco. Es necesario el módulo account_sepa.\n"
+"Domiciliación bancaria SEPA: cobre en la zona SEPA gracias a un mandato que le otorgará su contacto. Es necesario el módulo account_sepa.\n"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_has_error
+msgid "Message Delivery error"
+msgstr "Error de entrega de mensaje"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_ids
+msgid "Messages"
+msgstr "Mensajes"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__currency_id
+msgid "Moneda"
+msgstr "Moneda"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Movimientos Indefinidos"
+msgstr "Movimientos Indefinidos"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_move_line__payment_method_line_id
+msgid "Método de pago"
+msgstr "Método de pago"
+
+#. module: bank_reconciliation
+#. odoo-python
+#: code:addons/bank_reconciliation/models/account_reconciliation.py:0
+#, python-format
+msgid "No puedes borrar una conciliación con movimientos conciliados"
+msgstr "No puedes borrar una conciliación con movimientos conciliados"
+
+#. module: bank_reconciliation
+#. odoo-python
+#: code:addons/bank_reconciliation/models/account_reconciliation.py:0
+#, python-format
+msgid "No puedes borrar una conciliación en estado cerrado"
+msgstr "No puedes borrar una conciliación en estado cerrado"
+
+#. module: bank_reconciliation
+#. odoo-python
+#: code:addons/bank_reconciliation/models/account_move_line.py:0
+#, python-format
+msgid "No puedes conciliar una cuenta en estado Validado"
+msgstr "No puedes conciliar una cuenta en estado Validado"
+
+#. module: bank_reconciliation
+#. odoo-python
+#: code:addons/bank_reconciliation/models/account_move_line.py:0
+#, python-format
+msgid "No puedes desconciliar una cuenta en estado Validado"
+msgstr "No puedes desconciliar una cuenta en estado Validado"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Número de acciones"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_has_error_counter
+msgid "Number of errors"
+msgstr "Número de errores"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,help:bank_reconciliation.field_account_reconciliation__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Número de mensajes que requieren acción"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,help:bank_reconciliation.field_account_reconciliation__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Número de mensajes con error de entrega"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__name
+msgid "Referencia"
+msgstr "Referencia"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "Error de entrega de SMS"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Saldo Actual"
+msgstr "Saldo Actual"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Saldo Anterior"
+msgstr "Saldo Anterior"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__bank_statement
+msgid "Saldo según extracto bancario"
+msgstr "Saldo según extracto bancario"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields.selection,name:bank_reconciliation.selection__account_reconciliation__type__tc
+msgid "Tarjetas"
+msgstr "Tarjetas"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_move_line__has_reconciliation
+msgid "Tiene Conciliación"
+msgstr "Tiene Conciliación"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__type
+msgid "Type"
+msgstr "Tipo"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+msgid "Ver Lineas"
+msgstr "Ver Lineas"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_reconciliation__website_message_ids
+msgid "Website Messages"
+msgstr "Mensajes del sitio web"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,help:bank_reconciliation.field_account_reconciliation__website_message_ids
+msgid "Website communication history"
+msgstr "Historial de comunicación del sitio web"
+
+#. module: bank_reconciliation
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_move_line_reconciliation_tree_2_view
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_move_line_reconciliation_tree_view
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_bank_form_view
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_search_view
+#: model_terms:ir.ui.view,arch_db:bank_reconciliation.account_reconciliation_tree_view
+msgid "account Reconciliation"
+msgstr "Conciliación de cuentas"
+
+#. module: bank_reconciliation
+#: model:ir.model.fields,field_description:bank_reconciliation.field_account_move_line__is_bank_reconcile
+msgid "¿Esta banco conciliado?"
+msgstr "¿Esta banco conciliado?"

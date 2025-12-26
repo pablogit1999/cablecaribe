@@ -1,0 +1,441 @@
+<odoo>
+
+
+    <template id="unidentified_account">
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <t t-foreach="docs" t-as="o">
+                    <t t-value="o.get_data_move_undefined()" t-set="result"/>
+                    <div class="page container-fluid">
+                        <div class="text-center">
+                            <h3>
+                                <t t-esc="o.company_id.name"/>
+                            </h3>
+                            <br/>
+                            <h5>
+                                <t t-esc="o.name"/>
+                            </h5>
+                            <br/>
+                            <span>
+                                FECHA DE CORTE:
+                            </span>
+                            <t t-esc="o.end_date"/>
+                            <br/>
+                            <span>
+                                FECHA DE IMPRESIÓN:
+                            </span>
+                            <t t-esc="result['date_actually']"/>
+                        </div>
+                        <br/>
+                        <table class="table table-sm">
+                            <tr class="text-center table-dark">
+                                <td class="w-50">
+                                    <strong>BANCO</strong>
+                                </td>
+                                <td class="w-50">
+                                    <strong>LIBROS - CONTABLES</strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <table class="table" style="font-size:12px;">
+                                        <tr>
+                                            <td colspan="2">
+                                                <strong>SALDO</strong>
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(o.end_balance)"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                +
+                                            </td>
+                                            <td>
+                                                Depósitos y otros Créditos
+                                                no incluidos <br/> por el Banco
+                                            </td>
+                                            <td class="text-right">
+                                                <t t-esc="'{:,.2f}'.format(result['data']['deposits_bank'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2">
+                                                <strong>
+                                                    a Subtotal
+                                                </strong>
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['total']['total_bank_a'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                -
+                                            </td>
+                                            <td>
+                                                Débitos no registrados
+                                                por el Banco
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['data']['debit_bank'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                -
+                                            </td>
+                                            <td>
+                                                Cheques girados y no cobrados
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['data']['check_bank'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2">
+                                                <strong>
+                                                    b Subtotal
+                                                </strong>
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['total']['total_bank_b'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2">
+                                                <strong>
+                                                    (a - b) Saldo Disponible en Banco
+                                                </strong>
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['total_bank'])"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                                <td>
+                                    <table class="table" style="font-size:12px;">
+                                        <tr>
+                                            <td colspan="2">
+                                                <strong>SALDO</strong>
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['total_book'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                +
+                                            </td>
+                                            <td>
+                                                Depósitos y otros Créditos
+                                                no incluidos en <br/> Libros
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['data']['deposits_book'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2">
+                                                <strong>
+                                                    a Subtotal
+                                                </strong>
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['total']['total_book_a'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                -
+                                            </td>
+                                            <td>
+                                                Débitos no registrados
+                                                en Libros
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['data']['debit_book'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="3">
+                                                -
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2">
+                                                <strong>
+                                                    b Subtotal
+                                                </strong>
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(result['total']['total_book_b'])"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2">
+                                                <strong>
+                                                    (a - b) Saldo Disponible en Libros
+                                                </strong>
+                                            </td>
+                                            <td class="text-right" style="width:100px;">
+                                                <t t-esc="'{:,.2f}'.format(o.journal_end)"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" class="text-center">
+                                    <strong>
+                                        COMPARATIVO SALDO EN BANCO - SALDO EN LIBROS:
+                                    </strong>
+                                    <t t-esc="'{:,.2f}'.format(abs(result['total_bank']) - abs(result['total_book']))"/>
+                                </td>
+                            </tr>
+                        </table>
+                        <br/>
+
+                        <t t-if="result['data']['deposits_bank'] != 0">
+                            <table class="table table-sm" style="font-size:10px;">
+                                <tr>
+                                    <td/>
+                                    <td class="text-left" colspan="2">
+                                        <strong>Depositos y otros Créditos no incluidos por el Banco</strong>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-esc="'{:,.2f}'.format(result['data']['deposits_bank'])"/>
+                                    </td>
+                                </tr>
+                                <tr class="table-active">
+                                    <td class="text-center" style="width:100px;">
+                                        FECHA
+                                    </td>
+                                    <td>
+                                        REFERENCIA
+                                    </td>
+                                    <td>
+                                        ETIQUETA
+                                    </td>
+                                    <td class="text-center" style="width:150px;">
+                                        VALOR
+                                    </td>
+                                </tr>
+                                <t t-foreach="o.deposits_bank_ids" t-as="pointx">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="pointx.date"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointx.ref"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointx.name"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.2f}'.format(pointx.balance)"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </table>
+                            <br/>
+                        </t>
+                        <t t-if="result['data']['check_bank'] != 0">
+                            <table class="table table-sm" style="font-size:10px;">
+                                <tr>
+                                    <td/>
+                                    <td class="text-left" colspan="2">
+                                        <strong>Cheques girados y no cobrados</strong>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-esc="'{:,.2f}'.format(result['data']['check_bank'])"/>
+                                    </td>
+                                </tr>
+                                <tr class="table-active">
+                                    <td class="text-center" style="width:100px;">
+                                        FECHA
+                                    </td>
+                                    <td>
+                                        REFERENCIA
+                                    </td>
+                                    <td>
+                                        ETIQUETA
+                                    </td>
+                                    <td class="text-center" style="width:150px;">
+                                        VALOR
+                                    </td>
+                                </tr>
+                                <t t-foreach="o.checks_bank_ids" t-as="pointy">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="pointy.date"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointy.ref"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointy.name"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.2f}'.format(pointy.balance)"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </table>
+                            <br/>
+                        </t>
+                        <t t-if="result['data']['debit_bank'] != 0">
+                            <table class="table table-sm" style="font-size:10px;">
+                                <tr>
+                                    <td/>
+                                    <td class="text-left" colspan="2">
+                                        <strong>Débitos no registrados por el Banco</strong>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-esc="'{:,.2f}'.format(result['data']['debit_bank'])"/>
+                                    </td>
+                                </tr>
+                                <tr class="table-active">
+                                    <td class="text-center" style="width:100px;">
+                                        FECHA
+                                    </td>
+                                    <td>
+                                        REFERENCIA
+                                    </td>
+                                    <td>
+                                        ETIQUETA
+                                    </td>
+                                    <td class="text-center" style="width:150px;">
+                                        VALOR
+                                    </td>
+                                </tr>
+                                <t t-foreach="o.debits_bank_ids" t-as="pointy">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="pointy.date"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointy.ref"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointy.name"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.2f}'.format(pointy.balance)"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </table>
+                            <br/>
+                        </t>
+                        <t t-if="result['data']['deposits_book'] != 0">
+                            <table class="table table-sm" style="font-size:10px;">
+                                <tr>
+                                    <td/>
+                                    <td class="text-left" colspan="2">
+                                        <strong>Depositos y Otros Créditos No incluidos en
+                                            Libros</strong>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-esc="'{:,.2f}'.format(result['data']['deposits_bank'])"/>
+                                    </td>
+                                </tr>
+                                <tr class="table-active">
+                                    <td class="text-center" style="width:100px;">
+                                        FECHA
+                                    </td>
+                                    <td>
+                                        REFERENCIA
+                                    </td>
+                                    <td>
+                                        ETIQUETA
+                                    </td>
+                                    <td class="text-center" style="width:150px;">
+                                        VALOR
+                                    </td>
+                                </tr>
+                                <t t-foreach="o.deposits_book_ids" t-as="pointx">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="pointx.date"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointx.ref"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointx.name"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.2f}'.format(pointx.balance)"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </table>
+                            <br/>
+                        </t>
+                        <t t-if="result['data']['debit_book'] != 0">
+                            <table class="table table-sm" style="font-size:10px;">
+                                <tr>
+                                    <td/>
+                                    <td class="text-left" colspan="2">
+                                        <strong>Débitos no registrados en Libros</strong>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-esc="'{:,.2f}'.format(result['data']['debit_book'])"/>
+                                    </td>
+                                </tr>
+                                <tr class="table-active">
+                                    <td class="text-center" style="width:100px;">
+                                        FECHA
+                                    </td>
+                                    <td>
+                                        REFERENCIA
+                                    </td>
+                                    <td>
+                                        ETIQUETA
+                                    </td>
+                                    <td class="text-center" style="width:150px;">
+                                        VALOR
+                                    </td>
+                                </tr>
+                                <t t-foreach="o.debits_book_ids" t-as="pointx">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="pointx.date"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointx.ref"/>
+                                        </td>
+                                        <td>
+                                            <t t-esc="pointx.name"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.2f}'.format(pointx.balance)"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </table>
+                            <br/>
+                        </t>
+
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <span>___________________________________</span>
+                                <br/>
+                                <span>Elaborado por:</span>
+                                <br/>
+                            </div>
+                            <div class="col-6">
+                                <span>___________________________________</span>
+                                <br/>
+                                <span>Revisado por:</span>
+                                <br/>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

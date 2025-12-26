@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="account_move_line_reconciliation_tree_view" model="ir.ui.view">
+            <field name="name">account_reconciliation_tree</field>
+            <field name="model">account.move.line</field>
+            <field name="arch" type="xml">
+                <tree string="account Reconciliation" decoration-success="is_bank_reconcile == True" edit="false"
+                      create="false"
+                      delete="false">
+                    <field name="date"/>
+                    <field name="name" optional="show"/>
+                    <field name="ref" optional="hide"/>
+                    <field name="move_id" optional="hide"/>
+                    <field name="payment_method_line_id" optional="hide"/>
+                    <field name="partner_id"/>
+                    <field name="debit"/>
+                    <field name="credit"/>
+                    <field name="is_bank_reconcile" invisible="True"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="view_account_move_line_filter_inherit_is_bank_reconcile" model="ir.ui.view">
+            <field name="name">account.move.line.filter.inherit.is.bank.reconcile</field>
+            <field name="model">account.move.line</field>
+            <field name="inherit_id" ref="account.view_account_move_line_filter"/>
+            <field name="arch" type="xml">
+                <xpath expr="//filter[@name='posted']" position="after">
+                    <separator/>
+                    <filter name="is_bank_reconcile_true"
+                            string="Confirmado"
+                            domain="[('is_bank_reconcile', '=', True)]"/>
+                    <filter name="is_bank_reconcile_false"
+                            string="Sin Confirmar"
+                            domain="[('is_bank_reconcile', '=', False)]"/>
+                </xpath>
+            </field>
+        </record>
+
+
+        <record id="account_move_line_reconciliation_tree_2_view" model="ir.ui.view">
+            <field name="name">account_reconciliation_tree_2</field>
+            <field name="model">account.move.line</field>
+            <field name="arch" type="xml">
+                <tree string="account Reconciliation" decoration-success="is_bank_reconcile == True" edit="false"
+                      import="true"
+                      create="true"
+                      delete="false">
+                    <field name="date"/>
+                    <field name="name" optional="show"/>
+                    <field name="ref" optional="hide"/>
+                    <field name="move_id" optional="hide"/>
+                    <field name="payment_method_line_id" optional="hide"/>
+                    <field name="partner_id"/>
+                    <field name="debit"/>
+                    <field name="credit"/>
+                    <field name="is_bank_reconcile" invisible="True" optional="hide"/>
+                    <button string="Confirmar" name="action_make_confirm" type="object"/>
+                    <button string="Cancelar"
+                            invisible="is_bank_reconcile != True"
+                            name="action_cancel_confirm" type="object"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="account_reconciliation_bank_form_view" model="ir.ui.view">
+            <field name="name">account_reconciliation.bank.form</field>
+            <field name="model">account.reconciliation</field>
+            <field name="arch" type="xml">
+                <form string="Account Reconciliation">
+                    <header>
+                        <button name="action_confirm" state="draft" type="object" string="Confirmar"/>
+                        <button name="action_draft" state="close" type="object" string="A Borrador"
+                                groups="account.group_account_manager"/>
+                        <field name="state" widget="statusbar" statusbar_visible="draft,close"/>
+                        <button name="button_dummy" state="draft" string="Calcular" type="object"
+                                nolable="1" invisible="state == 'close'"/>
+                        <button name="action_confirm_all" string="Confirmar todos" type="object"
+                                nolable="1" invisible="state == 'close'"/>
+                        <button name="action_cancel_all" string="Cancelar todos" type="object"
+                                nolable="1" invisible="state == 'close'"/>
+                        <button name="action_delete_no_rencocilie" string="Borrar no conciliados" type="object"
+                                nolable="1" invisible="state == 'close'"/>
+                        <button name="action_delete_canceled" string="Borrar anulados" type="object"
+                                nolable="1" invisible="state == 'close'"/>
+
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="values_move_undefined" class="oe_stat_button" icon="fa-money" type="object"
+                                    string="Movimientos Indefinidos" invisible="state == 'close'"/>
+                            <button name="action_open_lines" class="oe_stat_button" icon="fa-money" type="object"
+                                    string="Ver Lineas"/>
+                        </div>
+                        <h1>
+                            <field name="name" readonly="state == 'close'"/>
+                        </h1>
+                        <group>
+                            <group>
+                                <field name="journal_id" readonly="state == 'close'"
+                                       domain="[('type','=','bank')]"/>
+                                <field name="date"/>
+                                <field name="account_account_id" invisible="0"/>
+                                <field name="start_date" readonly="state == 'close'"/>
+                                <field name="end_date" readonly="state == 'close'"/>
+                                <field name="auth_user" options="{'no_create_edit': True, 'no_open': True}"/>
+                            </group>
+
+                             <div class="container">
+                                <div class="row">
+                                    <div class="col-sm text-center">
+
+                                    </div>
+                                    <div class="col-sm text-center">
+                                        <strong>LIBROS</strong>
+                                    </div>
+                                    <div class="col-sm text-center">
+                                        <strong>BANCOS</strong>
+                                    </div>
+                                    <div class="col-sm text-center">
+                                        <strong>DIFER.</strong>
+                                    </div>
+                                </div>
+
+
+                                <!--Saldo anterior-->
+                                <div class="row">
+                                    <div class="col-sm">
+                                        <label class="o_form_label oe_right" for="journal_start" string="Saldo Anterior"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="journal_start" class="oe_right"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="start_balance" readonly="state == 'close'" nolabel="1" class="oe_right"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="difference_start" nolabel="1" style="padding-left:20px;" class="oe_right"/>
+                                    </div>
+                                </div>
+
+                                <!--Ingresos-->
+                                <div class="row">
+                                    <div class="col-sm">
+                                        <label class="o_form_label oe_right" for="journal_income" string="Ingresos"/>
+                                    </div>
+
+
+                                    <div class="col-sm">
+                                        <field name="journal_income" class="oe_right"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="income_balance" readonly="True" nolabel="1" class="oe_right"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="difference_income" nolabel="1" class="oe_right"/>
+                                    </div>
+
+                                </div>
+
+                                <!--Egresos-->
+                                <div class="row">
+                                    <div class="col-sm">
+                                        <label class="o_form_label oe_right" for="journal_expenses" string="Egresos"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="journal_expenses" class="oe_right"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="expenses_balance" readonly="True" nolabel="1" class="oe_right"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="difference_expenses" nolabel="1" class="oe_right"/>
+                                    </div>
+
+                                </div>
+
+                                <!--Saldo Actual-->
+                                <div class="row">
+                                    <div class="col-sm">
+                                        <label class="o_form_label oe_right" for="journal_end" string="Saldo Actual"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="journal_end" class="oe_right"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="end_balance" readonly="True" nolabel="1" class="oe_right"/>
+                                    </div>
+
+                                    <div class="col-sm">
+                                        <field name="difference_end" nolabel="1" class="oe_right"/>
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </group>
+                        <group class="oe_right">
+                        </group>
+                        <notebook>
+                            <page string="Cuentas">
+                                <field name="account_move_line_ids"
+                                       readonly="state == 'close'" nolabel="1"
+                                       options="{'no_delete': True}">
+                                    <tree string="account Reconciliation" delete="false"
+                                          decoration-success="is_bank_reconcile == True">
+                                        <field name="date"/>
+                                        <field name="name" optional="show"/>
+                                        <field name="ref" optional="hide"/>
+                                        <field name="move_id" optional="hide"/>
+                                        <field name="payment_method_line_id" optional="hide"/>
+                                        <field name="partner_id"/>
+                                        <field name="debit"/>
+                                        <field name="credit"/>
+                                        <field name="is_bank_reconcile" invisible="True"/>
+                                        <button string="Confirmar" name="action_make_confirm" type="object"/>
+                                        <button string="Cancelar"
+                                                invisible="is_bank_reconcile != True"
+                                                name="action_cancel_confirm" type="object"/>
+                                    </tree>
+                                </field>
+                            </page>
+                            <page string="D/C no incluidos - Banco">
+                                <div>
+                                    <bold>Depósitos y Créditos no incluidos por el Banco.</bold>
+                                </div>
+                                <field name="deposits_bank_ids" nolabel="1" readonly="True">
+                                    <tree>
+                                        <field name="date"/>
+                                        <field name="name" optional="show"/>
+                                        <field name="ref" optional="show"/>
+                                        <field name="move_id" optional="show"/>
+                                        <field name="payment_method_line_id" optional="hide"/>
+                                        <field name="account_id"/>
+                                        <field name="balance"/>
+                                    </tree>
+                                </field>
+                            </page>
+                            <page string="Cheques G/NC">
+                                <div>
+                                    <bold>Cheques girados y no cobrados</bold>
+                                </div>
+                                <field name="checks_bank_ids" nolabel="1" readonly="True">
+                                    <tree>
+                                        <field name="date"/>
+                                        <field name="name" optional="show"/>
+                                        <field name="ref" optional="show"/>
+                                        <field name="move_id" optional="show"/>
+                                        <field name="payment_method_line_id" optional="hide"/>
+                                        <field name="account_id"/>
+                                        <field name="balance"/>
+                                    </tree>
+                                </field>
+                            </page>
+                            <page string="Débitos no registrados - Banco">
+                                <div>
+                                    <bold>Débitos no registrados por el Banco</bold>
+                                </div>
+                                <field name="debits_bank_ids" nolabel="1" readonly="True">
+                                    <tree>
+                                        <field name="date"/>
+                                        <field name="name" optional="show"/>
+                                        <field name="ref" optional="show"/>
+                                        <field name="move_id" optional="show"/>
+                                        <field name="payment_method_line_id" optional="hide"/>
+                                        <field name="account_id"/>
+                                        <field name="balance"/>
+                                    </tree>
+                                </field>
+                            </page>
+                            <page string="D/OC no incluidos - Libros">
+                                <div>
+                                    <bold>Depósitos y otros Créditos no incluidos en Libros</bold>
+                                </div>
+                                <field name="deposits_book_ids" nolabel="1" readonly="True">
+                                    <tree>
+                                        <field name="date"/>
+                                        <field name="name" optional="show"/>
+                                        <field name="ref" optional="show"/>
+                                        <field name="move_id" optional="show"/>
+                                        <field name="payment_method_line_id" optional="hide"/>
+                                        <field name="account_id"/>
+                                        <field name="balance"/>
+                                    </tree>
+                                </field>
+                            </page>
+                            <page string="Débitos no registrados - Libros">
+                                <div>
+                                    <bold>Débitos no registrados en Libros</bold>
+                                </div>
+                                <field name="debits_book_ids" nolabel="1" readonly="True">
+                                    <tree>
+                                        <field name="date"/>
+                                        <field name="name" optional="show"/>
+                                        <field name="ref" optional="show"/>
+                                        <field name="move_id" optional="show"/>
+                                        <field name="payment_method_line_id" optional="hide"/>
+                                        <field name="account_id"/>
+                                        <field name="balance"/>
+                                    </tree>
+                                </field>
+                            </page>
+                            <page string="Transacciones">
+                                <group col="2">
+                                    <group>
+                                        <field name="file_select" string="Cargar Archivo Excel"/>
+                                    </group>
+                                    <group class="oe_right">
+                                        <button name="import_file" string="Procesar Excel" type="object"
+                                                class="oe_link oe_inline"
+                                                icon="fa-spinner"
+                                                confirm="Esta seguro que desea realizar esta acción"
+                                                invisible="state == 'close'"/>
+                                        <button name="confirm_check" string="Confirmar Cheques" type="object"
+                                                class="oe_link oe_inline"
+                                                icon="fa-check"
+                                                confirm="Esta seguro que desea realizar esta acción"
+                                                invisible="state == 'close'"/>
+                                        <button name="confirm_payment" string="Confirmar Cobros" type="object"
+                                                class="oe_link oe_inline"
+                                                icon="fa-money"
+                                                confirm="Esta seguro que desea realizar esta acción"
+                                                invisible="state == 'close'"/>
+                                        <button name="remove_lines" string="Eliminar lineas" type="object"
+                                                class="oe_link oe_inline"
+                                                icon="fa-trash"
+                                                groups="base.group_erp_manager"
+                                                confirm="Esta seguro que desea realizar esta acción"
+                                                invisible="state == 'close'"/>
+                                    </group>
+                                    <field name="note" nolabel="1" invisible="1"/>
+                                </group>
+                                <field name="reconciliation_line_ids">
+                                    <tree>
+                                        <field name="date"/>
+                                        <field name="description"/>
+                                        <field name="type_mov"/>
+                                        <field name="bank_reference"/>
+                                        <field name="debit" sum="Total Debe"/>
+                                        <field name="credit" sum="Total Haber"/>
+                                        <field name="balance"/>
+                                        <field name="state_reconciliation" invisible="1"/>
+                                        <button string="Confirmar" name="action_make_confirm"
+                                                type="object"
+                                                icon="fa-check"
+                                                invisible="[('is_confirmed', '=', True)]"
+
+                                        />
+                                        <button string="Cancelar"
+                                                invisible="[('is_confirmed', '=', False)]"
+                                                name="action_cancel_confirm"
+                                                icon="fa-times"
+                                                type="object"/>
+                                        <field name="is_confirmed" invisible="1"/>
+                                    </tree>
+                                    <form>
+                                        <group>
+                                            <group>
+                                                <field name="date" required="1"/>
+                                                <field name="description" required="1"/>
+                                                <field name="type_mov" required="1"/>
+                                                <field name="bank_reference" required="1"/>
+                                                <field name="debit" required="1"/>
+                                                <field name="credit" required="1"/>
+                                                <field name="balance" required="1"/>
+                                                <field name="is_confirmed" readonly="1" string="¿Está confirmado?"/>
+                                                <field name="payment_id" readonly="1"/>
+                                            </group>
+                                            <group>
+                                                <field name="employee_id"/>
+                                                <field name="confirmation_date"/>
+                                                <field name="type_reconciliation" required="1" string="Categoría"/>
+                                                <field name="expense_type_id" string="Tipo de Gasto"/>
+                                            </group>
+                                        </group>
+                                    </form>
+                                </field>
+                            </page>
+                        </notebook>
+
+                    </sheet>
+                    <!--                    <div class="oe_chatter">-->
+                    <!--                        <field name="message_follower_ids" widget="mail_followers"/>-->
+                    <!--                        <field name="message_ids" widget="mail_thread" options="{&quot;thread_level&quot;: 1}"/>-->
+                    <!--                    </div>-->
+                </form>
+            </field>
+        </record>
+
+        <record id="account_reconciliation_tree_view" model="ir.ui.view">
+            <field name="name">account_reconciliation_tree</field>
+            <field name="model">account.reconciliation</field>
+            <field name="arch" type="xml">
+                <tree string="account Reconciliation">
+                    <field name="name"/>
+                    <field name="start_date"/>
+                    <field name="end_date"/>
+                    <field name="start_balance"/>
+                    <field name="end_balance"/>
+                    <field name="state"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="account_reconciliation_search_view" model="ir.ui.view">
+            <field name="name">account_reconciliation_search_view</field>
+            <field name="model">account.reconciliation</field>
+            <field name="arch" type="xml">
+                <search string="account Reconciliation">
+                    <field name="name" string="Account"/>
+                    <field name="journal_id"/>
+                    <group expand="1" string="Group By">
+                        <filter string="Estado" name="state" domain="[]"
+                                context="{'group_by':'state'}"/>
+                        <separator/>
+                        <filter string="Diario" name="journal_id" domain="[]"
+                                context="{'group_by':'journal_id'}"/>
+                        <separator/>
+                        <filter string="Fecha" name="date" domain="[]"
+                                context="{'group_by':'date'}"/>
+                        <filter string="Fecha Inicial" name="start_date" domain="[]"
+                                context="{'group_by':'start_date'}"/>
+                        <filter string="Fecha Final" name="end_date" domain="[]"
+                                context="{'group_by':'end_date'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_account_reconciliation_bank" model="ir.actions.act_window">
+            <field name="name">Conciliación Bancaria</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">account.reconciliation</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+        <menuitem id="menu_reconciliation" parent="account.menu_finance_entries"
+                  name="Bancos" sequence="2"/>
+
+        <menuitem id="sub_reconciliation_bank" parent="menu_reconciliation"
+                  name="Conciliación Bancaria" sequence="1" action="action_account_reconciliation_bank"
+                  groups="account.group_account_manager,account.group_account_user"/>
+    </data>
+</odoo>

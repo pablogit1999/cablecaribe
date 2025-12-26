@@ -1,0 +1,36 @@
+<odoo>
+
+    <!-- Conciliación Bancaria -->
+
+    <record id="action_report_account_reconciliation" model="ir.actions.report">
+        <field name="name">Conciliación Bancaria</field>
+        <field name="model">account.reconciliation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bank_reconciliation.account_reconciliation_report</field>
+        <field name="report_file">bank_reconciliation.account_reconciliation_report</field>
+        <field name="binding_model_id" ref="bank_reconciliation.model_account_reconciliation"/>
+    </record>
+
+    <!-- Movimientos Conciliación PDF -->
+
+    <record id="action_report_movement_reconciliation" model="ir.actions.report">
+        <field name="name">Movimientos Conciliados</field>
+        <field name="model">account.reconciliation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bank_reconciliation.unidentified_account</field>
+        <field name="report_file">bank_reconciliation.unidentified_account</field>
+        <field name="binding_model_id" ref="bank_reconciliation.model_account_reconciliation"/>
+    </record>
+
+    <!-- Movimientos Conciliación Bancaria Excel-->
+
+    <record id="action_report_movement_reconciliation_xlsx" model="ir.actions.report">
+        <field name="name">Movimientos Conciliados XLSX</field>
+        <field name="model">account.reconciliation</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">bank_reconciliation.reconciliation_moves_xlsx</field>
+        <field name="report_file">bank_reconciliation.reconciliation_moves_xlsx</field>
+        <field name="binding_model_id" ref="bank_reconciliation.model_account_reconciliation"/>
+    </record>
+
+</odoo>
