@@ -198,7 +198,9 @@
                             <field name="cutting_days"/>
                             <field name="cut_date" readonly="1"/>
                             <field name="reactivation_date" readonly="1"/>
-                            <!--                            <field name="subsidy_months_old"/>-->
+                            <field name="subsidy_months"/>
+                            <field name="subsidy_months_old"/>
+                            <field name="total_subsidy_months"/>
                         </group>
                     </group>
 

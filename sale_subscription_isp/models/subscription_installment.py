@@ -133,6 +133,11 @@ class SubscriptionInstallment(models.Model):
 
     adjust_amount = fields.Float(string='Tarija', digits=(10, 7), readonly=False, tracking=True)
 
+    # usados para reversar estados de quintil
+    paid_with_quintil = fields.Boolean(string='Cuota pagada con quintil', readonly=True)
+    last_quintil_id = fields.Many2one('cable.caribe.quintil')
+    last_plan_id = fields.Many2one('smartolt.plan')
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         self.name = "400000"
@@ -216,20 +221,63 @@ class SubscriptionInstallment(models.Model):
                 rec.subscription_id.action_set_subscription_state_progress()
 
 
-    @api.constrains('invoice_payment_state', 'amount_total')
+    @api.constrains('invoice_payment_state')
     def set_quote_state(self):
         for rec in self:
             if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total,0):
                 rec.mark_as_paid()
             else:
                 if rec.subscription_id.subscription_state in ['3_progress','9_to_install']:
-                    reactive = self.subscription_id._can_reactivate_service()
+                    reactive = rec.subscription_id._can_reactivate_service()
                     if not reactive:
                         rec.subscription_id.action_set_subscription_state_cut()
+                if rec.invoice_payment_state == 'reversed':
+                    rec.quintil_tax_verificate()
                 if rec.start > fields.Date.context_today(self):
                     rec.state = 'upcoming'
                 else:
                     rec.state = 'pending'
+
+    # no se puede poner amount_total en set_quote_state porque crea un bucle
+    @api.constrains('invoice_payment_state', 'amount_total')
+    def set_quote_state_dummy(self):
+        for rec in self:
+            if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total, 0):
+                rec.mark_as_paid()
+
+    # def write(self, vals):
+    #     res = super().write(vals)
+    #
+    #     tracked = {'invoice_payment_state', 'amount_total', 'start'}
+    #     if tracked.intersection(vals.keys()):
+    #         today = fields.Date.context_today(self)
+    #         for rec in self:
+    #             # 1) Si está pagada o total 0 → marcar pagada
+    #             if rec.invoice_payment_state == 'paid' or float_is_zero(
+    #                     rec.amount_total, precision_rounding=rec.currency_id.rounding
+    #             ):
+    #                 rec.mark_as_paid()
+    #
+    #             # 2) Si el contrato está en estados X y no puede reactivarse → cortar
+    #             if rec.subscription_id and rec.subscription_id.subscription_state in ['3_progress', '9_to_install']:
+    #                 if not rec.subscription_id._can_reactivate_service():
+    #                     rec.subscription_id.action_set_subscription_state_cut()
+    #
+    #             # 3) Si reversada → verificación
+    #             if rec.invoice_payment_state == 'reversed':
+    #                 rec.quintil_tax_verificate()
+    #
+    #             # 4) State upcoming/pending
+    #             if rec.start and rec.start > today:
+    #                 rec.state = 'upcoming'
+    #             else:
+    #                 # evita pisar si ya quedó pagada por mark_as_paid()
+    #                 if rec.invoice_payment_state != 'paid' and not float_is_zero(
+    #                         rec.amount_total, precision_rounding=rec.currency_id.rounding
+    #                 ):
+    #                     rec.state = 'pending'
+    #
+    #     return res
 
 
 
@@ -238,8 +286,28 @@ class SubscriptionInstallment(models.Model):
             # old_state = rec.state
             if (rec.subscription_id.quintil_flag and
                     not rec.is_installation_fee and
-                    not rec.is_overdue_fee):
+                    not rec.is_overdue_fee and rec.name.startswith('2') and rec.invoice_payment_state == 'paid'):
+                rec.last_quintil_id = rec.subscription_id.quintil_id.id
+                rec.last_plan_id = rec.subscription_id.sale_plan_id.id
+                rec.paid_with_quintil = True
                 rec.subscription_id.update_subsidy_months_count()
+                if rec.subscription_id.partner_id.total_subsidy_months >= 36:
+                    rec.subscription_id.quintil_flag = False
+                    rec.subscription_id.quintil_id = False
+                    rec.subscription_id.action_change_plan()
+                # volver a poner quintil y flag y plan anterior
+            if rec.invoice_payment_state == 'reversed' and rec.last_quintil_id:
+                rec.subscription_id.quintil_flag = True
+                rec.subscription_id.quintil_id = rec.last_quintil_id.id
+                rec.subscription_id.sale_plan_id = rec.last_plan_id.id
+                rec.paid_with_quintil = False
+                rec.subscription_id.update_subsidy_months_count()
+                if rec.subscription_id.partner_id.total_subsidy_months < 36:
+                    rec.subscription_id.quintil_flag = True
+                    rec.subscription_id.quintil_id = rec.last_quintil_id.id or rec.subscription_id.quintil_id.id
+                    rec.subscription_id.sale_plan_id = rec.last_plan_id.id or rec.subscription_id.sale_plan_id.id
+
+
 
     def _create_installation_service(self):
         """Crear tarea de servicio cuando se paga la instalación"""
@@ -637,8 +705,8 @@ class SubscriptionInstallment(models.Model):
                         'price_unit': installment.amount_internet,
                         'account_id': internet_product.property_account_income_id.id or internet_product.categ_id.property_account_income_categ_id.id or income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
-                        'discount': installment.promotion_discount_percent,
-                        'discount_code_id': code_discount.id,
+                        # 'discount': installment.promotion_discount_percent,
+                        # 'discount_code_id': code_discount.id,
                     }))
                     total_911 += installment.amount_internet * (tax_911_product.lst_price/100)
                     total_red_cross += installment.amount_internet * (tax_red_cross_product.lst_price/100)
@@ -651,8 +719,8 @@ class SubscriptionInstallment(models.Model):
                         'price_unit': installment.amount_tv,
                         'account_id': tv_product.property_account_income_id.id or tv_product.categ_id.property_account_income_categ_id.id or income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
-                        'discount': installment.promotion_discount_percent,
-                        'discount_code_id': code_discount.id,
+                        # 'discount': installment.promotion_discount_percent,
+                        # 'discount_code_id': code_discount.id,
                     }))
 
                 if installment.amount_sop > 0:
@@ -663,8 +731,8 @@ class SubscriptionInstallment(models.Model):
                         'price_unit': installment.amount_sop,
                         'account_id': sop_product.property_account_income_id.id or sop_product.categ_id.property_account_income_categ_id.id or income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
-                        'discount': installment.promotion_discount_percent,
-                        'discount_code_id': code_discount.id,
+                        # 'discount': installment.promotion_discount_percent,
+                        # 'discount_code_id': code_discount.id,
                     }))
 
         if total_911 > 0:
@@ -880,6 +948,10 @@ class SubscriptionInstallment(models.Model):
                 self.tax_911 = price_dict['duo']['amount_911_duo']
                 self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
                 self.amount_total = price_dict['duo']['total_duo']
+
+    def set_paid_with_quintil(self):
+        for record in self:
+            record.paid_with_quintil = True
 
     def _get_oldest_unpaid_installment(self):
         """Devuelve la cuota pendiente/mora más antigua de este contrato."""

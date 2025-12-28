@@ -21,6 +21,8 @@
             <field name="inscribed" position="after">
                 <field name="quintil_id"/>
                 <field name="subsidy_months"/>
+                <field name="subsidy_months_old"/>
+                <field name="total_subsidy_months"/>
             </field>
         </field>
     </record>

@@ -38,8 +38,11 @@ class SaleOrder(models.Model):
         comodel_name='cable.caribe.quintil',
         string='Quintil',
         store=True)
-    subsidy_months = fields.Integer(string="Meses de subsidio")
+    subsidy_months = fields.Integer(string="Meses de subsidio", related='partner_id.subsidy_months', store=True)
     subsidy_months_old = fields.Integer(string="Meses de subsidio anterior")
+    total_subsidy_months = fields.Integer(string="Total de meses subsidio", related='partner_id.total_subsidy_months',
+                                          help="Anterior y nuevo", store=True)
+
     alert_flag = fields.Boolean(
         string='seleccionar quintil?',
         required=False)
@@ -845,23 +848,17 @@ class SaleOrder(models.Model):
     def update_subsidy_months_count(self):
         """Actualizar contador de meses de subsidio pagados"""
         for record in self:
-            if not record.quintil_flag:
-                continue
-
             # Contar cuotas de servicio pagadas (excluyendo instalación)
             paid_service_installments = self.env['subscription.installment'].search_count([
                 ('subscription_id', '=', record.id),
                 ('state', '=', 'paid'),
-                ('name', '!=', '100000'),  # Excluir instalación
+                ('name', 'like', '2%'),  # Excluir instalación
                 ('is_installation_fee', '=', False),
-                ('is_overdue_fee', '=', False)  # Excluir moras
+                ('is_overdue_fee', '=', False),
+                ('paid_with_quintil', '=', True)# Excluir moras
             ])
-
             # Actualizar contador
-            record.subsidy_months = paid_service_installments + record.subsidy_months
-
-            _logger.info(
-                f"Suscripción {record.contract_number}: {paid_service_installments} cuotas pagadas de subsidio")
+            record.partner_id.subsidy_months = paid_service_installments
 
     def _record_display_name(self):
         """Controla cómo se muestran las órdenes en los Many2one"""
@@ -1101,6 +1098,7 @@ class SaleOrder(models.Model):
             tax_911 = price_dict['simple']['amount_911']
             tax_red_cross = price_dict['simple']['amount_red_cross']
             amount_total = price_dict['simple']['total']
+            subtotal = price_dict['simple']['subtotal']
         else:
             amount_tv = price_dict['duo']['tv_amount_duo']
             amount_internet = price_dict['duo']['internet_amount_duo']
@@ -1109,6 +1107,7 @@ class SaleOrder(models.Model):
             tax_911 = price_dict['duo']['amount_911_duo']
             tax_red_cross = price_dict['duo']['amount_red_cross_duo']
             amount_total = price_dict['duo']['total_duo']
+            subtotal = price_dict['duo']['subtotal_duo']
         date_str_number = date.strftime("%Y%m%d")
         vals = {
             'name': f"20{date_str_number}",
@@ -1129,9 +1128,36 @@ class SaleOrder(models.Model):
             'tax_red_cross': tax_red_cross,
             'amount_total': float_round(int(amount_total), 2),
         }
+        promotion_result = self._apply_promotion_discount_auto(subtotal, 0)
+        service_total = promotion_result['final_amount']
+        has_promotion = promotion_result['has_promotion']
+        if has_promotion:
+            discount_factor = (1 - (promotion_result['discount_percent'] / 100.0))
+            vals['amount_internet'] = amount_internet * discount_factor
+            vals['amount_tv'] = amount_tv * discount_factor
+            vals['amount_sop'] = amount_sop * discount_factor
+            vals['tax_911'] = tax_911 * discount_factor
+            vals['tax_red_cross'] = tax_red_cross * discount_factor
+            vals['tax_iva'] = tax_iva * discount_factor
+
+            final_total = service_total + vals['tax_iva'] + vals['tax_911'] + vals['tax_red_cross']
+            vals['amount_total'] = float_round(int(final_total), 2)
+
+            if (self.promotion_id
+                    and self.promotion_id.promo_type == 'disc'
+                    and final_total == 0):
+                vals.update({
+                    'state': 'paid',
+                    'payment_date': fields.Date.today(),
+                })
+
+            if has_promotion:
+                vals.update({
+                    'promotion_discount_percent': promotion_result['discount_percent'],
+                    'promotion_discount_amount': promotion_result['discount_amount'],
+                    'amount_before_promotion': promotion_result['original_amount'],
+                })
         quote = self.env['subscription.installment'].create(vals)
-        if start > fields.Date.today():
-            quote.write({'state': 'upcoming'})
         return quote
 
 

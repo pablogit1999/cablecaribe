@@ -91,6 +91,8 @@
                             <field name="end"/>
                             <field name="due"/>
                             <field name="month_index"/>
+                            <field name="paid_with_quintil"/>
+                            <button name="set_paid_with_quintil" string="Pago con Quintil" type="object"/>
                         </group>
                     </group>
 
