@@ -458,6 +458,7 @@ class SubscriptionInstallment(models.Model):
             ('start', '<=', cutoff_date),  # Cuotas que ya deberían estar pagadas según la fecha de corte
             ('is_installation_fee', '=', False),
             ('is_overdue_fee', '=', False),
+            ('name', 'like', '2%'), #solo cuotas mensuales
             # ('start','>=','01/12/2025'),# No aplicar mora a instalaciones
             # ('id', '=', self.id)
         ])

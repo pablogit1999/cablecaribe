@@ -1304,7 +1304,7 @@ class SaleOrder(models.Model):
     def action_set_subscription_state_progress(self):
         """3_progress"""
         for order in self:
-            if order.subscription_state != '9_to_install':
+            if order.subscription_state in ['8_cut', '10_to_reinstall']:
                 order.reactivate_contract_and_recompute_installments()
             order.subscription_state = '3_progress'
             company = self.company_id or self.env.company
@@ -1552,14 +1552,16 @@ class SaleOrder(models.Model):
             # Redondeo (ajusta a la moneda)
             currency = order.currency_id
             new_amount = currency.round(new_amount)
+            old_amount = current_inst.amount_total
 
-            if current_inst:
-                old_amount = current_inst.amount_total
-                current_inst.write({
-                    'adjust_amount': new_amount,
-                })
-                current_inst._onchange_amount_total()
-            else:
+            # if current_inst:
+            #     old_amount = current_inst.amount_total
+            #     current_inst.write({
+            #         'adjust_amount': new_amount,
+            #     })
+            #     current_inst._onchange_amount_total()
+            # else:
+            if order.subscription_state != '3_progress':
 
                 # Si no existe la cuota del mes actual, la creas
                 quote = order.create_month_quote(
@@ -1568,8 +1570,12 @@ class SaleOrder(models.Model):
                     order.quintil_flag,
                     order.quintil_id
                 )
+                new_amount = (monthly_rate / days_in_month) * days_remaining
                 quote.write({
+                    'installment_observation': 'CUOTA MENSUAL PROPORCIONAL',
+                    'start': today,
                     'adjust_amount': new_amount,
+                    'state': 'mora',
                 })
                 quote._onchange_amount_total()
                 old_amount = 0.0
@@ -1593,7 +1599,7 @@ class SaleOrder(models.Model):
                       'canceled_count': canceled_count,
                   }
 
-            order.message_post(body=msg)
+            order.message_post(body=Markup(msg))
 
     def action_set_subscription_state_to_install(self):
         """9_to_install"""
