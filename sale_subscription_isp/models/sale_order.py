@@ -39,7 +39,7 @@ class SaleOrder(models.Model):
         string='Quintil',
         store=True)
     subsidy_months = fields.Integer(string="Meses de subsidio", related='partner_id.subsidy_months', store=True)
-    subsidy_months_old = fields.Integer(string="Meses de subsidio anterior")
+    subsidy_months_old = fields.Integer(string="Meses de subsidio anterior", related='partner_id.subsidy_months_old')
     total_subsidy_months = fields.Integer(string="Total de meses subsidio", related='partner_id.total_subsidy_months',
                                           help="Anterior y nuevo", store=True)
 
@@ -1299,6 +1299,23 @@ class SaleOrder(models.Model):
         subscriptions = self.search([('subscription_state', 'in', ['8_cut']), ('is_onu_olt_cut','=', False)])
         for subscription in subscriptions:
             subscription.with_delay().action_set_subscription_state_cut()
+
+    def mass_create_quote(self):
+        today = fields.Date.context_today(self)
+        next_month = today + relativedelta(months=1)
+        first_day = next_month.replace(day=1)
+        last_day = next_month.replace(day=31)
+        subscriptions_in_progress = self.search([('subscription_state', 'in', ['3_progress'])])
+        subscriptions_without_quote = self.env['sale.order']
+        INSTALLMENTS = self.env['subscription.installment']
+        for sub in subscriptions_in_progress:
+            installments = INSTALLMENTS.search([('subscription_id', '=', sub.id), ('start', '>=', first_day), ('start', '<=', last_day)])
+            if installments:
+                continue
+            else:
+                subscriptions_without_quote |= sub
+        for subscription in subscriptions_without_quote:
+            subscription.create_next_quotes(3)
 
 
     def action_set_subscription_state_progress(self):
