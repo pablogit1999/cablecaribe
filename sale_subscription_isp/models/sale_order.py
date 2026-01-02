@@ -1304,7 +1304,7 @@ class SaleOrder(models.Model):
         today = fields.Date.context_today(self)
         next_month = today + relativedelta(months=1)
         first_day = next_month.replace(day=1)
-        last_day = next_month.replace(day=31)
+        last_day = next_month + relativedelta(day=31)
         subscriptions_in_progress = self.search([('subscription_state', 'in', ['3_progress'])])
         subscriptions_without_quote = self.env['sale.order']
         INSTALLMENTS = self.env['subscription.installment']
@@ -1316,6 +1316,18 @@ class SaleOrder(models.Model):
                 subscriptions_without_quote |= sub
         for subscription in subscriptions_without_quote:
             subscription.create_next_quotes(3)
+
+    def mass_set_quote_state(self):
+        today = fields.Date.context_today(self)
+        first_day = today.replace(day=1)
+        last_day = today + relativedelta(day=31)
+        subscriptions_in_progress = self.search([('subscription_state', 'in', ['3_progress'])])
+        INSTALLMENTS = self.env['subscription.installment']
+        for sub in subscriptions_in_progress:
+            installments = INSTALLMENTS.search([('subscription_id', '=', sub.id), ('start', '>=', first_day), ('start', '<=', last_day),
+                                                ('state', '=' ,'upcoming')])
+            installments.write({'state':'pending'})
+
 
 
     def action_set_subscription_state_progress(self):
