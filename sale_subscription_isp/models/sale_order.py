@@ -1465,10 +1465,10 @@ class SaleOrder(models.Model):
             new_amount = (tarifa / days_in_month) * used_days_calc
 
             # 4) Guardar
-            installment.write({
-                "adjust_amount": new_amount,
-            })
-            installment._onchange_amount_total()
+            # installment.write({
+            #     "adjust_amount": new_amount,
+            # })
+            # installment._onchange_amount_total()
 
 
 
@@ -1590,24 +1590,24 @@ class SaleOrder(models.Model):
             #     })
             #     current_inst._onchange_amount_total()
             # else:
-            if order.subscription_state != '3_progress':
-
-                # Si no existe la cuota del mes actual, la creas
-                quote = order.create_month_quote(
-                    order.amount_total_plan,  # o sub.amount_total_plan si prefieres
-                    today.strftime("%d/%m/%Y"),
-                    order.quintil_flag,
-                    order.quintil_id
-                )
-                new_amount = (monthly_rate / days_in_month) * days_remaining
-                quote.write({
-                    'installment_observation': 'CUOTA MENSUAL PROPORCIONAL',
-                    'start': today,
-                    'adjust_amount': new_amount,
-                    'state': 'mora',
-                })
-                quote._onchange_amount_total()
-                old_amount = 0.0
+            # if order.subscription_state != '3_progress':
+            #
+            #     # Si no existe la cuota del mes actual, la creas
+            #     quote = order.create_month_quote(
+            #         order.amount_total_plan,  # o sub.amount_total_plan si prefieres
+            #         today.strftime("%d/%m/%Y"),
+            #         order.quintil_flag,
+            #         order.quintil_id
+            #     )
+            #     new_amount = (monthly_rate / days_in_month) * days_remaining
+            #     quote.write({
+            #         'installment_observation': 'CUOTA MENSUAL PROPORCIONAL',
+            #         'start': today,
+            #         'adjust_amount': new_amount,
+            #         'state': 'mora',
+            #     })
+            #     quote._onchange_amount_total()
+            #     old_amount = 0.0
 
             # 5) Message post (sin HTML)
             msg = _(

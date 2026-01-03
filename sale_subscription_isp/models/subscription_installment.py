@@ -138,13 +138,13 @@ class SubscriptionInstallment(models.Model):
     last_quintil_id = fields.Many2one('cable.caribe.quintil')
     last_plan_id = fields.Many2one('smartolt.plan')
 
-    @api.onchange('product_id')
+    @api.onchange('product_id' ,'product_qty')
     def _onchange_product_id(self):
         self.name = "400000"
         self.installment_observation = self.product_id.name
         self.product_price = self.product_id.list_price
-        self.tax_iva =  self.product_price * 0.13
-        self.amount_total = self.product_price + self.tax_iva
+        self.tax_iva =  (self.product_price * self.product_qty) * 0.13
+        self.amount_total = (self.product_price * self.product_qty) + self.tax_iva
         self.partner_id = self.subscription_id.partner_id
         self.contract_number = self.subscription_id.contract_number
         if self.product_id.default_code == 'CAMBIO':
@@ -219,6 +219,45 @@ class SubscriptionInstallment(models.Model):
             if reactive and rec.subscription_id.subscription_state == '8_cut':
                 # No hay más moras pendientes, reactivar servicio
                 rec.subscription_id.action_set_subscription_state_progress()
+
+    def mark_as_pending(self):
+        """Marcar cuota como pendiente, linkear factura y referencia"""
+        for rec in self:
+            rec.state = 'pending'
+            rec.payment_date = False
+            rec.quintil_tax_verificate()
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.action_set_subscription_state_progress()
+            if not reactive:
+                rec.subscription_id.action_set_subscription_state_cut()
+
+    def mark_as_cancelled(self):
+        """Marcar cuota como cancelada, linkear factura y referencia"""
+        for rec in self:
+            rec.state = 'cancelled'
+            rec.payment_date = False
+            rec.quintil_tax_verificate()
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.action_set_subscription_state_progress()
+            if not reactive:
+                rec.subscription_id.action_set_subscription_state_cut()
+
+    def mark_as_upcoming(self):
+        """Marcar cuota como upcoming, linkear factura y referencia"""
+        for rec in self:
+            rec.state = 'upcoming'
+            rec.payment_date = False
+            rec.quintil_tax_verificate()
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.action_set_subscription_state_progress()
+            if not reactive:
+                rec.subscription_id.action_set_subscription_state_cut()
 
 
     @api.constrains('invoice_payment_state')
@@ -891,6 +930,10 @@ class SubscriptionInstallment(models.Model):
 
     def adjust_value(self):
         view = self.env.ref('sale_subscription_isp.view_subscription_adjust_value_form')
+        ctx = dict(self.env.context,
+                   create=False,
+                   edit=True,
+                   delete=False)
         return {
             'type': 'ir.actions.act_window',
             'name': 'Mi formulario',
@@ -899,10 +942,15 @@ class SubscriptionInstallment(models.Model):
             'view_id': view.id,
             'target': 'new',
             'res_id': self.id,
+            'context': ctx,
         }
 
     def assign_invoice(self):
         view = self.env.ref('sale_subscription_isp.view_subscription_assign_invoice_form')
+        ctx = dict(self.env.context,
+                   create=False,
+                   edit=True,
+                   delete=False)
         return {
             'type': 'ir.actions.act_window',
             'name': 'Mi formulario',
@@ -911,6 +959,7 @@ class SubscriptionInstallment(models.Model):
             'view_id': view.id,
             'target': 'new',
             'res_id': self.id,
+            'context': ctx,
         }
 
     @api.onchange('amount_total','adjust_amount')
@@ -949,6 +998,23 @@ class SubscriptionInstallment(models.Model):
                 self.tax_911 = price_dict['duo']['amount_911_duo']
                 self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
                 self.amount_total = price_dict['duo']['total_duo']
+
+    def action_open_installment_form(self):
+        self.ensure_one()
+        ctx = dict(self.env.context,
+                   create=False,
+                   edit=False,
+                   delete=False)
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Detalle',
+            'res_model': self._name,
+            'res_id': self.id,
+            'views': [(self.env.ref('sale_subscription_isp.view_subscription_installment_form').id, 'form')],
+            'view_mode': 'form',
+            'target': 'current',
+            'context': ctx,
+        }
 
     def set_paid_with_quintil(self):
         for record in self:
