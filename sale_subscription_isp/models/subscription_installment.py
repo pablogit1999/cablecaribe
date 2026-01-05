@@ -78,6 +78,7 @@ class SubscriptionInstallment(models.Model):
     # ]
     installment_observation = fields.Char(string="Observación", compute="_compute_installment_observation",
                                           store=True, help="Descripción automática del tipo de cuota")
+    custom_installment_observation = fields.Char(string='Observación Personalizada')
     balance = fields.Float('Saldo', compute='compute_balance_advance', store=True, help="Saldo de la cuota")
     advance = fields.Float('Abono', compute='compute_balance_advance', store=True,)
     invoice_payment_state = fields.Selection(
@@ -167,7 +168,7 @@ class SubscriptionInstallment(models.Model):
             self.end = self.start
             self.due = self.start
 
-    @api.depends('name', 'is_installation_fee', 'is_overdue_fee')
+    @api.depends('name', 'is_installation_fee', 'is_overdue_fee' , 'custom_installment_observation')
     def _compute_installment_observation(self):
         """Calcular observación automática según el tipo de cuota"""
         for record in self:
@@ -182,6 +183,8 @@ class SubscriptionInstallment(models.Model):
                     record.installment_observation = record.product_id.name
             else:
                 record.installment_observation = "CUOTA GENERAL"
+            if record.custom_installment_observation:
+                record.installment_observation = record.custom_installment_observation
 
     @api.depends('name')
     def _compute_is_installation_fee(self):
