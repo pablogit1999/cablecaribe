@@ -283,6 +283,8 @@ class CashboxSession(models.Model):
         for record in self:
             if record.payment_ids:
                 raise UserError("No puede eliminar una caja con movimientos")
+        result = super().unlink()
+        return result
 
 
 

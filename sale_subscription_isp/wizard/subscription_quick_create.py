@@ -15,6 +15,16 @@ class SubscriptionQuickCreate(models.TransientModel):
     _description = "Creación rápida de suscripción con cliente"
     _rec_name = 'vat'
 
+    def default_get_promotion(self):
+        days = self.env.company.days_begin_month_promotion or 0
+        if fields.Date.context_today(self) < fields.Date.context_today(self).replace(day=days):
+            return self.env['subscription.promotion'].search([('is_currently_active', '=', True),
+                                                              ('active','=', True),
+                                                              ('default_promotion_begin_month', '=', True)], limit=1)
+        else:
+            return self.env['subscription.promotion'].search([('is_currently_active', '=', True),
+                                                              ('active','=', True),('default_promotion_end_month', '=', True)], limit=1)
+
     # Datos del cliente
     partner_name = fields.Char(string="Nombre del Cliente", required=False)
     partner_id = fields.Many2one(comodel_name='res.partner', string="Cliente")
@@ -118,7 +128,8 @@ class SubscriptionQuickCreate(models.TransientModel):
     promotion_id = fields.Many2one(
         'subscription.promotion',
         string='Promoción',
-        domain=[('active', '=', True), ('is_currently_active', '=', True)]
+        domain=[('active', '=', True), ('is_currently_active', '=', True)],
+        default=default_get_promotion,
     )
     month_free_promotion = fields.Boolean(
         related='promotion_id.month_free',
@@ -163,6 +174,13 @@ class SubscriptionQuickCreate(models.TransientModel):
     has_contract = fields.Boolean(
         string='Tiene contrato',
         required=False)
+
+    user_id = fields.Many2one(
+        comodel_name='res.users',
+        string="Vendedor",
+        domain=lambda self: "[('groups_id', '=', {}), ('share', '=', False)]".format(
+            self.env.ref("sales_team.group_sale_salesman").id
+        ))
 
     @api.model
     def default_get(self, all_fields):
@@ -339,7 +357,7 @@ class SubscriptionQuickCreate(models.TransientModel):
 
     def partner_found_write(self, partner):
         # Cliente encontrado
-        partner.geo_localize()
+        # partner.geo_localize()
         has_quintil, quintil_message = self._check_partner_quintil_status(partner)
         self.write({
             'partner_id': partner.id,
@@ -355,6 +373,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'mobile': partner.mobile,
             'street': partner.street,
             'street2': partner.street2,
+            'zone_id': partner.zone_id.id,
             'zip': partner.zip,
             'identification_id': partner.identification_id,
             'vat': partner.vat,
@@ -399,6 +418,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'mobile': self.mobile,
             'street': self.street,
             'street2': self.street2,
+            'zone_id': self.zone_id.id if self.zone_id else False,
             'city': self.city,
             'zip': self.zip,
             'country_id': self.country_id.id if self.country_id else False,
@@ -476,6 +496,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'phone': self.phone,
                 'street': self.street,
                 'street2': self.street2,
+                'zone_id': self.zone_id.id if self.zone_id else False,
                 'city': self.city,
                 'country_id': self.country_id.id,
                 'state_id': self.state_id.id,
@@ -489,7 +510,7 @@ class SubscriptionQuickCreate(models.TransientModel):
                 'partner_longitude': self.partner_longitude,
             }
             partner = self.env['res.partner'].create(partner_vals)
-        partner.geo_localize()
+        # partner.geo_localize()
         # Crear la suscripción con promoción aplicada COMPLETAMENTE
         subscription_vals = {
             'partner_id': partner.id,
@@ -507,6 +528,8 @@ class SubscriptionQuickCreate(models.TransientModel):
             'quintil_flag': self.quintil_flag,
             'sale_plan_id': self.smartolt_plan_id.id,
             'subscription_state': '9_to_install',
+            'user_id': self.user_id.id,
+
         }
 
         # self.geo_localize()

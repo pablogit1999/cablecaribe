@@ -29,6 +29,7 @@
         'views/salespeople_views.xml',
         'views/salespeople_menu.xml',
         'views/product_view.xml',
+        'views/res_config_settings_views.xml',
         'wizard/wizard_contracts_to_cut_views.xml',
     ],
     "assets": {

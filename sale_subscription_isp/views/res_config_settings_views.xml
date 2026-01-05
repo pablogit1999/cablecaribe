@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.industry.fsm.isp</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="priority" eval="75"/>  <!-- below project -->
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='order_default_values']" position="before">
+                <setting name="days_begin_month_promotion" help="Dias de promoción inicio del mes">
+                    <field name="days_begin_month_promotion"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

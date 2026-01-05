@@ -198,7 +198,9 @@
                             <field name="cutting_days"/>
                             <field name="cut_date" readonly="1"/>
                             <field name="reactivation_date" readonly="1"/>
-                            <!--                            <field name="subsidy_months_old"/>-->
+                            <field name="subsidy_months"/>
+                            <field name="subsidy_months_old"/>
+                            <field name="total_subsidy_months"/>
                         </group>
                     </group>
 
@@ -273,11 +275,10 @@
                                       string="Cuota Extraordinaria"
                                       context="{'tipo': 'DELETE'}"
                                       invisible="False"/>
-                            <field name="installment_ids" readonly="1"
-                                   context="{'form_view_ref':'sale_subscription_isp.view_subscription_installment_form'}">
+                            <field name="installment_ids" readonly="1" options="{'no_open': True}" >
                                 <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
                                       decoration-danger="state == 'cancelled'" create="false" edit="false"
-                                      delete="false">
+                                      delete="false" editable="bottom" >
                                     <field name="name"/>
                                     <field name="installment_observation"/>
                                     <field name="subscription_id" optional="hide"/>
@@ -297,6 +298,10 @@
                                             icon="fa-file-text-o"
                                             invisible="not invoice_id">
                                     </button>
+                                    <button name="action_open_installment_form"
+                                            type="object"
+                                            icon="fa-external-link"
+                                            string="Abrir"/>
                                     <field name="advance" optional="hide"/>
                                 </tree>
                             </field>
@@ -349,33 +354,9 @@
                             </group>
                         </page>
                         <page name="technical_info" string="Información Adicional">
-                            <notebook>
-                                <page string="Datos de la venta">
-                                    <group>
-                                        <field name="sale_plan_id"/>
-                                        <field name="was_imported"/>
-                                        <field name="state"/>
-                                    </group>
-                                </page>
-                                <page name="heredity_data" string="Datos Heredados">
-                                    <group>
-                                        <field name="quote_due"/>
-                                        <field name="balance_payment"/>
-                                        <field name="quote_due_flag"/>
-                                    </group>
-                                </page>
-                                <page name="promotion_details" string="Detalles de Promoción"
-                                      invisible="not promotion_id">
-                                    <group>
-                                        <group string="Promoción Aplicada">
-                                            <field name="promotion_id" readonly="1"/>
-                                        </group>
-                                    </group>
-                                    <separator string="Vista de Cuotas con Promoción Aplicada"/>
-                                    <field name="installment_ids" invisible="not promotion_id">
-                                    </field>
-                                </page>
-                            </notebook>
+                            <group>
+                                <field name="user_id"/>
+                            </group>
 
                         </page>
                         <page string="Condiciones de Contrato" name="contract_conditions">

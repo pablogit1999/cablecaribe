@@ -66,6 +66,7 @@
                             <group>
                                 <field name="street"/>
                                 <field name="street2"/>
+                                <field name="zone_id" options="{'no_create_edit': False}" placeholder="Zona..." readonly="0"/>
                                 <field name="country_id" options='{"no_open": True, "no_create": True}'/>
                                 <field name="state_id"
                                        options='{"no_open": True, "no_create": True}'
@@ -131,6 +132,7 @@
                                 <field name="next_invoice_date" invisible="1"/>
                                 <field name="quintil_flag" invisible="not can_use_quintil"/>
                                 <field name="has_contract" invisible="True"/>
+                                <field name="user_id"/>
                             </group>
                             <group string="Promociones" invisible="not promotion_activate or not partner_found">
                                 <field name="promotion_id"/>

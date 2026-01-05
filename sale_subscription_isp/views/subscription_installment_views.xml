@@ -33,10 +33,19 @@
         <field name="model">subscription.installment</field>
         <field name="priority">1</field>
         <field name="arch" type="xml">
-            <form>
+            <form edit="False">
                 <header>
                     <button name="mark_as_paid" type="object"
-                            string="Marcar como Pagado"
+                            string="Pagado"
+                            class="btn-primary" groups="sales_team.group_sale_manager"/>
+                    <button name="mark_as_pending" type="object"
+                            string="Pendiente"
+                            class="btn-primary" groups="sales_team.group_sale_manager"/>
+                    <button name="mark_as_cancelled" type="object"
+                            string="Cancelada"
+                            class="btn-primary" groups="sales_team.group_sale_manager"/>
+                    <button name="mark_as_upcoming" type="object"
+                            string="Upcoming"
                             class="btn-primary" groups="sales_team.group_sale_manager"/>
                     <button name="process_overdue_installments" type="object"
                             string="Mora"
@@ -81,6 +90,8 @@
                             <field name="subscription_state"/>
                             <field name="contract_number"/>
                             <field name="partner_id"/>
+                            <field name="product_id"/>
+                            <field name="product_qty"/>
                             <field name="original_installment_id" invisible="not is_overdue_fee"/>
                             <field name="is_overdue_fee" invisible="not is_overdue_fee"/>
                             <field name="is_installation_fee" invisible="1"/>
@@ -91,6 +102,8 @@
                             <field name="end"/>
                             <field name="due"/>
                             <field name="month_index"/>
+                            <field name="paid_with_quintil"/>
+                            <button name="set_paid_with_quintil" string="Pago con Quintil" type="object"/>
                         </group>
                     </group>
 
@@ -160,6 +173,11 @@
                         </page>
                     </notebook>
                 </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>
@@ -375,6 +393,7 @@
                     </group>
 
                     <group>
+                        <field name="product_qty"/>
                         <field name="adjust_amount" />
                         <field name="amount_total" readonly="1" force_save="1"/>
                     </group>
@@ -495,6 +514,5 @@
         <field name="view_mode">form</field>
         <field name="target">new</field>
     </record>
-
 
 </odoo>

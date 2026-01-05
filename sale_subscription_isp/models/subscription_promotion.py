@@ -55,6 +55,8 @@ class SubscriptionPromotion(models.Model):
                                help="Número máximo de veces que se puede usar esta promoción (0 = ilimitado)")
     current_usage = fields.Integer(string="Uso Actual", compute="_compute_subscription_count",
                                    help="Número actual de usos")
+    default_promotion_begin_month = fields.Boolean('Promoción por defecto inicio de mes')
+    default_promotion_end_month = fields.Boolean('Promoción por defecto fin de mes')
 
     @api.depends('date_from', 'date_end')
     def _compute_active_days(self):
@@ -68,7 +70,7 @@ class SubscriptionPromotion(models.Model):
 
     @api.depends('date_from', 'date_end', 'active')
     def _compute_currently_active(self):
-        today = fields.Date.today()
+        today = fields.Date.context_today(self)
         for record in self:
             if (record.active and
                     record.date_from and record.date_end and

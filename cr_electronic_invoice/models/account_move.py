@@ -614,7 +614,7 @@ class AccountInvoiceElectronic(models.Model):
         in_invoices = self.env['account.move'].search(
             [
                 ('move_type', '=', 'in_invoice'),
-                ('tipo_documento', '=', 'FEC'),
+                ('tipo_documento', 'in', ['FEC', 'CCE', 'CPCE', 'RCE']),
                 ('state', '=', 'posted'),
                 ('state_tributacion', 'in', ['procesando', 'ne', 'error'])
             ],
@@ -922,8 +922,8 @@ class AccountInvoiceElectronic(models.Model):
                             response_json = api_facturae.get_clave_hacienda(inv,
                                                                             tipo_documento,
                                                                             sequence,
-                                                                            inv.company_id.sucursal_MR,
-                                                                            inv.company_id.terminal_MR)
+                                                                            inv.journal_id.sucursal,
+                                                                            inv.journal_id.terminal)
 
                             inv.consecutive_number_receiver = response_json.get(
                                 'consecutivo')

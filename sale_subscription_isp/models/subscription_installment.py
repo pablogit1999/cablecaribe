@@ -17,6 +17,7 @@ from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltA
 class SubscriptionInstallment(models.Model):
     _name = "subscription.installment"
     _description = "Cuota de suscripción (pendiente/pagada)"
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = "is_overdue_fee desc, start asc"
 
     name = fields.Char(string="No. Cuota", required=True)
@@ -25,9 +26,9 @@ class SubscriptionInstallment(models.Model):
     subscription_state = fields.Selection(related='subscription_id.subscription_state', string='Estado de la subscripción', store=True)
     contract_number = fields.Char(string="No. Contrato", required=True)
     partner_id = fields.Many2one('res.partner', string="Cliente", required=True)
-    start = fields.Date(string="Periodo Desde", required=True)
-    end = fields.Date(string="Hasta", required=True)
-    due = fields.Date(string="Fecha de vencimiento", required=True)
+    start = fields.Date(string="Periodo Desde", required=True, tracking=True)
+    end = fields.Date(string="Hasta", required=True, tracking=True)
+    due = fields.Date(string="Fecha de vencimiento", required=True, tracking=True)
     month_index = fields.Integer(string="Mes #", help="Mes ordinal desde inicio del contrato")
     amount_internet = fields.Monetary(string="Base Internet", currency_field='currency_id')
     amount_tv = fields.Monetary(string="Base TV", currency_field='currency_id')
@@ -35,7 +36,7 @@ class SubscriptionInstallment(models.Model):
     tax_iva = fields.Monetary(string="IVA 13%", currency_field='currency_id')
     tax_911 = fields.Monetary(string="Impuesto 911", currency_field='currency_id')
     tax_red_cross = fields.Monetary(string="Cruz Roja", currency_field='currency_id')
-    amount_total = fields.Monetary(string="Total cliente", currency_field='currency_id')
+    amount_total = fields.Monetary(string="Total cliente", currency_field='currency_id', tracking=True)
     currency_id = fields.Many2one('res.currency', string="Moneda", required=True,
                                   default=lambda self: self.env.company.currency_id)
     state = fields.Selection([
@@ -44,11 +45,11 @@ class SubscriptionInstallment(models.Model):
         ('mora', 'En Mora'),
         ('upcoming', 'Upcoming'),
         ('cancelled', 'Cancelada')
-    ], default='pending', required=True)
-    invoice_id = fields.Many2one('account.move', string="Factura")
+    ], default='pending', required=True, tracking=True)
+    invoice_id = fields.Many2one('account.move', string="Factura", tracking=True)
     payment_ref = fields.Char(string="Referencia de pago (banco)")
     external_reference = fields.Char(string="Referencia externa (opcional)")
-    payment_date = fields.Date(string="Fecha de pago")
+    payment_date = fields.Date(string="Fecha de pago", tracking=True)
     amount_sop = fields.Monetary(string="Soporte", currency_field='currency_id')
 
     # CAMPOS PARA PROMOCIONES Y MORA
@@ -130,15 +131,20 @@ class SubscriptionInstallment(models.Model):
     new_partner_latitude = fields.Float(string='Latitud', digits=(10, 7), readonly=False)
     new_partner_longitude = fields.Float(string='Longitud', digits=(10, 7), readonly=False)
 
-    adjust_amount = fields.Float(string='Tarija', digits=(10, 7), readonly=False)
+    adjust_amount = fields.Float(string='Tarija', digits=(10, 7), readonly=False, tracking=True)
 
-    @api.onchange('product_id')
+    # usados para reversar estados de quintil
+    paid_with_quintil = fields.Boolean(string='Cuota pagada con quintil', readonly=True)
+    last_quintil_id = fields.Many2one('cable.caribe.quintil')
+    last_plan_id = fields.Many2one('smartolt.plan')
+
+    @api.onchange('product_id' ,'product_qty')
     def _onchange_product_id(self):
         self.name = "400000"
         self.installment_observation = self.product_id.name
         self.product_price = self.product_id.list_price
-        self.tax_iva =  self.product_price * 0.13
-        self.amount_total = self.product_price + self.tax_iva
+        self.tax_iva =  (self.product_price * self.product_qty) * 0.13
+        self.amount_total = (self.product_price * self.product_qty) + self.tax_iva
         self.partner_id = self.subscription_id.partner_id
         self.contract_number = self.subscription_id.contract_number
         if self.product_id.default_code == 'CAMBIO':
@@ -214,21 +220,103 @@ class SubscriptionInstallment(models.Model):
                 # No hay más moras pendientes, reactivar servicio
                 rec.subscription_id.action_set_subscription_state_progress()
 
+    def mark_as_pending(self):
+        """Marcar cuota como pendiente, linkear factura y referencia"""
+        for rec in self:
+            rec.state = 'pending'
+            rec.payment_date = False
+            rec.quintil_tax_verificate()
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.action_set_subscription_state_progress()
+            if not reactive:
+                rec.subscription_id.action_set_subscription_state_cut()
 
-    @api.constrains('invoice_payment_state', 'amount_total')
+    def mark_as_cancelled(self):
+        """Marcar cuota como cancelada, linkear factura y referencia"""
+        for rec in self:
+            rec.state = 'cancelled'
+            rec.payment_date = False
+            rec.quintil_tax_verificate()
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.action_set_subscription_state_progress()
+            if not reactive:
+                rec.subscription_id.action_set_subscription_state_cut()
+
+    def mark_as_upcoming(self):
+        """Marcar cuota como upcoming, linkear factura y referencia"""
+        for rec in self:
+            rec.state = 'upcoming'
+            rec.payment_date = False
+            rec.quintil_tax_verificate()
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.action_set_subscription_state_progress()
+            if not reactive:
+                rec.subscription_id.action_set_subscription_state_cut()
+
+
+    @api.constrains('invoice_payment_state')
     def set_quote_state(self):
         for rec in self:
             if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total,0):
                 rec.mark_as_paid()
             else:
                 if rec.subscription_id.subscription_state in ['3_progress','9_to_install']:
-                    reactive = self.subscription_id._can_reactivate_service()
+                    reactive = rec.subscription_id._can_reactivate_service()
                     if not reactive:
                         rec.subscription_id.action_set_subscription_state_cut()
+                if rec.invoice_payment_state == 'reversed':
+                    rec.quintil_tax_verificate()
                 if rec.start > fields.Date.context_today(self):
                     rec.state = 'upcoming'
                 else:
                     rec.state = 'pending'
+
+    # no se puede poner amount_total en set_quote_state porque crea un bucle
+    @api.constrains('invoice_payment_state', 'amount_total')
+    def set_quote_state_dummy(self):
+        for rec in self:
+            if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total, 0):
+                rec.mark_as_paid()
+
+    # def write(self, vals):
+    #     res = super().write(vals)
+    #
+    #     tracked = {'invoice_payment_state', 'amount_total', 'start'}
+    #     if tracked.intersection(vals.keys()):
+    #         today = fields.Date.context_today(self)
+    #         for rec in self:
+    #             # 1) Si está pagada o total 0 → marcar pagada
+    #             if rec.invoice_payment_state == 'paid' or float_is_zero(
+    #                     rec.amount_total, precision_rounding=rec.currency_id.rounding
+    #             ):
+    #                 rec.mark_as_paid()
+    #
+    #             # 2) Si el contrato está en estados X y no puede reactivarse → cortar
+    #             if rec.subscription_id and rec.subscription_id.subscription_state in ['3_progress', '9_to_install']:
+    #                 if not rec.subscription_id._can_reactivate_service():
+    #                     rec.subscription_id.action_set_subscription_state_cut()
+    #
+    #             # 3) Si reversada → verificación
+    #             if rec.invoice_payment_state == 'reversed':
+    #                 rec.quintil_tax_verificate()
+    #
+    #             # 4) State upcoming/pending
+    #             if rec.start and rec.start > today:
+    #                 rec.state = 'upcoming'
+    #             else:
+    #                 # evita pisar si ya quedó pagada por mark_as_paid()
+    #                 if rec.invoice_payment_state != 'paid' and not float_is_zero(
+    #                         rec.amount_total, precision_rounding=rec.currency_id.rounding
+    #                 ):
+    #                     rec.state = 'pending'
+    #
+    #     return res
 
 
 
@@ -237,8 +325,28 @@ class SubscriptionInstallment(models.Model):
             # old_state = rec.state
             if (rec.subscription_id.quintil_flag and
                     not rec.is_installation_fee and
-                    not rec.is_overdue_fee):
+                    not rec.is_overdue_fee and rec.name.startswith('2') and rec.invoice_payment_state == 'paid'):
+                rec.last_quintil_id = rec.subscription_id.quintil_id.id
+                rec.last_plan_id = rec.subscription_id.sale_plan_id.id
+                rec.paid_with_quintil = True
                 rec.subscription_id.update_subsidy_months_count()
+                if rec.subscription_id.partner_id.total_subsidy_months >= 36:
+                    rec.subscription_id.quintil_flag = False
+                    rec.subscription_id.quintil_id = False
+                    rec.subscription_id.action_change_plan()
+                # volver a poner quintil y flag y plan anterior
+            if rec.invoice_payment_state == 'reversed' and rec.last_quintil_id:
+                rec.subscription_id.quintil_flag = True
+                rec.subscription_id.quintil_id = rec.last_quintil_id.id
+                rec.subscription_id.sale_plan_id = rec.last_plan_id.id
+                rec.paid_with_quintil = False
+                rec.subscription_id.update_subsidy_months_count()
+                if rec.subscription_id.partner_id.total_subsidy_months < 36:
+                    rec.subscription_id.quintil_flag = True
+                    rec.subscription_id.quintil_id = rec.last_quintil_id.id or rec.subscription_id.quintil_id.id
+                    rec.subscription_id.sale_plan_id = rec.last_plan_id.id or rec.subscription_id.sale_plan_id.id
+
+
 
     def _create_installation_service(self):
         """Crear tarea de servicio cuando se paga la instalación"""
@@ -389,6 +497,7 @@ class SubscriptionInstallment(models.Model):
             ('start', '<=', cutoff_date),  # Cuotas que ya deberían estar pagadas según la fecha de corte
             ('is_installation_fee', '=', False),
             ('is_overdue_fee', '=', False),
+            ('name', 'like', '2%'), #solo cuotas mensuales
             # ('start','>=','01/12/2025'),# No aplicar mora a instalaciones
             # ('id', '=', self.id)
         ])
@@ -636,8 +745,8 @@ class SubscriptionInstallment(models.Model):
                         'price_unit': installment.amount_internet,
                         'account_id': internet_product.property_account_income_id.id or internet_product.categ_id.property_account_income_categ_id.id or income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
-                        'discount': installment.promotion_discount_percent,
-                        'discount_code_id': code_discount.id,
+                        # 'discount': installment.promotion_discount_percent,
+                        # 'discount_code_id': code_discount.id,
                     }))
                     total_911 += installment.amount_internet * (tax_911_product.lst_price/100)
                     total_red_cross += installment.amount_internet * (tax_red_cross_product.lst_price/100)
@@ -650,8 +759,8 @@ class SubscriptionInstallment(models.Model):
                         'price_unit': installment.amount_tv,
                         'account_id': tv_product.property_account_income_id.id or tv_product.categ_id.property_account_income_categ_id.id or income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
-                        'discount': installment.promotion_discount_percent,
-                        'discount_code_id': code_discount.id,
+                        # 'discount': installment.promotion_discount_percent,
+                        # 'discount_code_id': code_discount.id,
                     }))
 
                 if installment.amount_sop > 0:
@@ -662,8 +771,8 @@ class SubscriptionInstallment(models.Model):
                         'price_unit': installment.amount_sop,
                         'account_id': sop_product.property_account_income_id.id or sop_product.categ_id.property_account_income_categ_id.id or income_account.id,
                         'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
-                        'discount': installment.promotion_discount_percent,
-                        'discount_code_id': code_discount.id,
+                        # 'discount': installment.promotion_discount_percent,
+                        # 'discount_code_id': code_discount.id,
                     }))
 
         if total_911 > 0:
@@ -821,6 +930,10 @@ class SubscriptionInstallment(models.Model):
 
     def adjust_value(self):
         view = self.env.ref('sale_subscription_isp.view_subscription_adjust_value_form')
+        ctx = dict(self.env.context,
+                   create=False,
+                   edit=True,
+                   delete=False)
         return {
             'type': 'ir.actions.act_window',
             'name': 'Mi formulario',
@@ -829,10 +942,15 @@ class SubscriptionInstallment(models.Model):
             'view_id': view.id,
             'target': 'new',
             'res_id': self.id,
+            'context': ctx,
         }
 
     def assign_invoice(self):
         view = self.env.ref('sale_subscription_isp.view_subscription_assign_invoice_form')
+        ctx = dict(self.env.context,
+                   create=False,
+                   edit=True,
+                   delete=False)
         return {
             'type': 'ir.actions.act_window',
             'name': 'Mi formulario',
@@ -841,6 +959,7 @@ class SubscriptionInstallment(models.Model):
             'view_id': view.id,
             'target': 'new',
             'res_id': self.id,
+            'context': ctx,
         }
 
     @api.onchange('amount_total','adjust_amount')
@@ -879,6 +998,27 @@ class SubscriptionInstallment(models.Model):
                 self.tax_911 = price_dict['duo']['amount_911_duo']
                 self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
                 self.amount_total = price_dict['duo']['total_duo']
+
+    def action_open_installment_form(self):
+        self.ensure_one()
+        ctx = dict(self.env.context,
+                   create=False,
+                   edit=False,
+                   delete=False)
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Detalle',
+            'res_model': self._name,
+            'res_id': self.id,
+            'views': [(self.env.ref('sale_subscription_isp.view_subscription_installment_form').id, 'form')],
+            'view_mode': 'form',
+            'target': 'current',
+            'context': ctx,
+        }
+
+    def set_paid_with_quintil(self):
+        for record in self:
+            record.paid_with_quintil = True
 
     def _get_oldest_unpaid_installment(self):
         """Devuelve la cuota pendiente/mora más antigua de este contrato."""
