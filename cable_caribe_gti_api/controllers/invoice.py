@@ -120,7 +120,7 @@ class InvoiceImpl:
                         [('name', '=', invoice), ('start', '<=', fields.Date.today()),
                          ('state', 'in', ['mora', 'pending']), ('contract_number', '=', vat)], limit=1)
                     if len(quotes) == 1:
-                        response_data = quotes.partner_id.name
+                        response_data = quotes.subscription_id.partner_id.name
             except Exception as e:
                 response_data = ''
                 "invalid user {}".format(e)
