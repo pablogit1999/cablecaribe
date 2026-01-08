@@ -285,7 +285,8 @@ class SubscriptionInstallment(models.Model):
     def set_quote_state_dummy(self):
         for rec in self:
             if rec.invoice_payment_state == 'paid' or float_is_zero(rec.amount_total, 0):
-                rec.mark_as_paid()
+                rec.state = 'paid'
+                    # rec.mark_as_paid()
 
     # def write(self, vals):
     #     res = super().write(vals)
