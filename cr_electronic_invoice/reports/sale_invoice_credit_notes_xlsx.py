@@ -92,16 +92,28 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sheet.write(row, 8, line.get('contract_name') or '', format_text)
             sheet.write(row, 9, line.get('partner_name') or '', format_text_name)
             sheet.write(row, 10, line.get('state') or '', format_text)
-            col11 = float(line.get('consu_price_unit', 0.0))        # Tarifa TV
-            col12 = float(line.get('price_internet', 0.0))          # Tarifa Internet (por ahora 0.0 si no la usas)
-            col13 = float(line.get('price_subscription', 0.0))     # Instalación / Traslado
-            col14 = float(line.get('price_911', 0.0))              # 911
-            col15 = float(line.get('price_cruz_roja', 0.0))        # Cruz Roja
-            col16 = float(line.get('price_mora', 0.0))             # Mora
-            col17 = float(line.get('price_soporte', 0.0))          # Soporte y Mant.
-            col18 = float(line.get('others_amount', 0.0))          # Otros
-            col20 = float(line.get('iva_0', 0.0))                  # IVA 0% (base exenta)
-            col21 = float(line.get('iva_13', 0.0))                 # IVA 13%
+            val_col11 = float(line.get('consu_price_unit', 0.0))
+            col11 = -val_col11 if line.get('tipo_documento') == 'Nota de Crédito' else val_col11# Tarifa TV
+            val_col12 = float(line.get('price_internet', 0.0))
+            col12 = -val_col12 if line.get('tipo_documento') == 'Nota de Crédito' else val_col12  # Tarifa Internet
+            val_col13 = float(line.get('price_subscription', 0.0))
+            col13 = -val_col13 if line.get('tipo_documento') == 'Nota de Crédito' else val_col13  # Instalación / Traslado
+            val_col14 = float(line.get('price_911', 0.0))
+            col14 = -val_col14 if line.get('tipo_documento') == 'Nota de Crédito' else val_col14  # 911
+            val_col15 = float(line.get('price_cruz_roja', 0.0))
+            col15 = -val_col15 if line.get('tipo_documento') == 'Nota de Crédito' else val_col15  # Cruz Roja
+            val_col16 = float(line.get('price_mora', 0.0))
+            col16 = -val_col16 if line.get('tipo_documento') == 'Nota de Crédito' else val_col16  # Mora
+            val_col17 = float(line.get('price_soporte', 0.0))
+            col17 = -val_col17 if line.get('tipo_documento') == 'Nota de Crédito' else val_col17  # Soporte y Mant.
+            val_col18 = float(line.get('others_amount', 0.0))
+            col18 = -val_col18 if line.get('tipo_documento') == 'Nota de Crédito' else val_col18  # Otros
+            val_col20 = float(line.get('iva_0', 0.0))
+            col20 = -val_col20 if line.get('tipo_documento') == 'Nota de Crédito' else val_col20  # IVA 0% (base exenta)
+            val_col21 = float(line.get('iva_13', 0.0))
+            col21 = -val_col21 if line.get('tipo_documento') == 'Nota de Crédito' else val_col21  # IVA 13%
+
+
 
             sheet.write(row, 11, col11, format_number)
             sheet.write(row, 12, col12, format_number)
