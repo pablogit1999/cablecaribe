@@ -118,7 +118,7 @@ class InvoiceImpl:
                 if code == 0:
                     quotes = env['subscription.installment'].sudo().search(
                         [('name', '=', invoice), ('start', '<=', fields.Date.today()),
-                         ('state', 'in', ['mora', 'pending']), ('contract_number', '=', vat)], limit=1)
+                         ('contract_number', '=', vat)], limit=1)
                     if len(quotes) == 1:
                         response_data = quotes.subscription_id.partner_id.name
             except Exception as e:
