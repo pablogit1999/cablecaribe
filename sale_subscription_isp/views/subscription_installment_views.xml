@@ -307,6 +307,7 @@
                     <group string="Información de la Cuota">
                         <group>
                             <field name="name" readonly="1"/>
+                            <field name="custom_installment_observation"/>
                             <field name="subscription_id" readonly="1"/>
                             <field name="is_installation_fee" invisible="1"/>
                             <field name="promotion_applied" invisible="1"/>
