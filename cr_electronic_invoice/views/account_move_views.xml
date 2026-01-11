@@ -43,7 +43,7 @@
                        options='{"active_test": [("type","in", ("in_invoice", "in_refund"))]}'/>
                 <field name="economic_activity_id"
                        required="move_type in ('out_invoice', 'out_refund') or tipo_documento == 'FEC'"
-                       invisible="move_type not in ('out_invoice', 'out_refund') or tipo_documento != 'FEC'"
+                       invisible="move_type not in ('out_invoice', 'out_refund') or tipo_documento not in ['FEC', 'FE', 'NC']"
                        domain="[('id', 'in', economic_activities_ids),]"
                        options='{"no_open": True, "no_create": True, "active_test": [("type","in", ("in_invoice", "in_refund"))]}'/>
                 <field name="sequence" readonly="1"

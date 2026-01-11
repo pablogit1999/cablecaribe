@@ -331,7 +331,7 @@ class AccountInvoiceElectronic(models.Model):
     # ONCHANGE METHODS
     # -------------------------------------------------------------------------
 
-    @api.onchange('partner_id', 'company_id')
+    @api.onchange('partner_id', 'company_id', 'tipo_documento')
     def _compute_economic_activities(self):
         for inv in self:
             if inv.move_type in ('in_invoice', 'in_refund'):
@@ -344,8 +344,10 @@ class AccountInvoiceElectronic(models.Model):
             else:
                 inv.economic_activities_ids = self.env['economic.activity'].sudo().search([('active', '=', True)])
                 # inv.economic_activity_id = inv.company_id.activity_id.id
+                if inv.tipo_documento in ['FE', 'NC']:
+                    inv.economic_activity_id = inv.partner_id.activity_id
 
-    @api.onchange('partner_id')
+    @api.onchange('partner_id', 'tipo_documento')
     def _onchange_partner_id(self):
         super()._onchange_partner_id()
         self.payment_methods_id = self.partner_id.payment_methods_id
@@ -360,6 +362,8 @@ class AccountInvoiceElectronic(models.Model):
         else:
             self.economic_activities_ids = self.env['economic.activity'].search([('active', '=', True)])
             self.economic_activity_id = self.company_id.activity_id
+            if self.tipo_documento in ['FE', 'NC']:
+                self.economic_activity_id = self.partner_id.activity_id
 
         if self.partner_id and self.partner_id.export:
             self.tipo_documento = 'FEE'

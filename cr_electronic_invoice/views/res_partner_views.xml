@@ -32,6 +32,7 @@
                             <field name="code"/>
                             <field name="name"/>
                             <field name="sale_type"/>
+                            <field name="active"/>
                         </tree>
                     </field>
                 </group>
