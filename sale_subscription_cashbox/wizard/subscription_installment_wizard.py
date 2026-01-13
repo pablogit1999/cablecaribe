@@ -450,7 +450,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 'credit_card_id': payment_wizard.credit_card_id.id,
                 'lote': payment_wizard.lote,
                 'date': payment_wizard.date,
-                'payment_file': payment_wizard.payment_file.id if payment_wizard.payment_file else False,
+                'payment_file': payment_wizard.payment_file if payment_wizard.payment_file else False,
             })
             payment.action_post()
 
