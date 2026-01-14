@@ -70,7 +70,8 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 lambda l: l.product_id
                           and l.product_id.detailed_type == 'consu'
             )
-            consu_price_unit = consu_lines and consu_lines[0].price_unit or 0.0
+
+            consu_price_unit = sum(consu_lines.mapped('price_unit'))
 
             # --- PLANES DE INTERNET ---
             plan_field_name = 'price_internet'
@@ -99,7 +100,7 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
             for line in service_lines:
                 field_name = special_codes.get(line.product_id.default_code)
                 if field_name:
-                    special_prices[field_name] = line.price_unit
+                    special_prices[field_name] += line.price_subtotal
 
             excluded_special = set(special_codes.keys())
 

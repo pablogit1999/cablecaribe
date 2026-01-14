@@ -92,6 +92,7 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sheet.write(row, 8, line.get('contract_name') or '', format_text)
             sheet.write(row, 9, line.get('partner_name') or '', format_text_name)
             sheet.write(row, 10, line.get('state') or '', format_text)
+
             val_col11 = float(line.get('consu_price_unit', 0.0))
             col11 = -val_col11 if line.get('tipo_documento') == 'Nota de Crédito' else val_col11# Tarifa TV
             val_col12 = float(line.get('price_internet', 0.0))
@@ -124,12 +125,15 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sheet.write(row, 17, col17, format_number)
             sheet.write(row, 18, col18, format_number)
 
-            total_grabado = col11 + col12 + col13 + col14 + col15 + col16 + col17 + col18
+            # total_grabado = col11 + col12 + col13 + col14 + col15 + col16 + col17 + col18
+            total_grabado = col11 + col12 + col13 + col16 + col17 + col18
+            total_exento = col14 + col15
             sheet.write(row, 19, total_grabado, format_number)
-            sheet.write(row, 20, col20, format_number)
+            # sheet.write(row, 20, col20, format_number)
+            sheet.write(row, 20, total_exento, format_number)
             sheet.write(row, 21, col21, format_number)
 
-            total = total_grabado + col20 + col21
+            total = total_grabado + total_exento + col21
             sheet.write(row, 22, total, format_number)
 
             # ===== Acumular totales por columna =====
@@ -142,7 +146,7 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sum_col17 += col17
             sum_col18 += col18
             sum_col19 += total_grabado
-            sum_col20 += col20
+            sum_col20 += total_exento
             sum_col21 += col21
             sum_col22 += total
 
