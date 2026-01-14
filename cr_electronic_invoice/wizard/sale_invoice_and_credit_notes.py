@@ -110,7 +110,7 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 and not (l.product_id.default_code or '').upper().startswith('PLAN')
                 and (l.product_id.default_code or '') not in excluded_special)
 
-            others_amount = sum(other_lines.mapped('price_unit'))
+            others_amount = sum(other_lines.mapped('price_subtotal'))
 
             tax_lines = move.line_ids.filtered(lambda l: l.tax_line_id)
             iva_13_amount = sum(
