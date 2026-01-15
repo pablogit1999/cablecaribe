@@ -100,6 +100,23 @@ class ProjectTask(models.Model):
         compute='_compute_still_with_pending_task_html',
         sanitize=False
     )
+    se_sequence = fields.Char(
+        string='Secuencia',
+        readonly=True,
+        copy=False,
+        default='Nuevo'
+    )
+
+    @api.model
+    def create(self, vals):
+        project_id = vals.get('project_id')
+        if project_id and vals.get('se_sequence', 'Nuevo') == 'Nuevo':
+            project = self.env['project.project'].browse(project_id)
+            if project.name == 'Servicio externo':
+                vals['se_sequence'] = self.env['ir.sequence'].next_by_code(
+                    'project.task.se.sequence'
+                )
+        return super().create(vals)
 
     @api.depends('contract_id')
     def _compute_has_other_tasks(self):

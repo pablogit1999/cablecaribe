@@ -23,6 +23,7 @@
         "stock",
     ],
     "data": [
+        "data/sequence.xml",
         "security/ir.model.access.csv",
         'wizards/fsm_add_material.xml',
         "views/project_task_views.xml",

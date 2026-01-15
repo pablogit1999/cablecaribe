@@ -16,6 +16,9 @@
                 <button class="oe_stat_button"
                         string="Devolver ONU a Bodega" name="return_onu" type="object" invisible="not retire_onu_done or fsm_done"/>
             </div>
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="se_sequence" readonly="1" invisible="project_id != 'Servicio externo'"/>
+            </xpath>
             <field name="name" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>
             </field>
