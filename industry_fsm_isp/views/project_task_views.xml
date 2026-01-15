@@ -17,7 +17,7 @@
                         string="Devolver ONU a Bodega" name="return_onu" type="object" invisible="not retire_onu_done or fsm_done"/>
             </div>
             <xpath expr="//field[@name='name']" position="before">
-                <field name="se_sequence" readonly="1" invisible="project_id != 'Servicio externo'"/>
+                <field name="se_sequence" invisible="is_fsm != True"/>
             </xpath>
             <field name="name" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>

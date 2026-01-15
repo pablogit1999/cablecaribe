@@ -112,7 +112,7 @@ class ProjectTask(models.Model):
         project_id = vals.get('project_id')
         if project_id and vals.get('se_sequence', 'Nuevo') == 'Nuevo':
             project = self.env['project.project'].browse(project_id)
-            if project.name == 'Servicio externo':
+            if project.is_fsm:
                 vals['se_sequence'] = self.env['ir.sequence'].next_by_code(
                     'project.task.se.sequence'
                 )
