@@ -19,6 +19,7 @@ class AccountMoveLine(models.Model):
 
     payment_method_line_id = fields.Many2one('account.payment.method.line', string='Método de pago',
                                              related='payment_id.payment_method_line_id', store=True)
+    bank_reference = fields.Char(string='Referencia Bancaria', copy=False)
 
     def action_make_confirm(self):
         self.ensure_one()

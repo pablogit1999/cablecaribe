@@ -23,6 +23,8 @@
         'security/ir.model.access.csv',
         'views/account_reconciliation_views.xml',
         'views/res_config_settings_views.xml',
+        'views/account_payment_views.xml',
+        'wizard/account_payment_register_views.xml',
         'reports/report_account_reconciliation.xml',
         'reports/report_unidentified_account.xml',
         'reports/reports.xml',

@@ -13,7 +13,8 @@ from datetime import datetime
 
 import xlrd
 
-_logger = logging.getLogger('Referencia bancaria')
+_logger = logging.getLogger(__name__)
+
 
 
 TYPE_MOV = [('CHE', 'Cheque'),
@@ -93,19 +94,41 @@ class AccountReconciliation(models.Model):
             self.reconciliation_line_ids.unlink()
 
     def confirm_payment(self):
-        process = False
-        total_concile = 0
-        if self.account_move_line_ids and self.state == 'draft':
-            for move_line in self.account_move_line_ids:
-                if move_line.bank_reference and not move_line.is_account_reconcile:
-                    move_line.is_account_reconcile = True
-                    move_line.bank_reference.is_confirmed = True
-                    process = True
-                    total_concile += 1
+        self.ensure_one()
 
-            if process:
-                msg = '{} Movimientos conciliados'.format(total_concile)
-                self.env.user.notify_success(message=msg)
+        lines = self.env['account.reconciliation.line'].search([
+            ('reconciliation_id', '=', self.id),
+            ('bank_reference', '!=', False),
+            ('is_confirmed', '=', False),
+        ])
+
+        if not lines:
+            return
+
+        payments = self.env['account.payment'].search([
+            ('bank_reference', 'in', lines.mapped('bank_reference')),
+            ('state', '=', 'posted'),
+        ])
+
+        payment_refs = set(payments.mapped('bank_reference'))
+
+        confirmed_lines = lines.filtered(
+            lambda l: l.bank_reference in payment_refs
+        )
+
+        confirmed_lines.write({'is_confirmed': True})
+
+        if confirmed_lines:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': 'Conciliación bancaria',
+                    'message': f'{len(confirmed_lines)} movimientos conciliados',
+                    'type': 'success',
+                    'sticky': False,
+                }
+            }
 
     def confirm_check(self):
         check_note_obj = self.env['check.note']
@@ -511,6 +534,12 @@ class AccountReconciliationLine(models.Model):
     type_reconciliation = fields.Selection([('income', 'Ingreso'), ('expense', 'Egreso')], string='Categoría',
                                            track_visibility='onchange')
     expense_type_id = fields.Many2one('expense.type', string='Tipo de gasto', tracking=True)
+    move_line_id = fields.Many2one(
+        'account.move.line',
+        string='Move Line',
+        required=True,
+        ondelete='cascade'
+    )
 
     def unlink(self):
         for record in self:
