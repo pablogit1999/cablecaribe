@@ -109,10 +109,14 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             col17 = -val_col17 if line.get('tipo_documento') == 'Nota de Crédito' else val_col17  # Soporte y Mant.
             val_col18 = float(line.get('others_amount', 0.0))
             col18 = -val_col18 if line.get('tipo_documento') == 'Nota de Crédito' else val_col18  # Otros
+            val_col19 = float(line.get('iva_13_base', 0.0))
+            col19 = -val_col19 if line.get('tipo_documento') == 'Nota de Crédito' else val_col19  # Otros
             val_col20 = float(line.get('iva_0', 0.0))
             col20 = -val_col20 if line.get('tipo_documento') == 'Nota de Crédito' else val_col20  # IVA 0% (base exenta)
             val_col21 = float(line.get('iva_13', 0.0))
             col21 = -val_col21 if line.get('tipo_documento') == 'Nota de Crédito' else val_col21  # IVA 13%
+            val_col22 = float(line.get('invoice_total', 0.0))
+            col22 = -val_col22 if line.get('tipo_documento') == 'Nota de Crédito' else val_col22  # IVA 13%
 
 
 
@@ -126,14 +130,15 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sheet.write(row, 18, col18, format_number)
 
             # total_grabado = col11 + col12 + col13 + col14 + col15 + col16 + col17 + col18
-            total_grabado = col11 + col12 + col13 + col16 + col17 + col18
-            total_exento = col14 + col15
-            sheet.write(row, 19, total_grabado, format_number)
+            total_grabado = col19
+            total_exento = col14 + col15 + col20
+            sheet.write(row, 19, col19, format_number)
             # sheet.write(row, 20, col20, format_number)
             sheet.write(row, 20, total_exento, format_number)
             sheet.write(row, 21, col21, format_number)
 
-            total = total_grabado + total_exento + col21
+            # total = total_grabado + total_exento + col21
+            total = col22
             sheet.write(row, 22, total, format_number)
 
             # ===== Acumular totales por columna =====

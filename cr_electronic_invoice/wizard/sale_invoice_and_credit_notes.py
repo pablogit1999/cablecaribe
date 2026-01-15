@@ -119,14 +119,24 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 ).mapped('balance')
             )
             iva_13_amount = float(abs(iva_13_amount or 0.0))
+            # IVA 13 BASE%
+            iva13_lines = move.invoice_line_ids.filtered(
+                lambda l: l.tax_ids.filtered(
+                    lambda t: t.amount == 13 and t.type_tax_use in ('sale', 'none')
+                )
+            )
+            iva_13_base_amount = sum(iva13_lines.mapped('price_subtotal'))
 
-            # IVA 0%
+            # IVA 0 BASE%
             iva0_lines = move.invoice_line_ids.filtered(
                 lambda l: l.tax_ids.filtered(
                     lambda t: t.amount == 0 and t.type_tax_use in ('sale', 'none')
                 )
             )
             iva_0_base = sum(iva0_lines.mapped('price_subtotal'))
+
+            #TOTAL FACTURA
+            invoice_total = move.amount_total
 
             lines.append({
                 'tipo_documento': selection_dict.get(move.tipo_documento, move.tipo_documento),
@@ -149,7 +159,9 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 'price_subscription': float(special_prices.get('price_subscription') or 0.0),
                 'iva_0': float(iva_0_base or 0.0),
                 'iva_13': iva_13_amount,
+                'iva_13_base': iva_13_base_amount,
                 'others_amount': float(others_amount),
+                'invoice_total': float(invoice_total),
             })
 
         return {
