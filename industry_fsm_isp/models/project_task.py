@@ -101,7 +101,7 @@ class ProjectTask(models.Model):
         sanitize=False
     )
     se_sequence = fields.Char(
-        string='Secuencia',
+        string='Secuencia Única',
         readonly=True,
         copy=False,
         default='Nuevo'

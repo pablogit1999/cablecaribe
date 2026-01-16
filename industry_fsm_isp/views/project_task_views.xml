@@ -17,11 +17,13 @@
                         string="Devolver ONU a Bodega" name="return_onu" type="object" invisible="not retire_onu_done or fsm_done"/>
             </div>
             <xpath expr="//field[@name='name']" position="before">
+                <br/>
                 <field name="se_sequence" invisible="is_fsm != True"/>
+                <br/>
             </xpath>
-            <field name="name" position="attributes">
+            <xpath expr="//field[@name='name']" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>
-            </field>
+            </xpath>
             <field name="project_id" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>
             </field>
@@ -416,8 +418,11 @@
                 <field name="subs_zone_id" string="Zona"/>
                 <field name="subs_partner_latitude" string="Latitud"/>
                 <field name="subs_partner_longitude" string="Longitud"/>
+                <field name="se_sequence" string="Secuencia única"/>
                 <filter string="Contrato" name="group_contract"
                         context="{'group_by': 'contract_id'}"/>
+                <filter string="Secuencia única" name="group_sequence_unique"
+                        context="{'group_by': 'se_sequence'}"/>
                 <filter string="Tipo Servicio" name="group_service_type"
                         context="{'group_by': 'service_type'}"/>
                 <filter string="Reason" name="group_reason"
@@ -451,6 +456,25 @@
             </field>
         </field>
     </record>
+
+    <record id="project_task_view_kanban_inherit" model="ir.ui.view">
+        <field name="name">project.task.view.kanban.inherit</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_kanban"/>
+        <field name="arch" type="xml">
+            <templates position="before">
+                <field name="se_sequence"/>
+            </templates>
+
+            <!-- 2. Mostrarlo antes del nombre -->
+            <xpath expr="//kanban/templates/t[@t-name='kanban-box']//strong[@class='o_kanban_record_title']"
+                   position="before">
+                <field name="se_sequence"/>
+            </xpath>
+
+        </field>
+    </record>
+
 
     <record id="project_enterprise.project_task_map_view" model="ir.ui.view" >
         <field name="arch" type="xml">
