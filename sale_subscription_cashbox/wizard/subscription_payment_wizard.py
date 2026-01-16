@@ -21,6 +21,7 @@ class SubscriptionPaymentWizard(models.TransientModel):
     date = fields.Date('Fecha', default=fields.Date.context_today)
     amount = fields.Monetary('Monto')
     payment_file = fields.Binary('Archivo de pago')
+    bank_reference = fields.Char(string="Referencia Bancaria", copy=False)
     is_tc = fields.Boolean("Es TC", related='journal_id.is_tc')
     is_check = fields.Boolean("Es cheque", related='journal_id.is_check')
     is_bank_transfer = fields.Boolean("Es Transferencia bancaria", related='journal_id.is_bank_transfer')

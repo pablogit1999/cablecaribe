@@ -140,6 +140,7 @@
                                     <field name="credit_card_id" required="is_tc and amount > 0" invisible="not is_tc"/>
                                     <field name="lote" required="is_tc and amount > 0" invisible="not is_tc"/>
                                     <field name="payment_file" invisible="type == 'cash'"/>
+                                    <field name="bank_reference" invisible="type == 'cash'"/>
                                     <field name="amount_received" invisible="1"/>
                                     <field name="amount"/>
                                     <field name="is_tc" invisible="1"/>
