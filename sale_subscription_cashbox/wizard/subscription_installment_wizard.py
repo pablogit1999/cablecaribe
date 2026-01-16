@@ -451,6 +451,7 @@ class SubscriptionInstallmentWizard(models.TransientModel):
                 'lote': payment_wizard.lote,
                 'date': payment_wizard.date,
                 'payment_file': payment_wizard.payment_file if payment_wizard.payment_file else False,
+                'bank_reference': payment_wizard.bank_reference if payment_wizard.bank_reference else False,
             })
             payment.action_post()
 
