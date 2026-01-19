@@ -64,6 +64,7 @@ class WizardContractsToCut(models.TransientModel):
                 'oldest_installment': inst,
             })
 
+            data['otros'] = 0
             data['count'] += 1
             if inst.name.startswith('2'):
                 data['planes'] += inst.amount_total
