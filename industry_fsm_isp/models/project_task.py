@@ -451,6 +451,7 @@ class ProjectTask(models.Model):
                         'due' : fields.Date.today(),
                         }
                 self.contract_id.installment_ids.create(vals)
+                self.contract_id.message_post(body="Se uso {}mts de FIBRA".format(self.total_fiber))
         if self.service_type == 'transfer':
             self.contract_id.location_id.street = self.new_street
             self.contract_id.location_id.street2 = self.new_street2
