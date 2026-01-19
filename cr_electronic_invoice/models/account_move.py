@@ -347,7 +347,7 @@ class AccountInvoiceElectronic(models.Model):
                 if inv.tipo_documento in ['FE', 'NC']:
                     inv.economic_activity_id = inv.partner_id.activity_id
 
-    @api.onchange('partner_id', 'tipo_documento')
+    @api.onchange('partner_id')
     def _onchange_partner_id(self):
         super()._onchange_partner_id()
         self.payment_methods_id = self.partner_id.payment_methods_id
