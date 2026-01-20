@@ -489,15 +489,28 @@
         <field name="model">project.task</field>
         <field name="inherit_id" ref="project.view_task_kanban"/>
         <field name="arch" type="xml">
-            <templates position="before">
-                <field name="se_sequence"/>
-            </templates>
+<!--            <templates position="before">-->
+<!--                <field name="se_sequence"/>-->
+<!--            </templates>-->
 
-            <!-- 2. Mostrarlo antes del nombre -->
-            <xpath expr="//kanban/templates/t[@t-name='kanban-box']//strong[@class='o_kanban_record_title']"
-                   position="before">
+            <xpath expr="//kanban" position="inside">
                 <field name="se_sequence"/>
             </xpath>
+
+
+            <!-- 2. Mostrarlo antes del nombre -->
+            <xpath expr="//kanban/templates/t[@t-name='kanban-box']//strong[@class='o_kanban_record_title']//field[@name='name']"
+                   position="before">
+
+                    <t t-if="record.se_sequence.value and record.se_sequence.value !== 'Nuevo'">
+                    <span class="text-muted me-1">
+                        <field name="se_sequence"/>
+                    </span>
+                    <br/>
+                </t>
+
+            </xpath>
+
         </field>
     </record>
 
