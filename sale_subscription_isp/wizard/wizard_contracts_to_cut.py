@@ -59,12 +59,11 @@ class WizardContractsToCut(models.TransientModel):
                 'count': 0,
                 'planes': 0.0,
                 'mora': 0.0,
-                'otro': 0.0,
+                'otros': 0.0,
                 'total': 0.0,
                 'oldest_installment': inst,
             })
 
-            data['otros'] = 0
             data['count'] += 1
             if inst.name.startswith('2'):
                 data['planes'] += inst.amount_total
@@ -100,7 +99,7 @@ class WizardContractsToCut(models.TransientModel):
                 data['oldest_installment'].start.strftime("%d/%m/%Y"),
                 data['planes'],
                 data['mora'],
-                data['otro'],
+                data['otros'],
                 round(data['total'], 2),
             ])
 
