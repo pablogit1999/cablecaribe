@@ -14,6 +14,8 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_round
 from odoo.addons.smartolt_connector.models.connection import ConnectionSmartoltApi
 from datetime import datetime
+from datetime import timedelta
+
 
 
 _logger = logging.getLogger(__name__)
@@ -1292,8 +1294,12 @@ class SaleOrder(models.Model):
 
     def mass_cut_service(self):
         subscriptions = self._get_installments_to_cut().mapped('subscription_id')
-        for subscription in subscriptions:
-            subscription.with_delay().action_set_subscription_state_cut()
+        base = fields.Datetime.now()
+        spacing_seconds = 4  # ~900/h aprox (3600/4)
+        for i, subscription in enumerate(subscriptions):
+            eta = base + timedelta(seconds=i * spacing_seconds)
+            subscription.with_delay(eta=eta).action_set_subscription_state_cut()
+
 
     def mass_cut_service_in_olt(self):
         subscriptions = self.search([('subscription_state', 'in', ['8_cut']), ('is_onu_olt_cut','=', False)])
