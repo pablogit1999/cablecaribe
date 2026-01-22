@@ -33,24 +33,6 @@
                     <field name="state" widget="project_task_state_selection" class="o_task_state_widget" />
                 </div>
             </xpath>
-<!--            <xpath expr="//div[@class='d-flex w-100']" position="replace">-->
-<!--&lt;!&ndash;                <field name="se_sequence" invisible="is_fsm != True"/>&ndash;&gt;-->
-<!--                <br/>-->
-<!--                <br/>-->
-<!--                <br/>-->
-<!--                <br/>-->
-<!--                <field name="priority" widget="priority_switch" class="me-3"/>-->
-<!--                <field name="name" options="{'line_breaks': False}" widget="text" class="o_task_name text-truncate w-md-75 w-100 pe-2"-->
-<!--                       placeholder="Task Title..." readonly="fsm_done"/>-->
-<!--            </xpath>-->
-<!--            <xpath expr="//field[@name='name']" position="before">-->
-<!--                <br/>-->
-<!--                <field name="se_sequence" invisible="is_fsm != True"/>-->
-<!--                <br/>-->
-<!--            </xpath>-->
-<!--            <xpath expr="//field[@name='name']" position="attributes">-->
-<!--                <attribute name="readonly">fsm_done</attribute>-->
-<!--            </xpath>-->
             <field name="project_id" position="attributes">
                 <attribute name="readonly">fsm_done</attribute>
             </field>
@@ -489,15 +471,28 @@
         <field name="model">project.task</field>
         <field name="inherit_id" ref="project.view_task_kanban"/>
         <field name="arch" type="xml">
-            <templates position="before">
-                <field name="se_sequence"/>
-            </templates>
+<!--            <templates position="before">-->
+<!--                <field name="se_sequence"/>-->
+<!--            </templates>-->
 
-            <!-- 2. Mostrarlo antes del nombre -->
-            <xpath expr="//kanban/templates/t[@t-name='kanban-box']//strong[@class='o_kanban_record_title']"
-                   position="before">
+            <xpath expr="//kanban" position="inside">
                 <field name="se_sequence"/>
             </xpath>
+
+
+            <!-- 2. Mostrarlo antes del nombre -->
+            <xpath expr="//kanban/templates/t[@t-name='kanban-box']//strong[@class='o_kanban_record_title']//field[@name='name']"
+                   position="before">
+
+                    <t t-if="record.se_sequence.value and record.se_sequence.value !== 'Nuevo'">
+                    <span class="text-muted me-1">
+                        <field name="se_sequence"/>
+                    </span>
+                    <br/>
+                </t>
+
+            </xpath>
+
         </field>
     </record>
 
