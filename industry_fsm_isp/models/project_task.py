@@ -445,7 +445,7 @@ class ProjectTask(models.Model):
                         'partner_id': self.contract_id.partner_id.id,
                         'contract_number': self.contract_id.contract_number,
                         'product_id': product.id,
-                        'product_qty': self.total_fiber,
+                        'product_qty': self.total_fiber - 150,
                         'start': fields.Date.today(),
                         'end': fields.Date.today(),
                         'due' : fields.Date.today(),
