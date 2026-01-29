@@ -18,6 +18,7 @@ from odoo.exceptions import UserError
 from datetime import date
 
 from lxml import etree
+from email.header import decode_header
 
 _logger = logging.getLogger(__name__)
 
@@ -215,6 +216,10 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
                                     pdf_factura_nombre = ''
                                     
                                     for attachment in attachments:
+                                        attachment['name'] = ''.join(
+                                            part.decode(enc or 'utf-8') if isinstance(part, bytes) else part
+                                            for part, enc in decode_header(attachment['name'])
+                                        )
                                         _logger.info('Ajunto nombre:...... %s.',attachment['name'])                                                                            
                                         extension = attachment['name'][-3:]
                                         if extension == 'PDF' or extension == 'pdf':
