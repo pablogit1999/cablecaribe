@@ -2620,6 +2620,8 @@ class AccountInvoiceElectronic(models.Model):
                 if attachment_resp:
                     attach_copy = attachment.copy()
                     attach_resp_copy = attachment_resp.copy()
+                    attach_copy.res_field = None
+                    attach_resp_copy.res_field = None
                     email_template.attachment_ids = [(6, 0, [attach_copy.id, attach_resp_copy.id])]
                 else:
                     raise UserError(_('Response XML from Hacienda has not been received'))
