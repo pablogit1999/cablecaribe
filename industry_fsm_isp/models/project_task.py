@@ -519,7 +519,15 @@ class ProjectTask(models.Model):
             raise UserError("Debe ingresar un nap")
         if not self.precinto:
             raise UserError("Debe ingresar un precinto")
-        tech_location = self.env['stock.location'].search([('user_id', '=', self.user_ids[0].id)], limit=1)
+
+        if not self.user_ids:
+            raise UserError("Debe asignar un técnico a la orden antes de continuar.")
+
+        tech_location = self.env['stock.location'].search(
+            [('user_id', '=', self.user_ids[0].id)],
+            limit=1
+        )
+
         if not tech_location:
             raise UserError('El técnico no tiene bodega')
         client_location = self.company_id.customer_location_id
