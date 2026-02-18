@@ -43,6 +43,7 @@ class WizardContractsInventory(models.TransientModel):
             "Serial",
             "Nap",
             "Precinto"
+            "Fecha de corte"
         ])
 
         for contract in contracts:
@@ -65,6 +66,7 @@ class WizardContractsInventory(models.TransientModel):
                 contract.serial_no,
                 contract.nap,
                 contract.precinto,
+                contract.cut_date
                 # data['count'],  # Nº de cuotas para cortar
                 # data['oldest_installment'].start.strftime("%d/%m/%Y"),
                 # data['planes'],
