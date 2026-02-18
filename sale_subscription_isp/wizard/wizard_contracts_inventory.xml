@@ -1,0 +1,47 @@
+<odoo>
+    <record id="view_wizard_contracts_inventory_form" model="ir.ui.view">
+        <field name="name">wizard.contracts.inventory.form</field>
+        <field name="model">wizard.contracts.inventory</field>
+        <field name="arch" type="xml">
+            <form string="Contratos próximos a cortar">
+                <sheet>
+                    <group>
+                        <span string="Genera y descarga un Excel con el inventario de contratos"/>
+
+                    </group>
+                    <group>
+                    </group>
+
+                    <footer>
+                        <button
+                                name="action_generate_excel"
+                                string="Descargar Excel"
+                                type="object"
+                                class="btn-primary"
+                        />
+                        <button string="Cancelar" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_wizard_contracts_inventory" model="ir.actions.act_window">
+        <field name="name">Inventario de Contratos</field>
+        <field name="res_model">wizard.contracts.inventory</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+
+
+    <menuitem
+            id="menu_wizard_contracts_inventory"
+            name="Inventario de Contratos"
+            parent="sale_subscription_isp.menu_cable_caribe_reports"
+            action="action_wizard_contracts_inventory"
+            sequence="100"
+    />
+
+
+</odoo>

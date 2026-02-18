@@ -35,13 +35,20 @@
     </record>
 
     <menuitem
-            id="menu_wizard_contracts_to_cut"
-            name="Contratos próximos a cortar"
+            id="menu_cable_caribe_reports"
+            name="Cable Caribe Reportes"
             parent="sale_subscription.menu_sale_subscription_root"
             action="action_wizard_contracts_to_cut"
             sequence="35"
     />
 
+    <menuitem
+            id="menu_wizard_contracts_to_cut"
+            name="Contratos próximos a cortar"
+            parent="sale_subscription_isp.menu_cable_caribe_reports"
+            action="action_wizard_contracts_to_cut"
+            sequence="100"
+    />
 
 
 
