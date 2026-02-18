@@ -2307,9 +2307,9 @@ class AccountInvoiceElectronic(models.Model):
                 super().action_post()
                 continue
 
-            if inv.partner_id.has_exoneration and inv.partner_id.date_expiration and \
-               (inv.partner_id.date_expiration < datetime.date.today()):
-                raise UserError(_('The exoneration of this client has expired'))
+            # if inv.partner_id.has_exoneration and inv.partner_id.date_expiration and \
+            #    (inv.partner_id.date_expiration < datetime.date.today()):
+            #     raise UserError(_('The exoneration of this client has expired'))
 
             currency = inv.currency_id
             sequence = False
