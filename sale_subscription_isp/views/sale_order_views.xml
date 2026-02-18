@@ -396,6 +396,9 @@
             <xpath expr="//field[@name='partner_id']" position="before">
                 <field name="contract_number"/>
             </xpath>
+            <field name="next_invoice_date" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="description" optional="hide"/>
                 <field name="sale_plan_id" string="Plan" optional="show"/>
@@ -403,6 +406,10 @@
                 <field name="quintil_id" optional="show"/>
                 <field name="promotion_id" string="Promoción" optional="show"/>
                 <field name="amount_total_plan" optional="show"/>
+                <field name="onu_serial_id"/>
+                <field name="serial_no" optional="hide"/>
+                <field name="nap"/>
+                <field name="precinto"/>
             </xpath>
         </field>
     </record>
@@ -414,9 +421,16 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='name']" position="before">
                 <field name="contract_number"/>
+                <field name="onu_serial_id"/>
+                <field name="serial_no"/>
+                <field name="nap"/>
+                <field name="precinto"/>
                 <field name="promotion_id"/>
                 <filter string="Con Quintil" name="with_quintil"
                         domain="[('quintil_id', '!=', False)]"/>
+                <filter string="Precinto" name="group_precinto" domain="[]" context="{'group_by':'precinto'}"/>
+                <filter string="Nap" name="group_nap" domain="[]" context="{'group_by':'nap'}"/>
+
             </xpath>
         </field>
     </record>
