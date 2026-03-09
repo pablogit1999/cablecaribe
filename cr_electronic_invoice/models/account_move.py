@@ -274,14 +274,14 @@ class AccountInvoiceElectronic(models.Model):
                 partner_id = record.partner_id
                 allowed_codes = [code.name for code in partner_id.allowed_cabys_ids]
                 _logger.info(_("Checking CABYS code: %s") % line.cabys_code)
-                if partner_id.has_exoneration and line.cabys_code not in allowed_codes:
-                    error_msg = _("The CABYS code: %s is not approved for exoneration\n") % (line.cabys_code)
-                    error_msg += _("Please check it to be able to issue the document!")
-                    _logger.info(error_msg)
-                    line.move_id.message_post(
-                        subject=_('Warning'),
-                        body=error_msg
-                    )
+                # if partner_id.has_exoneration and line.cabys_code not in allowed_codes:
+                #     error_msg = _("The CABYS code: %s is not approved for exoneration\n") % (line.cabys_code)
+                #     error_msg += _("Please check it to be able to issue the document!")
+                #     _logger.info(error_msg)
+                #     line.move_id.message_post(
+                #         subject=_('Warning'),
+                #         body=error_msg
+                #     )
 
     @api.depends('invoice_line_ids.discount', 'invoice_line_ids.price_unit', 'invoice_line_ids.quantity')
     def _compute_amount_discount_electronic_invoice(self):
@@ -1380,9 +1380,9 @@ class AccountInvoiceElectronic(models.Model):
                                 #   allowed_codes = [code.codigo for code in cabys_codes]
                                 _logger.info(_("Checking CABYS code: %s") % inv_line.product_id.cabys_code)
                                 if partner_id.has_exoneration and allowed_codes and inv_line.product_id.cabys_code not in allowed_codes:
-                                    _no_cabys_code = _("The CABYS code: %s is not approved for exoneration\n") % (
-                                        inv_line.product_id.cabys_code)
-                                    _no_cabys_code += _("Please check it to be able to issue the document!")
+                                    # _no_cabys_code = _("The CABYS code: %s is not approved for exoneration\n") % (
+                                    #     inv_line.product_id.cabys_code)
+                                    # _no_cabys_code += _("Please check it to be able to issue the document!")
                                     continue
                                 elif inv_line.product_id.cabys_code:
                                     line["codigoCabys"] = inv_line.product_id.cabys_code
