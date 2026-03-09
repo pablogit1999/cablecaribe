@@ -434,7 +434,7 @@ class ProjectTask(models.Model):
             self.install_onu()
             if self.total_fiber > 150:
                 product = self.env['product.product'].search([('default_code', '=', 'FIBRA')], limit=1)
-                subtotal = product.list_price * self.total_fiber
+                subtotal = product.list_price * (self.total_fiber - 150)
                 total = subtotal + subtotal * 0.13
                 vals = {'name': '400000',
                         'installment_observation': product.name,
