@@ -1255,7 +1255,7 @@ def gen_xml_v44(inv, sale_conditions, total_servicio_gravado,
                                       receiver_company.type_exoneration.code +
                                       '</TipoDocumentoEX1>')
                             sb.append('<NumeroDocumento>' +
-                                      (receiver_company.exoneration_number or '') +
+                                      receiver_company.exoneration_number +
                                       '</NumeroDocumento>')
                             if receiver_company.exoneration_article:
                                 sb.append('<Articulo>' +
