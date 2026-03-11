@@ -1222,7 +1222,10 @@ class SaleOrder(models.Model):
                     start_date = last_date.replace(day=1) + relativedelta(months=1)
             else:
                 # No existe ninguna cuota → usar fecha actual
-                start_date = today + relativedelta(months=1, day=1)
+                # start_date = today + relativedelta(months=1, day=1)
+                # ahora que creee la ultima cuota a partir del mes actual, antes no estaba asi por la migración porque se
+                # suponia que los que no tenian cuotas habian pagado el mes actual
+                start_date = today
 
             return start_date  # ← retorna la fecha basada en START
 
