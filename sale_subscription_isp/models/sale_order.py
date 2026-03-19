@@ -84,7 +84,9 @@ class SaleOrder(models.Model):
             Si su instalación sobrepasa los 150 m de cable de fibra,
             deberá asumir el pago del cable adicional por un costo de ¢60 el metro.<br/>
             En caso de desconexión del servicio, deberá devolver el equipo a la empresa.<br/>
-            Este contrato no tiene cláusula de permanencia.
+            Este contrato no tiene cláusula de permanencia.<br/><br/>
+            
+            Para efectos de reclamos relacionados con futuras facturaciones o consultas sobre las mismas, se recomienda contar con respaldo físico de documentos de pagos realizados.
         </div>
         """
     )
