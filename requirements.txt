@@ -21,3 +21,5 @@ xlsxwriter
 lxml
 lxml_html_clean
 xlrd==1.2.0
+pandas
+openpyxl
