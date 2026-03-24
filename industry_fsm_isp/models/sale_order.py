@@ -229,7 +229,7 @@ class Subscription(models.Model):
 
     def mass_create_lote(self):
         # self.with_delay().action_create_lote_individual()
-        subscriptions = self.search([('subscription_state', 'in' ,['3_progress', '8_cut']),
+        subscriptions = self.search([('subscription_state', 'in' ,['3_progress']),
                      ('onu_serial_id', '=', False)], limit=700)
         base = fields.Datetime.now()
         spacing_seconds = 4  # ~900/h aprox (3600/4)
