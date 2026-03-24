@@ -1,57 +1,15 @@
 <odoo>
-    <record id="ir_cron_smartolt_sync_dummy" model="ir.cron">
-        <field name="name">[SmartOLT] Placeholder Cron</field>
-        <field name="model_id" ref="base.model_res_partner"/>
+    <record id="ir_cron_mass_create_lote" model="ir.cron">
+        <field name="name">Mass Create Lote</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
         <field name="state">code</field>
-        <field name="code"># Añadir aquí llamadas a sincronización en un módulo posterior</field>
-        <field name="interval_type">hours</field>
-        <field name="interval_number">24</field>
+        <field name="code">model.mass_create_lote()</field>
+        <!-- Ejecutar cada día a las 03:00 -->
+        <field name="interval_number">1</field>
+        <field name="interval_type">months</field>
         <field name="numbercall">-1</field>
         <field name="active">False</field>
-    </record>
-
-    <!-- Cron para detectar ONUs no configuradas y crear backlog de instalación -->
-    <record id="ir_cron_smartolt_unconfigured" model="ir.cron">
-        <field name="name">[SmartOLT] Detectar ONUs No Configuradas</field>
-        <field name="model_id" ref="smartolt_connector.model_smartolt_onu"/>
-        <field name="state">code</field>
-        <field name="code">
-            onu_ids = env['smartolt.api'].get_unconfigured_onus().get('onus', [])
-            for o in onu_ids:
-                if not env['smartolt.onu'].search([('serial', '=', o.get('serial'))]):
-                    onu = env['smartolt.onu'].create({'name': o.get('serial'), 'serial': o.get('serial')})
-                    env['fsm.order'].create({
-                        'name': 'Instalación ONU %s' % o.get('serial'),
-                        'onu_id': onu.id,
-                        'stage_id': env.ref('smartolt_connector.stage_pending').id,
-                        'order_type_id': env.ref('smartolt_connector.fsm_type_install').id,
-                    })
-        </field>
-        <field name="interval_number">12</field>
-        <field name="interval_type">hours</field>
-        <field name="numbercall">-1</field>
-        <field name="active">True</field>
-    </record>
-
-    <!-- Cron para detectar ONUs offline o con baja señal -->
-    <record id="ir_cron_smartolt_offline" model="ir.cron">
-        <field name="name">[SmartOLT] Detectar ONUs Offline</field>
-        <field name="model_id" ref="smartolt_connector.model_smartolt_onu"/>
-        <field name="state">code</field>
-        <field name="code">
-            for onu in env['smartolt.onu'].search([('state', '=', 'offline')]):
-                if not env['fsm.order'].search(
-                        [('onu_id', '=', onu.id), ('stage_id', '!=', env.ref('smartolt_connector.stage_done').id)]):
-                    env['fsm.order'].create({
-                        'name': 'Soporte ONU %s Offline' % onu.serial,
-                        'onu_id': onu.id,
-                        'stage_id': env.ref('smartolt_connector.stage_pending').id,
-                        'order_type_id': env.ref('smartolt_connector.fsm_type_support').id,
-                    })
-        </field>
-        <field name="interval_number">6</field>
-        <field name="interval_type">hours</field>
-        <field name="numbercall">-1</field>
-        <field name="active">True</field>
+        <!-- 03:00 AM UTC (ajusta si necesitas otra hora) -->
+        <field name="nextcall">2026-01-01 02:00:00</field>
     </record>
 </odoo>
