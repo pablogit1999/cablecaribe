@@ -445,14 +445,29 @@ odoo_mailgate: "|/path/to/odoo-mailgate.py --host=localhost -u %(uid)d -p PASSWO
             server.write({'date': fields.Datetime.now()})
             server.log = 'Sincronizado el ' + str(fields.Datetime.now())
         return True
-    
+
     def _extract_body(self, email_message):
-        # Extract email body (HTML or plain text)
         body = ''
+
         for part in email_message.walk():
-            if part.get_content_type() == 'text/plain' or part.get_content_type() == 'text/html':
-                body = part.get_payload(decode=True).decode(part.get_content_charset(), 'ignore')
+            if part.get_content_type() in ['text/plain', 'text/html']:
+                payload = part.get_payload(decode=True)
+
+                if not payload:
+                    continue
+
+                charset = part.get_content_charset()
+
+                if not charset:
+                    charset = 'utf-8'  # fallback seguro
+
+                try:
+                    body = payload.decode(charset, errors='ignore')
+                except Exception:
+                    body = payload.decode('utf-8', errors='ignore')
+
                 break
+
         return body
     
     def _extract_attachments(self, email_message):
