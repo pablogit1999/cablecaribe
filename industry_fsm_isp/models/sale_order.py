@@ -16,6 +16,7 @@ class Subscription(models.Model):
 
     subscription_device_ids = fields.One2many('project.task', 'sale_order_id', string="Dispositivos")
     fsm_task_id = fields.Many2one('project.task', string="Tarea de instalación")
+    no_create_lote = fields.Boolean(string="No crear lote", default=False)
 
     def _create_installation_task(self):
         """Crear una orden FSM (tarea) al confirmar la suscripción"""
@@ -230,7 +231,7 @@ class Subscription(models.Model):
     def mass_create_lote(self):
         # self.with_delay().action_create_lote_individual()
         subscriptions = self.search([('subscription_state', 'in' ,['3_progress']),
-                     ('onu_serial_id', '=', False)], limit=700)
+                     ('onu_serial_id', '=', False), ('no_create_lote', '=', False)], limit=400)
         base = fields.Datetime.now()
         spacing_seconds = 4  # ~900/h aprox (3600/4)
         for i, subscription in enumerate(subscriptions):
@@ -267,6 +268,7 @@ class Subscription(models.Model):
                         record.message_post(
                             body=f"⚠️ SmartOLT devolvió respuesta vacía para el serial {record.serial_no}"
                         )
+                        record.no_create_lote = True
                         continue
 
                     data = json_data.get('data')
@@ -274,6 +276,7 @@ class Subscription(models.Model):
                         record.message_post(
                             body=f"⚠️ SmartOLT no devolvió 'data' para el serial {record.serial_no}<br/>Respuesta: {json_data}"
                         )
+                        record.no_create_lote = True
                         continue
 
                     full_status_json = data.get('full_status_json')
@@ -281,6 +284,7 @@ class Subscription(models.Model):
                         record.message_post(
                             body=f"⚠️ No existe 'full_status_json' para el serial {record.serial_no}<br/>Respuesta: {json_data}"
                         )
+                        record.no_create_lote = True
                         continue
 
                     details = full_status_json.get('ONU details')
@@ -288,6 +292,7 @@ class Subscription(models.Model):
                         record.message_post(
                             body=f"⚠️ No existe 'ONU details' para el serial {record.serial_no}<br/>Data: {full_status_json}"
                         )
+                        record.no_create_lote = True
                         continue
 
                     onu_type = details.get('Type')
@@ -295,6 +300,7 @@ class Subscription(models.Model):
                         record.message_post(
                             body=f"⚠️ No se pudo obtener el tipo de ONU para el serial {record.serial_no}<br/>Details: {details}"
                         )
+                        record.no_create_lote = True
                         continue
 
                 product = Product.search([('name', '=', onu_type)], limit=1)
@@ -311,6 +317,7 @@ class Subscription(models.Model):
                     record.message_post(
                         body=f"❌ La compañía {company.display_name} no tiene ubicación de cliente configurada"
                     )
+                    record.no_create_lote = True
                     continue
 
                 # Buscar lote existente
@@ -346,3 +353,4 @@ class Subscription(models.Model):
                 record.message_post(
                     body=f"❌ ERROR creando lote para serial {record.serial_no}:<br/>{str(e)}"
                 )
+                record.no_create_lote = True

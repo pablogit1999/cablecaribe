@@ -238,6 +238,7 @@ class SaleOrder(models.Model):
     onu_type = fields.Char()
     onu_state = fields.Char()
     is_onu_olt_cut = fields.Boolean(string='OLT Cortado', tracking=True)
+    no_create_lote = fields.Boolean(string="No crear lote", default=False, help='campo técnico para el proceso de creación de lotes masivos')
 
     @api.depends('partner_id', 'contract_number', 'dummy_compute_location')
     def compute_location(self):
