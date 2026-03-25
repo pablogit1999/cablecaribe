@@ -243,40 +243,106 @@ class Subscription(models.Model):
 
 
     def action_create_lote_individual(self):
-        for record in self:
-            # onu_serial_id
-            if record.serial_no and not record.onu_serial_id:
-                company = record.company_id
-                onu_type = record.onu_type
-                if not record.onu_type:
-                    conn = ConnectionSmartoltApi(company.smartolt_url, company.smartolt_api_key)
-                    json_data = conn.get_onu_full_status_info(self.serial_no)
-                    data = json_data['data']['full_status_json']
-                    details = data.get('ONU details',False)
-                    if not details:
-                        pass
-                    onu_type = details['Type']
+        Product = self.env['product.product']
+        Lot = self.env['stock.lot']
+        Quant = self.env['stock.quant']
 
-                product = self.env['product.template'].search([('name','=', onu_type)], limit=1)
-                QUANT = self.env['stock.quant']
-                PRODUCT = self.env['product.product']
-                location = self.company_id.customer_location_id
+        for record in self:
+            if not record.serial_no or record.onu_serial_id:
+                continue
+
+            company = record.company_id
+            onu_type = record.onu_type
+
+            try:
+                if not onu_type:
+                    conn = ConnectionSmartoltApi(
+                        company.smartolt_url,
+                        company.smartolt_api_key
+                    )
+
+                    json_data = conn.get_onu_full_status_info(record.serial_no)
+
+                    if not json_data:
+                        record.message_post(
+                            body=f"⚠️ SmartOLT devolvió respuesta vacía para el serial {record.serial_no}"
+                        )
+                        continue
+
+                    data = json_data.get('data')
+                    if not data:
+                        record.message_post(
+                            body=f"⚠️ SmartOLT no devolvió 'data' para el serial {record.serial_no}<br/>Respuesta: {json_data}"
+                        )
+                        continue
+
+                    full_status_json = data.get('full_status_json')
+                    if not full_status_json:
+                        record.message_post(
+                            body=f"⚠️ No existe 'full_status_json' para el serial {record.serial_no}<br/>Respuesta: {json_data}"
+                        )
+                        continue
+
+                    details = full_status_json.get('ONU details')
+                    if not details:
+                        record.message_post(
+                            body=f"⚠️ No existe 'ONU details' para el serial {record.serial_no}<br/>Data: {full_status_json}"
+                        )
+                        continue
+
+                    onu_type = details.get('Type')
+                    if not onu_type:
+                        record.message_post(
+                            body=f"⚠️ No se pudo obtener el tipo de ONU para el serial {record.serial_no}<br/>Details: {details}"
+                        )
+                        continue
+
+                product = Product.search([('name', '=', onu_type)], limit=1)
+
                 if not product:
-                    product = PRODUCT.create({
+                    product = Product.create({
                         'name': onu_type,
-                        'type': 'product',  # Producto almacenable
-                        'tracking': 'serial',  # Ya lo dejamos con seguimiento por serie
+                        'type': 'product',
+                        'tracking': 'serial',
                     })
-                if product:
-                    lot_val = {
+
+                location = company.customer_location_id
+                if not location:
+                    record.message_post(
+                        body=f"❌ La compañía {company.display_name} no tiene ubicación de cliente configurada"
+                    )
+                    continue
+
+                # Buscar lote existente
+                lot = Lot.search([
+                    ('name', '=', record.serial_no),
+                    ('product_id', '=', product.id)
+                ], limit=1)
+
+                if not lot:
+                    lot = Lot.create({
                         'name': record.serial_no,
                         'product_id': product.id,
-                    }
-                    lot = self.env['stock.lot'].create(lot_val)
-                    QUANT.create({
-                        'product_id': product.product_variant_id.id,
+                    })
+
+                # Buscar quant existente
+                existing_quant = Quant.search([
+                    ('product_id', '=', product.id),
+                    ('location_id', '=', location.id),
+                    ('lot_id', '=', lot.id),
+                ], limit=1)
+
+                if not existing_quant:
+                    Quant.create({
+                        'product_id': product.id,
                         'location_id': location.id,
                         'lot_id': lot.id,
-                        'quantity': 1.0,  # Agregar 1 unidad
+                        'quantity': 1.0,
                     })
-                    self.onu_serial_id = lot.id
+
+                record.onu_serial_id = lot.id
+
+            except Exception as e:
+                record.message_post(
+                    body=f"❌ ERROR creando lote para serial {record.serial_no}:<br/>{str(e)}"
+                )
