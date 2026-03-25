@@ -231,9 +231,9 @@ class Subscription(models.Model):
     def mass_create_lote(self):
         # self.with_delay().action_create_lote_individual()
         subscriptions = self.search([('subscription_state', 'in' ,['3_progress']),
-                     ('onu_serial_id', '=', False), ('no_create_lote', '=', False)], limit=400)
+                     ('onu_serial_id', '=', False), ('no_create_lote', '=', False)], limit=1000)
         base = fields.Datetime.now()
-        spacing_seconds = 4  # ~900/h aprox (3600/4)
+        spacing_seconds = 10  # ~900/h aprox (3600/4)
         for i, subscription in enumerate(subscriptions):
             eta = base + timedelta(seconds=i * spacing_seconds)
             subscription.with_delay(eta=eta).action_create_lote_individual()
