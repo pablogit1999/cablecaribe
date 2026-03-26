@@ -55,6 +55,7 @@
                     <!--                            string="Calcular Saldos"-->
                     <!--                            class="btn-secondary"/>-->
                     <button name="action_credit_note" type="object" class="btn-warning" string="Nota de crédito"/>
+                    <button name="action_return" type="object" class="btn-warning" string="Devolución"/>
                     <button name="adjust_value" type="object" class="btn-warning" string="Ajustar Valor" groups="sales_team.group_sale_manager"/>
                     <button name="assign_invoice" type="object" class="btn-warning" string="Cambiar Factura"
                             groups="sales_team.group_sale_manager"/>

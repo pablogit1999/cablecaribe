@@ -25,4 +25,4 @@ access_model_credit_card_group_user,access_model_credit_card_group_user,sale_sub
 access_model_credit_card_group_account_manager,access_model_credit_card_group_account_manager,sale_subscription_cashbox.model_credit_card,account.group_account_manager,1,1,1,1
 access_subscription_payment_wizard,subscription.payment.wizard,model_subscription_payment_wizard,base.group_user,1,1,1,1
 access_cashbox_expenses,cashbox.session.cashier.expenses,model_cashbox_expenses,group_cashbox_cashier,1,1,1,1
-
+access_return_wizard,access.return.wizard,model_return_wizard,,1,1,1,1

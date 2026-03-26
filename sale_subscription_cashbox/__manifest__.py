@@ -17,6 +17,7 @@
         'wizard/cashbox_close_wizard_view.xml',
         'wizard/cashbox_sale_wizard.xml',
         'wizard/subscription_installment_wizard_views.xml',
+        'wizard/return_wizard_view.xml',
         'views/subscription_installment_invoice_views.xml',
         "report/cashbox_session_report_templates.xml",
         "report/cashbox_session_report_actions.xml",

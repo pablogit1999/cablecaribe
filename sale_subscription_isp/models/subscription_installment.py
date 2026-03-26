@@ -1045,3 +1045,6 @@ class SubscriptionInstallment(models.Model):
         for record in self:
             if record.state == 'paid':
                 raise UserError("No se puede eliminar una cuota pagado.")
+
+    def action_return(self):
+        pass

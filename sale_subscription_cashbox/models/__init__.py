@@ -7,3 +7,4 @@ from . import subscription_installment_invoice
 from . import account_move
 from . import credit_card
 from . import account_journal
+from . import subscription_installment
