@@ -1374,6 +1374,20 @@ class SaleOrder(models.Model):
                     message += _('⚠️ Error al habilitar ONU:\n\n')
                     message += json.dumps(json_data, indent=2, ensure_ascii=False)
                     order.message_post(body=message)
+                if order.plan_type in ['tv', 'duo']:
+                    json_data_authorize = conn.enable_catv(serial)
+                    if json_data_authorize.get('status') and json_data_authorize.get(
+                            'response_code') == 'success':
+                        order.message_post(body='CATV activada en SmartOLT')
+                    else:
+                        order.message_post(body="Error activando CATV en SmartOLT")
+                else:
+                    json_data_authorize = conn.disable_catv(serial)
+                    if json_data_authorize.get('status') and json_data_authorize.get(
+                            'response_code') == 'success':
+                        order.message_post(body='CATV desactivada en SmartOLT')
+                    else:
+                        self.message_post(body="Error desactivando CATV en SmartOLT")
             except Exception as e:
                 message = _("Ocurrió un error al habilitar la ONU:\n%s") % str(e)
                 order.message_post(body=message)
@@ -1419,6 +1433,12 @@ class SaleOrder(models.Model):
                              }
                     ))
                     order.message_post(body="Error en corte en SmartOLT")
+                json_data_authorize = conn.disable_catv(serial)
+                if json_data_authorize.get('status') and json_data_authorize.get(
+                        'response_code') == 'success':
+                    order.message_post(body='CATV desactivada en SmartOLT')
+                else:
+                    order.message_post(body="Error desactivando CATV en SmartOLT")
 
     def set_current_installment_amount_by_cutoff_date(self, used_days=None, today=None):
         """
