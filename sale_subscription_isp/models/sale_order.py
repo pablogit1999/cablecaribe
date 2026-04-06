@@ -166,6 +166,11 @@ class SaleOrder(models.Model):
         inverse_name='subscription_id',
         string='Historial de Pago / cuotas',
         required=False)
+    recurring_service_ids = fields.One2many(
+        comodel_name='subscription.recurring.service',
+        inverse_name='subscription_id',
+        string='Servicios adicionales recurrentes',
+    )
     description = fields.Text(string="Descripción")
     contract_date = fields.Date(string="Fecha de Contrato", tracking=True)
 
@@ -405,6 +410,63 @@ class SaleOrder(models.Model):
                 record.create_quotas()
             record.subscription_state = '9_to_install'
         return res
+
+    def _get_recurring_services_for_date(self, service_date):
+        self.ensure_one()
+        if not service_date:
+            return self.env['subscription.recurring.service']
+        return self.recurring_service_ids.filtered(
+            lambda line: line.active
+            and line.start_date
+            and line.start_date <= service_date
+            and (not line.end_date or line.end_date >= service_date)
+        )
+
+    def _create_recurring_service_installments(self, start, end, due, month_index):
+        self.ensure_one()
+        lines = self._get_recurring_services_for_date(start)
+        if not lines:
+            return self.env['subscription.installment']
+
+        tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+        tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+        tax_911_rate = (tax_911_product.lst_price or 0.0) / 100.0
+        tax_red_cross_rate = (tax_red_cross_product.lst_price or 0.0) / 100.0
+        installments = self.env['subscription.installment']
+
+        for idx, line in enumerate(lines, start=1):
+            product = line.product_id
+            base_amount = (line.quantity or 0.0) * (line.price_unit or 0.0)
+            iva_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
+            tax_iva = 0.0 if self.partner_id.has_exoneration else (base_amount * (iva_rate / 100.0))
+            tax_911 = base_amount * tax_911_rate if line.include_911_tax else 0.0
+            tax_red_cross = base_amount * tax_red_cross_rate if line.include_red_cross_tax else 0.0
+            total = base_amount + tax_iva + tax_911 + tax_red_cross
+
+            vals = {
+                'name': f"5{start.strftime('%Y%m')}{str(idx).zfill(2)}",
+                'subscription_id': self.id,
+                'contract_number': self.contract_number,
+                'partner_id': self.partner_id.id,
+                'start': start,
+                'end': end,
+                'due': due,
+                'month_index': month_index,
+                'currency_id': self.company_id.currency_id.id,
+                'amount_internet': 0.0,
+                'amount_tv': 0.0,
+                'amount_subsidy': 0.0,
+                'amount_sop': base_amount,
+                'tax_iva': tax_iva,
+                'tax_911': tax_911,
+                'tax_red_cross': tax_red_cross,
+                'amount_total': float_round(int(total), 2),
+                'product_id': product.id,
+                'product_qty': line.quantity,
+                'product_price': line.price_unit,
+            }
+            installments |= self.env['subscription.installment'].create(vals)
+        return installments
 
     @api.depends('sale_plan_id' , 'plan_type')
     def calculate_price(self):
@@ -789,6 +851,7 @@ class SaleOrder(models.Model):
                         })
 
                     quote = self.env['subscription.installment'].create(vals)
+                    sub._create_recurring_service_installments(start, end, due, month_index)
                     # if start > fields.Date.context_today(self):
                     #     quote.write({'state': 'upcoming'})
 
@@ -1162,7 +1225,9 @@ class SaleOrder(models.Model):
                     'promotion_discount_amount': promotion_result['discount_amount'],
                     'amount_before_promotion': promotion_result['original_amount'],
                 })
+
         quote = self.env['subscription.installment'].create(vals)
+        self._create_recurring_service_installments(start, end, due, 0)
         return quote
 
 

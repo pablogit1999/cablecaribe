@@ -306,6 +306,21 @@
                                 </tree>
                             </field>
                         </page>
+                        <page string="Servicios Recurrentes">
+                            <field name="recurring_service_ids" context="{'default_subscription_id': id}">
+                                <tree editable="bottom">
+                                    <field name="active"/>
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="price_unit"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="include_911_tax" readonly="1"/>
+                                    <field name="include_red_cross_tax" readonly="1"/>
+                                    <field name="amount_subtotal" readonly="1"/>
+                                </tree>
+                            </field>
+                        </page>
                         <page string="Datos técnicos">
                             <button name="action_full_status"
                                     type="object"

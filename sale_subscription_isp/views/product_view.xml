@@ -6,6 +6,9 @@
         <field name="arch" type="xml">
             <field name="barcode" position="before">
                 <field name="additional_service"/>
+                <field name="is_recurring_additional_service" invisible="not additional_service"/>
+                <field name="include_911_tax" invisible="not additional_service"/>
+                <field name="include_red_cross_tax" invisible="not additional_service"/>
             </field>
         </field>
     </record>
@@ -17,6 +20,9 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='barcode']" position="before">
                 <field name="additional_service"/>
+                <field name="is_recurring_additional_service"/>
+                <field name="include_911_tax"/>
+                <field name="include_red_cross_tax"/>
             </xpath>
         </field>
     </record>

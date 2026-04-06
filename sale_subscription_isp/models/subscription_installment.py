@@ -141,25 +141,51 @@ class SubscriptionInstallment(models.Model):
 
     @api.onchange('product_id' ,'product_qty')
     def _onchange_product_id(self):
-        self.name = "400000"
-        self.installment_observation = self.product_id.name
-        self.product_price = self.product_id.list_price
-        self.tax_iva =  (self.product_price * self.product_qty) * 0.13
-        self.amount_total = (self.product_price * self.product_qty) + self.tax_iva
-        self.partner_id = self.subscription_id.partner_id
-        self.contract_number = self.subscription_id.contract_number
-        if self.product_id.default_code == 'CAMBIO':
-            self.new_street = self.street
-            self.new_street2 = self.street2
-            self.new_zip = self.zip
-            self.new_city = self.city
-            self.new_state_id = self.state_id
-            self.new_country_id = self.country_id
-            self.new_county_id = self.county_id
-            self.new_district_id = self.district_id
-            self.new_neighborhood_id = self.neighborhood_id
-            self.new_partner_latitude = self.partner_latitude
-            self.new_partner_longitude = self.partner_longitude
+        for rec in self:
+            rec.name = "400000"
+            rec.installment_observation = rec.product_id.name
+            rec.partner_id = rec.subscription_id.partner_id
+            rec.contract_number = rec.subscription_id.contract_number
+            rec._compute_additional_service_amounts()
+            if rec.product_id.default_code == 'CAMBIO':
+                rec.new_street = rec.street
+                rec.new_street2 = rec.street2
+                rec.new_zip = rec.zip
+                rec.new_city = rec.city
+                rec.new_state_id = rec.state_id
+                rec.new_country_id = rec.country_id
+                rec.new_county_id = rec.county_id
+                rec.new_district_id = rec.district_id
+                rec.new_neighborhood_id = rec.neighborhood_id
+                rec.new_partner_latitude = rec.partner_latitude
+                rec.new_partner_longitude = rec.partner_longitude
+
+    def _compute_additional_service_amounts(self):
+        for rec in self:
+            product = rec.product_id
+            if not product:
+                rec.product_price = 0.0
+                rec.amount_sop = 0.0
+                rec.tax_iva = 0.0
+                rec.tax_911 = 0.0
+                rec.tax_red_cross = 0.0
+                rec.amount_total = 0.0
+                continue
+
+            base_amount = (product.list_price or 0.0) * (rec.product_qty or 0.0)
+            iva_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
+            rec.product_price = product.list_price
+            rec.amount_sop = base_amount
+            rec.tax_iva = 0.0 if rec.partner_id.has_exoneration else (base_amount * (iva_rate / 100.0))
+
+            tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+            tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+            tax_911_rate = (tax_911_product.lst_price or 0.0) / 100.0
+            tax_red_cross_rate = (tax_red_cross_product.lst_price or 0.0) / 100.0
+
+            rec.tax_911 = base_amount * tax_911_rate if product.include_911_tax else 0.0
+            rec.tax_red_cross = base_amount * tax_red_cross_rate if product.include_red_cross_tax else 0.0
+            rec.amount_total = base_amount + rec.tax_iva + rec.tax_911 + rec.tax_red_cross
 
 
     @api.onchange('start')
@@ -178,9 +204,8 @@ class SubscriptionInstallment(models.Model):
                 record.installment_observation = "CUOTA DE MORA"
             elif record.name and record.name.startswith('2'):  # Cuotas de servicio (200001, 200002, etc.)
                 record.installment_observation = "CUOTA MENSUAL"
-            elif record.name and record.name.startswith('4'):
-                if record.product_id:
-                    record.installment_observation = record.product_id.name
+            elif record.product_id and record.product_id.additional_service:
+                record.installment_observation = record.product_id.name
             else:
                 record.installment_observation = "CUOTA GENERAL"
             if record.custom_installment_observation:
@@ -461,6 +486,8 @@ class SubscriptionInstallment(models.Model):
     def create(self, vals):
         """Sobrescribir create para crear servicios de instalación"""
         installment = super().create(vals)
+        if installment.name and installment.name.startswith(('4', '5')) and installment.product_id:
+            installment._compute_additional_service_amounts()
         # Crear servicio si es instalación
         if (installment.name == '100000' and
                 not installment.service_task_created and installment.state == 'paid'):
@@ -473,6 +500,8 @@ class SubscriptionInstallment(models.Model):
         for record in self:
             if record.is_installation_fee:
                 display_name = f"Instalación - {record.contract_number}"
+            elif record.product_id and record.product_id.additional_service:
+                display_name = f"{record.product_id.name} - {record.contract_number} ({record.start.strftime('%b %Y')})"
             elif record.promotion_applied:
                 display_name = f"Cuota {record.month_index - 1:02d} - {record.contract_number} ({record.start.strftime('%b %Y')}) - Promoción {record.promotion_discount_percent}%"
             else:
@@ -725,15 +754,20 @@ class SubscriptionInstallment(models.Model):
                     'tax_ids': [(6, 0, pasub_product.taxes_id.ids)] if pasub_product else [],
                 }))
             elif installment.product_id.additional_service:
-                # Cuota de instalación - usar producto PASUB
+                unit_price = installment.product_price or installment.product_id.list_price
+                if installment.product_qty:
+                    unit_price = (installment.amount_sop or 0.0) / installment.product_qty
+                additional_product = installment.product_id.product_variant_id
                 invoice_vals['invoice_line_ids'].append((0, 0, {
                     'name': f'{installment.product_id.name} - Contrato: {installment.subscription_id.contract_number}',
-                    'product_id': installment.product_id.id if installment.product_id else False,
+                    'product_id': additional_product.id if additional_product else False,
                     'quantity': installment.product_qty,
-                    'price_unit': installment.product_id.list_price,
+                    'price_unit': unit_price,
                     'account_id': installment.product_id.property_account_income_id.id or installment.product_id.categ_id.property_account_income_categ_id.id or income_account.id,
-                    'tax_ids': [(6, 0, installment.product_id.taxes_id.ids)] if installment.product_id else [],
+                    'tax_ids': [(6, 0, additional_product.taxes_id.ids)] if additional_product else [],
                 }))
+                total_911 += installment.tax_911
+                total_red_cross += installment.tax_red_cross
             else:
                 if installment.subscription_id.partner_id.has_exoneration:
                     sale_iva = self.env['account.tax'].search(
