@@ -16,6 +16,7 @@
         'data/open_subscription_installment_data.xml',
         'wizard/cashbox_close_wizard_view.xml',
         'wizard/cashbox_sale_wizard.xml',
+        'wizard/daily_cash_closing_report_wizard_views.xml',
         'wizard/subscription_installment_wizard_views.xml',
         'wizard/return_wizard_view.xml',
         'views/subscription_installment_invoice_views.xml',
@@ -42,6 +43,6 @@
     'installable': True,
     'auto_install': False,
     'external_dependencies': {
-        'python': [],
+        'python': ['xlsxwriter'],
     }
 }

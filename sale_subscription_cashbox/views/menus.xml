@@ -2,7 +2,7 @@
     <!-- Menú principal -->
     <menuitem id="menu_cashbox_root"
               name="Caja Chica"
-              groups="group_cashbox_cashier,group_cashbox_accountant"
+              groups="group_cashbox_accountant"
                web_icon="sale_subscription_cashbox,static/description/icon.png"
               sequence="10"/>
 
@@ -20,6 +20,13 @@
               groups="group_cashbox_cashier"
               action="sale_subscription_cashbox.action_open_subscription_installment_wizard"
               sequence="20"/>
+
+    <menuitem id="menu_cashbox_daily_closing_report"
+              name="Cierre diario"
+              parent="menu_cashbox_root"
+              groups="group_cashbox_accountant"
+              action="sale_subscription_cashbox.action_daily_cash_closing_report_wizard"
+              sequence="30"/>
 
 
 
