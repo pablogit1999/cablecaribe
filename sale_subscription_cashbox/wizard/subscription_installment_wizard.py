@@ -656,6 +656,7 @@ class SubscriptionInstallmentWizardLine(models.TransientModel):
     invoice_id = fields.Many2one(related='installment_id.invoice_id', string='Factura')
     sale_state = fields.Selection(related='installment_id.subscription_id.state', string='Estado Venta')
     product_id = fields.Many2one(related='installment_id.product_id')
+    product_price = fields.Monetary(related='installment_id.product_price', string='Precio')
     product_qty = fields.Integer(related='installment_id.product_qty')
     promotion_discount_percent = fields.Float(related='installment_id.promotion_discount_percent', string="% Descuento Aplicado",)
 
