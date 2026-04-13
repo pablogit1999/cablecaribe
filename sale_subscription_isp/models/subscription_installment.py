@@ -510,63 +510,60 @@ class SubscriptionInstallment(models.Model):
         return result
 
     def process_overdue_installments(self):
-        """Función para procesar cuotas vencidas usando parámetro del sistema"""
+        """Busca cuotas vencidas y encola un job por cuota."""
         today = fields.Date.context_today(self)
-
         cutoff_day = int(self.env['ir.config_parameter'].sudo().get_param('fecha_vencimiento', '11'))
 
         if cutoff_day < 0:
             cutoff_day = 0
 
-        # Construir fecha de corte: día del parámetro + mes y año actual
         cutoff_date = today + relativedelta(days=-cutoff_day)
-
-
-        # _logger.info(f"Procesando moras con fecha de corte: {cutoff_date} (día {cutoff_day} del sistema)")
-
-        # Buscar cuotas que estén pendientes y que ya pasaron la fecha de corte
         overdue_installments = self.search([
             ('state', '=', 'pending'),
-            ('start', '<=', cutoff_date),  # Cuotas que ya deberían estar pagadas según la fecha de corte
+            ('start', '<=', cutoff_date),
             ('is_installation_fee', '=', False),
             ('is_overdue_fee', '=', False),
-            ('name', 'like', '2%'), #solo cuotas mensuales
-            # ('start','>=','01/12/2025'),# No aplicar mora a instalaciones
-            # ('id', '=', self.id)
+            ('name', 'like', '2%'),
         ])
 
-        processed_count = 0
+        base_eta = fields.Datetime.now()
+        enqueued_count = 0
 
-        for installment in overdue_installments:
-            # Verificar si ya existe una cuota de mora para esta cuota
-            existing_mora = self.search([
-                ('original_installment_id', '=', installment.id),
-                ('is_overdue_fee', '=', True)
-            ], limit=1)
+        for index, installment in enumerate(overdue_installments):
+            eta = base_eta + timedelta(seconds=index)
+            installment.with_delay(
+                eta=eta,
+                priority=20,
+                description=f"Procesar mora cuota {installment.id}",
+                identity_key=f"subscription_installment_overdue_{installment.id}",
+            )._process_single_overdue_installment_job(cutoff_date)
+            enqueued_count += 1
 
-            if existing_mora:
-                continue
-            if not installment.name:
-                continue
+        return enqueued_count
 
-            # Crear cuota de mora
-            self._create_overdue_fee(installment)
+    def _process_single_overdue_installment_job(self, cutoff_date=False):
+        """Procesa una sola cuota vencida dentro del job."""
+        self.ensure_one()
 
-            # Marcar cuota original como en mora
-            installment.state = 'mora'
+        if self.state != 'pending' or self.is_installation_fee or self.is_overdue_fee or not self.name:
+            return False
 
-            mora_count = self.search_count([
-                ('subscription_id', '=', installment.subscription_id.id),
-                ('is_overdue_fee', '=', True)
-            ])
+        if not self.name.startswith('2'):
+            return False
 
-            # Marcar suscripción como cortada
-            # if mora_count >= 2:
-            #     installment.subscription_id.subscription_state = '8_cut'
+        if cutoff_date and self.start > cutoff_date:
+            return False
 
-            processed_count += 1
+        existing_mora = self.search([
+            ('original_installment_id', '=', self.id),
+            ('is_overdue_fee', '=', True)
+        ], limit=1)
+        if existing_mora:
+            return False
 
-        return processed_count
+        self._create_overdue_fee(self)
+        self.state = 'mora'
+        return True
 
     def action_credit_note(self):
         for record in self:
