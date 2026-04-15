@@ -31,6 +31,7 @@
         'views/product_view.xml',
         'views/res_config_settings_views.xml',
         'wizard/wizard_contracts_to_cut_views.xml',
+        'wizard/wizard_aged_balance_views.xml',
         "wizard/wizard_contracts_inventory.xml",
 
     ],

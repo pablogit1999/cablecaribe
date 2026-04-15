@@ -1,0 +1,43 @@
+<odoo>
+    <record id="view_wizard_aged_balance_form" model="ir.ui.view">
+        <field name="name">wizard.aged.balance.form</field>
+        <field name="model">wizard.aged.balance</field>
+        <field name="arch" type="xml">
+            <form string="Antiguedad de saldos">
+                <sheet>
+                    <group>
+                        <span string="Genera y descarga un Excel con la antiguedad de saldos por contrato."/>
+                    </group>
+                    <group>
+                        <field name="year"/>
+                    </group>
+
+                    <footer>
+                        <button
+                            name="action_generate_excel"
+                            string="Descargar Excel"
+                            type="object"
+                            class="btn-primary"
+                        />
+                        <button string="Cancelar" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_wizard_aged_balance" model="ir.actions.act_window">
+        <field name="name">Antiguedad de saldos</field>
+        <field name="res_model">wizard.aged.balance</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem
+        id="menu_wizard_aged_balance"
+        name="Antiguedad de saldos"
+        parent="sale_subscription_isp.menu_cable_caribe_reports"
+        action="action_wizard_aged_balance"
+        sequence="110"
+    />
+</odoo>

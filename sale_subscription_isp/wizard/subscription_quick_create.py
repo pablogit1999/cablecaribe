@@ -512,6 +512,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             partner = self.env['res.partner'].create(partner_vals)
         # partner.geo_localize()
         # Crear la suscripción con promoción aplicada COMPLETAMENTE
+        #hay que preguntar si el plan es solotv con la casilla booleana y poner el plan_type correcto
         subscription_vals = {
             'partner_id': partner.id,
             'contract_date': fields.Date.today(),
