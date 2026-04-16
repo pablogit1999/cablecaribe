@@ -21,7 +21,7 @@ class WizardAgedBalance(models.TransientModel):
     _description = "Antiguedad de saldos"
 
     year = fields.Integer(
-        string="Ano",
+        string="Año",
         required=True,
         default=lambda self: fields.Date.context_today(self).year,
     )
