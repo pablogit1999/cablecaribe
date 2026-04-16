@@ -511,8 +511,8 @@ class SubscriptionQuickCreate(models.TransientModel):
             }
             partner = self.env['res.partner'].create(partner_vals)
         # partner.geo_localize()
-        # Crear la suscripción con promoción aplicada COMPLETAMENTE
-        #hay que preguntar si el plan es solotv con la casilla booleana y poner el plan_type correcto
+        effective_plan_type = 'tv' if self.smartolt_plan_id.only_tv else self.plan_type
+
         subscription_vals = {
             'partner_id': partner.id,
             'contract_date': fields.Date.today(),
@@ -521,7 +521,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'payment_term_id': self.payment_term_id.id,
             'next_invoice_date': self.start_date + relativedelta(months=1),
             'start_date': self.start_date,
-            'plan_type': self.plan_type,
+            'plan_type': effective_plan_type,
             'subsidy_months': 0,
             'contract_number': self.env['ir.sequence'].next_by_code('sale.order.sequence') or '-',
             'customer_type': self.customer_type,
@@ -548,7 +548,7 @@ class SubscriptionQuickCreate(models.TransientModel):
             'partner_longitude': self.partner_longitude,
         })
 
-        order_lines_vals = self.env['sale.order']._create_order_line(self.smartolt_plan_id, self.plan_type,
+        order_lines_vals = self.env['sale.order']._create_order_line(self.smartolt_plan_id, effective_plan_type,
                                                                      self.quintil_flag)
         if order_lines_vals:
             subscription_vals.update({
