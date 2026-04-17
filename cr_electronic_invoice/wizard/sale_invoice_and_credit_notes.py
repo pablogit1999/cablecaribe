@@ -90,6 +90,7 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 'MORA': 'price_mora',
                 'SOPORTE': 'price_soporte',
                 'PASUB': 'price_subscription',
+                'CAMBIO': 'price_subscription',
             }
             special_prices = {v: 0.0 for v in special_codes.values()}
 
@@ -127,13 +128,25 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
             )
             iva_13_base_amount = sum(iva13_lines.mapped('price_subtotal'))
 
-            # IVA 0 BASE%
-            iva0_lines = move.invoice_line_ids.filtered(
+            # IVA 0 EXENTO (amount=0 pero NO es exonerado)
+            iva0_exento_lines = move.invoice_line_ids.filtered(
                 lambda l: l.tax_ids.filtered(
-                    lambda t: t.amount == 0 and t.type_tax_use in ('sale', 'none')
+                    lambda t: t.amount == 0
+                              and t.type_tax_use in ('sale', 'none')
+                              and 'EXONERADO' not in (t.name or '').upper()
                 )
             )
-            iva_0_base = sum(iva0_lines.mapped('price_subtotal'))
+            iva_0_exento = sum(iva0_exento_lines.mapped('price_subtotal'))
+
+            # IVA 0 EXONERADO
+            iva0_exonerado_lines = move.invoice_line_ids.filtered(
+                lambda l: l.tax_ids.filtered(
+                    lambda t: t.amount == 0
+                              and t.type_tax_use in ('sale', 'none')
+                              and 'EXONERADO' in (t.name or '').upper()
+                )
+            )
+            iva_0_exonerado = sum(iva0_exonerado_lines.mapped('price_subtotal'))
 
             #TOTAL FACTURA
             invoice_total = move.amount_total
@@ -157,7 +170,8 @@ class SaleInvoiceCreditNotesWizard(models.TransientModel):
                 'price_mora': float(special_prices.get('price_mora') or 0.0),
                 'price_soporte': float(special_prices.get('price_soporte') or 0.0),
                 'price_subscription': float(special_prices.get('price_subscription') or 0.0),
-                'iva_0': float(iva_0_base or 0.0),
+                'iva_0': float(iva_0_exento or 0.0),
+                'iva_0_exonerado': float(iva_0_exonerado or 0.0),
                 'iva_13': iva_13_amount,
                 'iva_13_base': iva_13_base_amount,
                 'others_amount': float(others_amount),

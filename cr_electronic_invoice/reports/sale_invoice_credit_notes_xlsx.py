@@ -67,14 +67,16 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
         sheet.write(lines_row_header, 18, 'Otros', format_title_header)
         sheet.write(lines_row_header, 19, 'Total Grabado', format_title_header)
         sheet.write(lines_row_header, 20, 'Total Exento', format_title_header)
-        sheet.write(lines_row_header, 21, 'IVA', format_title_header)
-        sheet.write(lines_row_header, 22, 'Total', format_title_header)
+        sheet.write(lines_row_header, 21, 'Total Exonerado', format_title_header)
+        sheet.write(lines_row_header, 22, 'IVA', format_title_header)
+        sheet.write(lines_row_header, 23, 'Total con iva', format_title_header)
+        sheet.write(lines_row_header, 24, 'Total ingresos', format_title_header)
 
         # ===== Acumuladores para totales por columna =====
         sum_col11 = sum_col12 = sum_col13 = 0.0
         sum_col14 = sum_col15 = sum_col16 = 0.0
         sum_col17 = sum_col18 = sum_col19 =0.0
-        sum_col20 = sum_col21 = sum_col22 = 0.0
+        sum_col20 = sum_col21 = sum_col22 = sum_col23 =  sum_col24 = 0.0
 
         row = header_row + 1
         for line in lines:
@@ -113,10 +115,12 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             col19 = -val_col19 if line.get('tipo_documento') == 'Nota de Crédito' else val_col19  # Otros
             val_col20 = float(line.get('iva_0', 0.0))
             col20 = -val_col20 if line.get('tipo_documento') == 'Nota de Crédito' else val_col20  # IVA 0% (base exenta)
-            val_col21 = float(line.get('iva_13', 0.0))
-            col21 = -val_col21 if line.get('tipo_documento') == 'Nota de Crédito' else val_col21  # IVA 13%
-            val_col22 = float(line.get('invoice_total', 0.0))
-            col22 = -val_col22 if line.get('tipo_documento') == 'Nota de Crédito' else val_col22  # IVA 13%
+            val_col21 = float(line.get('iva_0_exonerado', 0.0))
+            col21 = -val_col21 if line.get('tipo_documento') == 'Nota de Crédito' else val_col21
+            val_col22 = float(line.get('iva_13', 0.0))
+            col22 = -val_col22 if line.get('tipo_documento') == 'Nota de Crédito' else val_col22  # TOTAL
+            val_col23 = float(line.get('invoice_total', 0.0))
+            col23 = -val_col23 if line.get('tipo_documento') == 'Nota de Crédito' else val_col23  # TOTAL
 
 
 
@@ -132,14 +136,17 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             # total_grabado = col11 + col12 + col13 + col14 + col15 + col16 + col17 + col18
             total_grabado = col19
             total_exento = col14 + col15 + col20
+            total_exonerado = col21  # columna 21 separada
             sheet.write(row, 19, col19, format_number)
             # sheet.write(row, 20, col20, format_number)
             sheet.write(row, 20, total_exento, format_number)
-            sheet.write(row, 21, col21, format_number)
+            sheet.write(row, 21, total_exonerado, format_number)
+            sheet.write(row, 22, col22, format_number)
 
-            # total = total_grabado + total_exento + col21
-            total = col22
-            sheet.write(row, 22, total, format_number)
+            # total = total_grabado + total_exento + col22
+            total = col23
+            sheet.write(row, 23, total, format_number)
+            sheet.write(row, 24, total_grabado + total_exonerado,format_number)
 
             # ===== Acumular totales por columna =====
             sum_col11 += col11
@@ -152,8 +159,10 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sum_col18 += col18
             sum_col19 += total_grabado
             sum_col20 += total_exento
-            sum_col21 += col21
-            sum_col22 += total
+            sum_col21 += total_exonerado
+            sum_col22 += col22
+            sum_col23 += total
+            sum_col24 += total_grabado + total_exonerado
 
             row += 1
 
@@ -173,6 +182,8 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
         sheet.write(total_row, 20, sum_col20, format_total_number)
         sheet.write(total_row, 21, sum_col21, format_total_number)
         sheet.write(total_row, 22, sum_col22, format_total_number)
+        sheet.write(total_row, 23, sum_col23, format_total_number)
+        sheet.write(total_row, 24, sum_col24, format_total_number)
 
         # ===== Fila extra: (Total Internet col 9) * L2 =====
         extra_row = total_row + 1
