@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="view_gti_api_log_tree" model="ir.ui.view">
+            <field name="name">gti.api.log.tree</field>
+            <field name="model">gti.api.log</field>
+            <field name="arch" type="xml">
+                <tree string="Logs GTI API" default_order="fecha_hora desc" delete="1" decoration-success="codigo_respuesta == '0'" decoration-danger="codigo_respuesta != '0'">
+                    <field name="fecha_hora"       string="Fecha / Hora"  optional="show"/>
+                    <field name="endpoint"         string="Endpoint"      optional="show"/>
+                    <field name="usuario_gti"      string="Usuario GTI"   optional="show"/>
+                    <field name="id_deudor"        string="IdDeudor"        optional="show"/>
+                    <field name="factura"          string="Factura"     optional="show"/>
+                    <field name="periodo"          string="Período"       optional="hide"/>
+                    <field name="cliente_cod"      string="Nro. Orden"    optional="hide"/>
+                    <field name="contrato"         string="Cód. Contrato" optional="hide"/>
+                    <field name="codigo_respuesta" string="Cód. Resp."    optional="show"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="view_gti_api_log_form" model="ir.ui.view">
+            <field name="name">gti.api.log.form</field>
+            <field name="model">gti.api.log</field>
+            <field name="arch" type="xml">
+                <form string="Detalle Log GTI API" create="false" edit="false">
+                    <sheet>
+                        <group string="Identificación de la llamada">
+                            <field name="fecha_hora"/>
+                            <field name="endpoint"/>
+                            <field name="usuario_gti"/>
+                        </group>
+
+                        <!-- CONSULTA FACTURA: Cliente, Contrato, TipoBusqueda, IdDeudor -->
+                        <group string="Parámetros del request"
+                               invisible="endpoint != 'consulta_factura'">
+                            <field name="cliente_cod"   string="Cliente"/>
+                            <field name="contrato"      string="Contrato"/>
+                            <field name="tipo_busqueda" string="TipoBusqueda"/>
+                            <field name="id_deudor"     string="IdDeudor"/>
+                        </group>
+
+                        <!-- CONSULTA NOMBRE: Cliente, Contrato, IdDeudor, Factura -->
+                        <group string="Parámetros del request"
+                               invisible="endpoint != 'consulta_nombre'">
+                            <field name="cliente_cod" string="Cliente"/>
+                            <field name="contrato"    string="Contrato"/>
+                            <field name="id_deudor"   string="IdDeudor"/>
+                            <field name="factura"     string="Factura"/>
+                        </group>
+
+                        <!-- CONSULTA RUBROS: Cliente, Contrato, TipoBusqueda, IdDeudor, Factura, Periodo -->
+                        <group string="Parámetros del request"
+                               invisible="endpoint != 'consulta_rubros'">
+                            <field name="cliente_cod"   string="Cliente"/>
+                            <field name="contrato"      string="Contrato"/>
+                            <field name="tipo_busqueda" string="TipoBusqueda"/>
+                            <field name="id_deudor"     string="IdDeudor"/>
+                            <field name="factura"       string="Factura"/>
+                            <field name="periodo"       string="Periodo"/>
+                        </group>
+
+                        <!-- PAGAR: Cliente, Contrato, IdDeudor, Factura, Periodo, Monto, Banco, Agencia, NotaCredito -->
+                        <group string="Parámetros del request"
+                               invisible="endpoint != 'pagar'">
+                            <field name="cliente_cod"  string="Cliente"/>
+                            <field name="contrato"     string="Contrato"/>
+                            <field name="id_deudor"    string="IdDeudor"/>
+                            <field name="factura"      string="Factura"/>
+                            <field name="periodo"      string="Periodo"/>
+                            <field name="monto"        string="Monto"/>
+                            <field name="banco"        string="Banco"/>
+                            <field name="agencia"      string="Agencia"/>
+                            <field name="nota_credito" string="NotaCredito"/>
+                        </group>
+
+                        <!-- REVERSAR: Cliente, Contrato, IdDeudor, Factura, Periodo, Banco, Agencia -->
+                        <group string="Parámetros del request"
+                               invisible="endpoint != 'reversar'">
+                            <field name="cliente_cod" string="Cliente"/>
+                            <field name="contrato"    string="Contrato"/>
+                            <field name="id_deudor"   string="IdDeudor"/>
+                            <field name="factura"     string="Factura"/>
+                            <field name="periodo"     string="Periodo"/>
+                            <field name="banco"       string="Banco"/>
+                            <field name="agencia"     string="Agencia"/>
+                        </group>
+
+                        <group string="Resultado">
+                            <field name="codigo_respuesta"/>
+                        </group>
+                        <group string="Detalle">
+                            <field name="detalle_respuesta"/>
+                            <field name="error_msg"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_gti_api_log_search" model="ir.ui.view">
+            <field name="name">gti.api.log.search</field>
+            <field name="model">gti.api.log</field>
+            <field name="arch" type="xml">
+                <search string="Buscar Logs GTI">
+                    <field name="id_deudor"   string="Cédula"/>
+                    <field name="factura"/>
+                    <field name="usuario_gti" string="Usuario GTI"/>
+                    <field name="partner_id"  string="Cliente"/>
+                    <filter name="exitosos" string="Exitosos" domain="[('exito','=',True)]"/>
+                    <filter name="errores"  string="Errores"  domain="[('exito','=',False)]"/>
+                    <separator/>
+                    <filter name="consulta_factura" string="ConsultaFactura" domain="[('endpoint','=','consulta_factura')]"/>
+                    <filter name="consulta_nombre"  string="ConsultaNombre"  domain="[('endpoint','=','consulta_nombre')]"/>
+                    <filter name="consulta_rubros"  string="ConsultaRubros"  domain="[('endpoint','=','consulta_rubros')]"/>
+                    <filter name="pagar"            string="Pagar"           domain="[('endpoint','=','pagar')]"/>
+                    <filter name="reversar"         string="Reversar"        domain="[('endpoint','=','reversar')]"/>
+                    <group expand="0" string="Agrupar por">
+                        <filter name="group_endpoint" string="Endpoint"    context="{'group_by':'endpoint'}"/>
+                        <filter name="group_usuario"  string="Usuario GTI" context="{'group_by':'usuario_gti'}"/>
+                        <filter name="group_fecha"    string="Fecha"       context="{'group_by':'fecha_hora:day'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_gti_api_log" model="ir.actions.act_window">
+            <field name="name">GTI - Logs API</field>
+            <field name="res_model">gti.api.log</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+        <menuitem
+            id="menu_gti_api_log"
+            name="GTI"
+            parent="sale_subscription_isp.menu_cable_caribe_reports"
+            action="cable_caribe_gti_api.action_gti_api_log"
+            sequence="200"
+        />
+
+    </data>
+</odoo>

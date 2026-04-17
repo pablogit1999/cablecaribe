@@ -10,6 +10,89 @@ _logger = logging.getLogger(__name__)
 class InvoiceImpl:
     _message = ''
 
+    def _log(self, env, endpoint, headers, params, response, partner=None, error=None):
+        try:
+            detail = str(response)
+            if isinstance(response, dict):
+                items = [response]
+            elif isinstance(response, list):
+                items = response if response else [{}]
+            else:
+                # Respuesta escalar (pagar, reversar, etc.)
+                code = str(response)
+                exito = code in ('0', '0.0', '')
+                vals = {
+                    'endpoint': endpoint,
+                    'fecha_hora': datetime.datetime.now(),
+                    'usuario_gti': headers.get('Usuario', ''),
+                    'id_deudor': params.get('IdDeudor', ''),
+                    'factura': params.get('Factura', ''),
+                    'periodo': params.get('Periodo', ''),
+                    'cliente_cod': str(params.get('Cliente', '')),
+                    'contrato': str(params.get('Contrato', '')),
+                    'tipo_busqueda': str(params.get('TipoBusqueda', '') or ''),
+                    'monto': params.get('Monto', 0.0) or 0.0,
+                    'banco': str(params.get('Banco', '') or ''),
+                    'agencia': str(params.get('Agencia', '') or ''),
+                    'nota_credito': params.get('NotaCredito', 0.0) or 0.0,
+                    'codigo_respuesta': code,
+                    'exito': exito,
+                    'detalle_respuesta': detail,
+                    'error_msg': str(error) if error else '',
+                }
+                if partner:
+                    vals['partner_id'] = partner.id
+                env['gti.api.log'].sudo().create(vals)
+                return
+            for item in items:
+                code = str(item.get('CODIGO', '')) if item else '0'
+                exito = code in ('0', '0.0', '')
+                factura = params.get('Factura', '')
+                periodo = params.get('Periodo', '')
+                id_deudor = params.get('IdDeudor', '')
+                cliente_cod = str(params.get('Cliente', ''))
+                contrato = str(params.get('Contrato', ''))
+                item_partner = partner
+                if item and exito:
+                    factura = factura or item.get('FACTURA', '')
+                    periodo = periodo or item.get('PERIODO', '')
+                    vat = item.get('IDDEUDOR', '') or params.get('IdDeudor', '')
+                    quote = env['subscription.installment'].sudo().search(
+                        [('name', '=', item.get('FACTURA', '')),
+                         ('contract_number', '=', vat)], limit=1)
+                    if quote:
+                        if not item_partner:
+                            item_partner = quote.partner_id or None
+                    else:
+                        nombre = item.get('NOMBRE', '')
+                        if nombre and not item_partner:
+                            item_partner = env['res.partner'].sudo().search(
+                                [('name', '=', nombre)], limit=1) or None
+                vals = {
+                    'endpoint': endpoint,
+                    'fecha_hora': datetime.datetime.now(),
+                    'usuario_gti': headers.get('Usuario', ''),
+                    'id_deudor': id_deudor,
+                    'factura': factura,
+                    'periodo': periodo,
+                    'cliente_cod': cliente_cod,
+                    'contrato': contrato,
+                    'tipo_busqueda': str(params.get('TipoBusqueda', '') or ''),
+                    'monto': params.get('Monto', 0.0) or 0.0,
+                    'banco': str(params.get('Banco', '') or ''),
+                    'agencia': str(params.get('Agencia', '') or ''),
+                    'nota_credito': params.get('NotaCredito', 0.0) or 0.0,
+                    'codigo_respuesta': code,
+                    'exito': exito,
+                    'detalle_respuesta': detail,
+                    'error_msg': str(error) if error else '',
+                }
+                if item_partner:
+                    vals['partner_id'] = item_partner.id
+                env['gti.api.log'].sudo().create(vals)
+        except Exception as log_err:
+            _logger.warning("GtiApiLog: no se pudo registrar el log: %s", log_err, exc_info=True)
+
     def consulta_factura(self, headers, params, env: Environment):
         response_data = []
         if self.auth(env, headers.get('Usuario'), headers.get('Clave')):
@@ -87,6 +170,7 @@ class InvoiceImpl:
                 })
                 "invalid user {}".format(e)
                 return response_data
+
         else:
             response_data.append({
                 "CODIGO": 4,
@@ -97,6 +181,7 @@ class InvoiceImpl:
                 "VENCIMIENTO": '',
                 "IDDEUDOR": ''
             })
+        self._log(env, 'consulta_factura', headers, params, response_data)  # <- AQUÍ
         return response_data
 
     def consulta_nombre(self, headers, params, env: Environment):
@@ -127,6 +212,7 @@ class InvoiceImpl:
                 return response_data
         else:
             response_data = '4'
+        self._log(env, 'consulta_nombre', headers, params, {'CODIGO': 0, 'NOMBRE': response_data} if response_data and response_data != '4' else response_data or '0')
         return response_data
 
     def consulta_rubros(self, headers, params, env: Environment):
@@ -183,6 +269,7 @@ class InvoiceImpl:
                 "CODIGORUBRO": 1,
                 "VALOR": '0'
             })
+        self._log(env, 'consulta_rubros', headers, params, response_data)  # <- AQUÍ
         return response_data
 
     def pagar(self, headers, params, env: Environment):
@@ -236,6 +323,7 @@ class InvoiceImpl:
                 return response_data
         else:
             response_data = 4
+        self._log(env, 'pagar', headers, params, response_data)  # <- AQUÍ
         return response_data
 
     def reversar(self, headers, params, env: Environment):
@@ -258,6 +346,7 @@ class InvoiceImpl:
                 return response_data
         else:
             response_data = 4
+        self._log(env, 'reversar', headers, params, response_data)  # <- AQUÍ
         return response_data
 
     def auth(self, env, login, password):

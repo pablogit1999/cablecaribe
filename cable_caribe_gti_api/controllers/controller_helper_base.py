@@ -49,13 +49,10 @@ class ControllerHelperBase:
     """
 
     def preprocess_request(self, request):
-        """
-        Returns dictionary with both body and query params in single dictionary
-        @param request:
-        @return:
-        """
         self._ensure_plain_response(request)
         json_dict = self._get_json_request(request)
+        if isinstance(json_dict, dict) and 'params' in json_dict:
+            json_dict = json_dict['params']
         query_dict = dict(parse.parse_qsl(parse.urlsplit(request.httprequest.url).query))
         return {**json_dict, **query_dict}
 

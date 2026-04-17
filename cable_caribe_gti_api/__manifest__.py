@@ -12,13 +12,16 @@
         'static/description/icon.png',
     ],
 
-    'depends': ['cr_electronic_invoice',
-                'smartolt_connector',
-                'sale_subscription_isp'],
+    'depends': [
+        'cr_electronic_invoice',
+        'smartolt_connector',
+        'sale_subscription_isp',
+    ],
 
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
+        'views/gti_api_log_views.xml',
     ],
 
     'installable': True,
