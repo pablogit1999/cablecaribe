@@ -1366,7 +1366,7 @@ class SaleOrder(models.Model):
     def mass_cut_service(self):
         subscriptions = self._get_installments_to_cut().mapped('subscription_id')
         base = fields.Datetime.now()
-        spacing_seconds = 4  # ~900/h aprox (3600/4)
+        spacing_seconds = 9  # ~900/h aprox (3600/4)
         for i, subscription in enumerate(subscriptions):
             eta = base + timedelta(seconds=i * spacing_seconds)
             subscription.with_delay(eta=eta).action_set_subscription_state_cut()
