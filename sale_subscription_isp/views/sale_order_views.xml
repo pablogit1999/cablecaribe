@@ -243,38 +243,43 @@
                                 invisible="not quintil_flag"/>
                     </div>
                     <br/>
+                    <div class="o_row" style="margin-top:-15px; margin-bottom:30px; gap:12px;">
+                        <button name="create_next_quotes_per_contrat"
+                                type="object"
+                                icon="fa-refresh"
+                                class="btn-danger"
+                                string="Crear Quotas"
+                                context="{'tipo': 'DELETE'}"
+                                invisible="False"
+                                style="padding-left:25px; padding-right:25px;"
+                                options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
+                        <button name="action_change_plan"
+                                type="object"
+                                icon="fa-exchange"
+                                class="btn-success"
+                                string="Cambiar Plan"
+                                context="{'tipo': 'DELETE'}"
+                                invisible="False"
+                                style="padding-left:25px; padding-right:25px;"/>
+                        <button name="action_add_additional_services"
+                                type="object"
+                                icon="fa-map-o"
+                                class="btn-success"
+                                string="Agregar Servicio"
+                                context="{'tipo': 'DELETE'}"
+                                invisible="False"
+                                style="padding-left:25px; padding-right:25px;"/>
+                        <button name="action_add_extraordinary_quote"
+                                type="object"
+                                icon="fa-map-o"
+                                class="btn-success"
+                                string="Cuota Extraordinaria"
+                                context="{'tipo': 'DELETE'}"
+                                invisible="False"
+                                style="padding-left:25px; padding-right:25px;"/>
+                    </div>
                     <notebook>
                         <page name="installments" string="Historial de pagos/cuotas">
-                            <button name="create_next_quotes_per_contrat"
-                                    type="object"
-                                    icon="fa-refresh"
-                                    class="btn-danger"
-                                    string="Crear Quotas"
-                                    context="{'tipo': 'DELETE'}"
-                                    invisible="False"
-                                    options="{'no_open': True, 'no_create': True, 'no_edit': True, 'no_delete': True}"/>
-
-                            - <button name="action_change_plan"
-                                      type="object"
-                                      icon="fa-exchange"
-                                      class="btn-success"
-                                      string="Cambiar Plan"
-                                      context="{'tipo': 'DELETE'}"
-                                      invisible="False"/>
-                            - <button name="action_add_additional_services"
-                                      type="object"
-                                      icon="fa-map-o"
-                                      class="btn-success"
-                                      string="Agregar Servicio"
-                                      context="{'tipo': 'DELETE'}"
-                                      invisible="False"/>
-                            - <button name="action_add_extraordinary_quote"
-                                      type="object"
-                                      icon="fa-map-o"
-                                      class="btn-success"
-                                      string="Cuota Extraordinaria"
-                                      context="{'tipo': 'DELETE'}"
-                                      invisible="False"/>
                             <field name="installment_ids" readonly="1" options="{'no_open': True}" >
                                 <tree decoration-success="state == 'paid'" decoration-warning="state == 'pending'"
                                       decoration-danger="state == 'cancelled'" create="false" edit="false"
