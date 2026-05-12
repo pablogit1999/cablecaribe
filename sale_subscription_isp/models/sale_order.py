@@ -1617,11 +1617,10 @@ class SaleOrder(models.Model):
                 ("start", ">=", first_day_month),  # ajusta campo fecha (date/start_date)
                 ("start", "<=", last_day_month),
                 ('name', 'like', '2%'),
-                # opcional: excluir canceladas
-                ("state", "in", ["pending", "mora"]),
+                ("state", "in", ["pending", "mora", "upcoming", "cancelled"]),
             ], limit=1, order="start asc")
 
-            # >>> AQUI: cancelar todas las cuotas futuras <<<
+            # Reactivar cuotas futuras que fueron canceladas por el corte.
             future_installments = self.env["subscription.installment"].search([
                 ("subscription_id", "=", order.id),
                 ("start", ">", last_day_month),
@@ -1629,7 +1628,6 @@ class SaleOrder(models.Model):
             ])
             if future_installments:
                 future_installments.write({"state": "upcoming"})
-            # <<< FIN >>>
 
             # 3) Cancelar meses en pausa (meses completos antes del mes actual)
             #    Tomamos la "última cuota activa/pagada" como referencia.
@@ -1678,7 +1676,10 @@ class SaleOrder(models.Model):
             # Redondeo (ajusta a la moneda)
             currency = order.currency_id
             new_amount = currency.round(new_amount)
-            old_amount = current_inst.amount_total
+            old_amount = current_inst.amount_total if current_inst else 0.0
+
+            if current_inst and current_inst.state in ("cancelled", "upcoming"):
+                current_inst.write({"state": "pending"})
 
             # if current_inst:
             #     old_amount = current_inst.amount_total
