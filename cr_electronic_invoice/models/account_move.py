@@ -1380,11 +1380,14 @@ class AccountInvoiceElectronic(models.Model):
                                 #   allowed_codes = [code.codigo for code in cabys_codes]
                                 _logger.info(_("Checking CABYS code: %s") % inv_line.product_id.cabys_code)
                                 if partner_id.has_exoneration and allowed_codes and inv_line.product_id.cabys_code not in allowed_codes:
-                                    # _no_cabys_code = _("The CABYS code: %s is not approved for exoneration\n") % (
-                                    #     inv_line.product_id.cabys_code)
-                                    # _no_cabys_code += _("Please check it to be able to issue the document!")
-                                    continue
-                                elif inv_line.product_id.cabys_code:
+                                    _logger.warning(
+                                        'E-INV CR: Partner %s has exoneration but line %s CABYS %s is not in allowed_cabys_ids. '
+                                        'Keeping the line in XML to preserve invoice detail.',
+                                        partner_id.id,
+                                        inv_line.id,
+                                        inv_line.product_id.cabys_code
+                                    )
+                                if inv_line.product_id.cabys_code:
                                     line["codigoCabys"] = inv_line.product_id.cabys_code
                                     # if inv_line.product_id.cabys_product_id.cabys_medical:
                                     #    if inv_line.product_id.cabys_medical_registry and inv_line.product_id.cabys_pharmaceutical_form_id:
