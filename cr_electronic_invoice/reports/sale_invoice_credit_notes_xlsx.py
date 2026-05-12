@@ -31,6 +31,7 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             'align': 'right',
             'num_format': '0.00%',  # se mostrará como 0.75%
         })
+        format_warning_row = workbook.add_format({'bg_color': '#FFF2CC'})
 
         column_sizes = (18, 27, 25, 18, 16, 20, 10, 15, 15, 40, 10, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15)
         for i, column_size in enumerate(column_sizes):
@@ -165,6 +166,21 @@ class SaleInvoiceCreditNotesReportXlsx(models.AbstractModel):
             sum_col24 += total_grabado + total_exonerado
 
             row += 1
+
+        if lines:
+            first_data_row = header_row + 1
+            last_data_row = row - 1
+            first_data_excel_row = first_data_row + 1
+            sheet.conditional_format(first_data_row, 0, last_data_row, 24, {
+                'type': 'formula',
+                'criteria': (
+                    f'=OR('
+                    f'ROUND($M{first_data_excel_row}*$O$2,2)<>ROUND($O{first_data_excel_row},2),'
+                    f'ROUND($M{first_data_excel_row}*$P$2,2)<>ROUND($P{first_data_excel_row},2)'
+                    f')'
+                ),
+                'format': format_warning_row,
+            })
 
         # ===== Fila de TOTALES =====
         total_row = row  # primera fila libre después de los datos
