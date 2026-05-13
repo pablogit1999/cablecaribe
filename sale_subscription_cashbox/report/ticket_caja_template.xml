@@ -15,12 +15,12 @@
                         </div>
                         <hr style="margin:4px 0;"/>
                         <div>
-                            <strong>Recibo:</strong><span t-field="doc.name"/><br/>
-                            <strong>Fecha:</strong><span t-field="doc.date"/><br/>
-                            <strong>Contrato:</strong><span t-field="doc.contract_id.contract_number"/><br/>
-                            <strong>Cliente:</strong><span t-field="doc.partner_id"/><br/>
-                            <strong>Ciudad:</strong> <span t-field="doc.partner_id.city"/><br/>
-                            <strong>Cajero:</strong><span t-field="doc.create_uid"/>
+                            <strong>Recibo:</strong><span t-esc="doc.name or ''"/><br/>
+                            <strong>Fecha:</strong><span t-esc="doc.date.strftime('%d/%m/%Y') if doc.date else ''"/><br/>
+                            <strong>Contrato:</strong><span t-esc="doc.contract_id.contract_number or doc.contract_id.name or doc.contract or ''"/><br/>
+                            <strong>Cliente:</strong><span t-esc="doc.partner_id.display_name or ''"/><br/>
+                            <strong>Ciudad:</strong> <span t-esc="doc.partner_id.city or ''"/><br/>
+                            <strong>Cajero:</strong><span t-esc="doc.create_uid.name or ''"/>
                         </div>
                         <hr style="margin:4px 0; border-top: 2px solid black;"/>
                         <hr style="margin:4px 0; border-top: 2px solid black;"/>
@@ -72,12 +72,12 @@
                         <table style="width:100%;">
                             <tbody>
                                 <tr>
-                                    <td style="text-align:right;">Su pago: <span t-field="doc.payment_methods_id.name"/>     </td>
-                                    <td style="text-align:right;"><span style="text-align:right;width:100%;" t-field="doc.amount"/></td>
+                                    <td style="text-align:right;">Su pago: <t t-esc="doc.payment_methods_id.name or ''"/>     </td>
+                                    <td style="text-align:right;"><span style="text-align:right;width:100%;" t-esc="'%.2f' % doc.amount"/></td>
                                 </tr>
                                 <tr>
                                     <td style="text-align:right;">Cambio: </td>
-                                    <td style="text-align:right;"><span style="text-align:right;width:100%;" t-field="doc.change"/></td>
+                                    <td style="text-align:right;"><span style="text-align:right;width:100%;" t-esc="values['change']"/></td>
                                 </tr>
                                 <tr t-if="values['abono_previo']">
                                     <td style="text-align:right;">Abono Previo:</td>
@@ -123,10 +123,10 @@
                         <hr style="margin:4px 0;"/>
                         <div>
                             <strong>Recibo:</strong><span t-esc="doc.name"/><br/>
-                            <strong>Fecha:</strong><span t-field="doc.date"/><br/>
-                            <strong>Contrato:</strong><span t-field="doc.contract_id.contract_number"/><br/>
-                            <strong>Cliente:</strong><span t-field="doc.partner_id"/><br/>
-                            <strong>Ciudad:</strong> <span t-field="doc.partner_id.city"/><br/>
+                            <strong>Fecha:</strong><span t-esc="doc.date.strftime('%d/%m/%Y') if doc.date else ''"/><br/>
+                            <strong>Contrato:</strong><span t-esc="doc.contract_id.contract_number or doc.contract_id.name or ''"/><br/>
+                            <strong>Cliente:</strong><span t-esc="doc.partner_id.display_name or ''"/><br/>
+                            <strong>Ciudad:</strong> <span t-esc="doc.partner_id.city or ''"/><br/>
                             <strong>Cajero:</strong><span t-esc="values['cashier']"/>
                         </div>
                         <hr style="margin:4px 0; border-top: 2px solid black;"/>
@@ -179,7 +179,7 @@
                         <table style="width:100%;">
                             <tbody>
                                 <tr>
-                                    <td style="text-align:right;">Su pago en <span t-field="doc.payment_methods_id.name"/> </td>
+                                    <td style="text-align:right;">Su pago en <t t-esc="doc.payment_methods_id.name"/> </td>
                                     <td style="text-align:right;"><t style="text-align:right;" t-esc="values['total_payment']"/></td>
                                 </tr>
                                 <tr>

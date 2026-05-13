@@ -27,9 +27,10 @@ class AccountPayment(models.Model):
         for invoice in self.reconciled_invoice_ids:
             for invoice_line in invoice.invoice_line_ids:
                 if invoice_line.product_id.default_code not in ['02', '99']:
-                    if len(invoice_line.name.split("-")) > 0:
-                        description = invoice_line.name.split("-")[0]
-                        period = invoice_line.name.split("-")[1]
+                    line_name_parts = invoice_line.name.split("-", 1)
+                    if len(line_name_parts) > 1:
+                        description = line_name_parts[0]
+                        period = line_name_parts[1]
                     else:
                         description = invoice_line.name
                         period = ""
@@ -60,6 +61,9 @@ class AccountPayment(models.Model):
 
         # Armar texto final
         amount_in_text = f"{letras} {decimal:02d}/100 COLONES"
+        next_installment = self.contract_id.installment_ids.filtered(
+            lambda x: x.state in ['pending', 'mora']
+        ).sorted(key=lambda x: x.due)[:1] if self.contract_id else self.env['subscription.installment']
         values = {'lines': lines,
                   'amount_in_text': amount_in_text,
                   'subtotal': '%.3f' % subtotal,
@@ -69,7 +73,9 @@ class AccountPayment(models.Model):
                   'total':'%.3f' % total,
                   'create_time': create_time,
                   'abono_next': '%.3f' % abono_sgt,
-                  'abono_previo': '%.3f' % self.advance}
+                  'abono_previo': '%.3f' % self.advance,
+                  'change': '%.3f' % 0.0,
+                  'next_pay_date': next_installment[0].due.strftime("%d/%m/%Y") if next_installment else ''}
 
         return values
 

@@ -997,42 +997,105 @@ class SubscriptionInstallment(models.Model):
             'context': ctx,
         }
 
+    def _is_plan_installment(self):
+        self.ensure_one()
+        return (
+            bool(self.name and self.name.startswith('2'))
+            and not self.is_installation_fee
+            and not self.is_overdue_fee
+            and not (self.product_id and self.product_id.additional_service)
+        )
+
+    def _set_non_plan_adjusted_amount(self):
+        """Adjust non-recurring installments without applying internet plan percentages."""
+        self.ensure_one()
+        amount = self.adjust_amount or 0.0
+        if not amount:
+            return
+
+        self.amount_internet = 0.0
+        self.amount_tv = 0.0
+        self.amount_subsidy = 0.0
+
+        product = self.product_id
+        if not product and self.is_installation_fee:
+            product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
+        elif not product and self.is_overdue_fee:
+            product = self.env['product.product'].search([('default_code', '=', 'MORA')], limit=1)
+
+        iva_rate = product.taxes_id[:1].amount if product and product.taxes_id else 0.0
+        if self.partner_id.has_exoneration:
+            iva_rate = 0.0
+
+        tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
+        tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
+        tax_911_rate = (
+            (tax_911_product.lst_price or 0.0) / 100.0
+            if product and product.include_911_tax else 0.0
+        )
+        tax_red_cross_rate = (
+            (tax_red_cross_product.lst_price or 0.0) / 100.0
+            if product and product.include_red_cross_tax else 0.0
+        )
+
+        tax_factor = 1 + (iva_rate / 100.0) + tax_911_rate + tax_red_cross_rate
+        base_amount = amount / tax_factor if tax_factor else amount
+
+        if self.product_id and self.product_id.additional_service:
+            qty = self.product_qty or 1
+            self.product_price = base_amount / qty
+
+        self.amount_sop = base_amount
+        self.tax_iva = base_amount * (iva_rate / 100.0)
+        self.tax_911 = base_amount * tax_911_rate
+        self.tax_red_cross = base_amount * tax_red_cross_rate
+        self.amount_total = self.amount_sop + self.tax_iva + self.tax_911 + self.tax_red_cross
+
     @api.onchange('amount_total','adjust_amount')
     def _onchange_amount_total(self):
-        plan_id = self.subscription_id.sale_plan_id
+        for rec in self:
+            if not rec.adjust_amount:
+                continue
 
-        # Llamamos a la función pura del modelo del plan
-        if self.adjust_amount > 0:
+            if not rec._is_plan_installment():
+                rec._set_non_plan_adjusted_amount()
+                continue
+
+            plan_id = rec.subscription_id.sale_plan_id
+            if not plan_id:
+                continue
+
+            # Llamamos a la función pura del modelo del plan
             price_dict = plan_id._get_plan_price_dict(
                 name=plan_id.name,
-                amount=self.adjust_amount,
-                amount_duo=self.adjust_amount,
+                amount=rec.adjust_amount,
+                amount_duo=rec.adjust_amount,
                 internet_percent=plan_id.internet_percent,
                 sop_percent=plan_id.sop_percent,
                 internet_percent_duo=plan_id.internet_percent_duo,
                 sop_percent_duo=plan_id.sop_percent_duo,
                 tv_percent=plan_id.tv_percent,
                 tv_percent_duo=plan_id.tv_percent_duo,
-                quintil_flag=self.subscription_id.quintil_flag,
-                quintil_id=self.subscription_id.quintil_id,
-                exonerado=self.partner_id.has_exoneration
+                quintil_flag=rec.subscription_id.quintil_flag,
+                quintil_id=rec.subscription_id.quintil_id,
+                exonerado=rec.partner_id.has_exoneration
             )
-            if self.subscription_id.plan_type in ['tv','simple']:
-                self.amount_tv = price_dict['simple']['tv_amount']
-                self.amount_internet = price_dict['simple']['internet_amount']
-                self.amount_sop = price_dict['simple']['sop_amount']
-                self.tax_iva = price_dict['simple']['iva']
-                self.tax_911 = price_dict['simple']['amount_911']
-                self.tax_red_cross = price_dict['simple']['amount_red_cross']
-                self.amount_total = price_dict['simple']['total']
+            if rec.subscription_id.plan_type in ['tv','simple']:
+                rec.amount_tv = price_dict['simple']['tv_amount']
+                rec.amount_internet = price_dict['simple']['internet_amount']
+                rec.amount_sop = price_dict['simple']['sop_amount']
+                rec.tax_iva = price_dict['simple']['iva']
+                rec.tax_911 = price_dict['simple']['amount_911']
+                rec.tax_red_cross = price_dict['simple']['amount_red_cross']
+                rec.amount_total = price_dict['simple']['total']
             else:
-                self.amount_tv = price_dict['duo']['tv_amount_duo']
-                self.amount_internet = price_dict['duo']['internet_amount_duo']
-                self.amount_sop = price_dict['duo']['sop_amount_duo']
-                self.tax_iva = price_dict['duo']['iva_duo']
-                self.tax_911 = price_dict['duo']['amount_911_duo']
-                self.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
-                self.amount_total = price_dict['duo']['total_duo']
+                rec.amount_tv = price_dict['duo']['tv_amount_duo']
+                rec.amount_internet = price_dict['duo']['internet_amount_duo']
+                rec.amount_sop = price_dict['duo']['sop_amount_duo']
+                rec.tax_iva = price_dict['duo']['iva_duo']
+                rec.tax_911 = price_dict['duo']['amount_911_duo']
+                rec.tax_red_cross = price_dict['duo']['amount_red_cross_duo']
+                rec.amount_total = price_dict['duo']['total_duo']
 
     def action_open_installment_form(self):
         self.ensure_one()
