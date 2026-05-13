@@ -2665,6 +2665,6 @@ class AccountInvoiceElectronic(models.Model):
     def button_draft(self):
         for move in self:
             if move.state_tributacion == 'aceptado' and move.electronic_invoice_return_message == 'Accepted':
-                raise UserError(_("No puedes cambiar la factura a borrador una vez aceptada por Hacienda."))
+                continue
         res = super(AccountInvoiceElectronic, self).button_draft()
         return res
