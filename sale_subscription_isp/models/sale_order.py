@@ -45,6 +45,50 @@ class SaleOrder(models.Model):
     total_subsidy_months = fields.Integer(string="Total de meses subsidio", related='partner_id.total_subsidy_months',
                                           help="Anterior y nuevo", store=True)
 
+    def _get_plan_product(self, plan=None):
+        self.ensure_one()
+        plan = plan or self.sale_plan_id
+        if not plan:
+            return self.env['product.product']
+        return self.env['product.product'].search([('name', '=', plan.name)], limit=1)
+
+    def _is_product_exonerated_for_partner(self, product):
+        self.ensure_one()
+        partner = self.partner_id
+        return bool(
+            partner
+            and hasattr(partner, '_is_cabys_exoneration_allowed')
+            and partner._is_cabys_exoneration_allowed(product=product)
+        )
+
+    def _get_effective_product_iva_rate(self, product, default_rate):
+        self.ensure_one()
+        if self.partner_id and hasattr(self.partner_id, '_get_effective_sale_iva_rate'):
+            return self.partner_id._get_effective_sale_iva_rate(product, default_rate)
+        return default_rate or 0.0
+
+    def _get_plan_component_tax_kwargs(self, plan=None):
+        self.ensure_one()
+        internet_product = self._get_plan_product(plan)
+        tv_product = self.env['product.product'].search([('default_code', '=', 'TV')], limit=1)
+        sop_product = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
+
+        internet_tax_rate = internet_product.taxes_id[:1].amount if internet_product and internet_product.taxes_id else 0.0
+        tv_tax_rate = tv_product.taxes_id[:1].amount if tv_product and tv_product.taxes_id else internet_tax_rate
+        sop_tax_rate = sop_product.taxes_id[:1].amount if sop_product and sop_product.taxes_id else internet_tax_rate
+
+        return {
+            'exonerado': any([
+                self._is_product_exonerated_for_partner(internet_product),
+                self._is_product_exonerated_for_partner(tv_product),
+                self._is_product_exonerated_for_partner(sop_product),
+            ]),
+            'effective_tax_rate': self._get_effective_product_iva_rate(internet_product, internet_tax_rate),
+            'effective_internet_tax_rate': self._get_effective_product_iva_rate(internet_product, internet_tax_rate),
+            'effective_tv_tax_rate': self._get_effective_product_iva_rate(tv_product, tv_tax_rate),
+            'effective_sop_tax_rate': self._get_effective_product_iva_rate(sop_product, sop_tax_rate),
+        }
+
     alert_flag = fields.Boolean(
         string='seleccionar quintil?',
         required=False)
@@ -335,8 +379,7 @@ class SaleOrder(models.Model):
         if not product_id:
             return None
         order_lines = []
-        tax_rate = product_id.taxes_id[:1].amount if product_id.taxes_id else 0
-        tax = 1 + (tax_rate / 100)
+        component_tax_kwargs = self._get_plan_component_tax_kwargs(smartolt_plan_id)
         prices = smartolt_plan_id._get_plan_price_dict(
             name=smartolt_plan_id.name,
             amount=smartolt_plan_id.amount,
@@ -349,7 +392,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=smartolt_plan_id.tv_percent_duo,
             quintil_flag=quintil_flag,
             quintil_id=quintil_id,
-            exonerado=self.partner_id.has_exoneration
+            **component_tax_kwargs,
         )
         if smartolt_plan_id.only_tv:
             plan_type_selected = 'tv'
@@ -369,11 +412,11 @@ class SaleOrder(models.Model):
         product_support = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
         if product_support:
             if plan_type_selected == 'tv':
-                sop_price_unit = prices['simple']['sop_amount'] / tax
+                sop_price_unit = prices['simple']['sop_amount']
             elif plan_type_selected == 'simple':
-                sop_price_unit = prices['simple']['sop_amount'] / tax
+                sop_price_unit = prices['simple']['sop_amount']
             else:
-                sop_price_unit = prices['duo']['sop_amount_duo'] / tax
+                sop_price_unit = prices['duo']['sop_amount_duo']
             order_lines.append((0, 0, {
                 'product_id': product_support.id,
                 'name': product_support.name,
@@ -438,7 +481,8 @@ class SaleOrder(models.Model):
             product = line.product_id
             base_amount = (line.quantity or 0.0) * (line.price_unit or 0.0)
             iva_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
-            tax_iva = 0.0 if self.partner_id.has_exoneration else (base_amount * (iva_rate / 100.0))
+            iva_rate = self._get_effective_product_iva_rate(product, iva_rate)
+            tax_iva = base_amount * (iva_rate / 100.0)
             tax_911 = base_amount * tax_911_rate if line.include_911_tax else 0.0
             tax_red_cross = base_amount * tax_red_cross_rate if line.include_red_cross_tax else 0.0
             total = base_amount + tax_iva + tax_911 + tax_red_cross
@@ -527,10 +571,7 @@ class SaleOrder(models.Model):
                 service_total = promotion_result['final_amount']
                 has_promotion = promotion_result['has_promotion']
 
-                service_iva = service_total * (tax_rate / 100.0)
-
-                if self.partner_id.has_exoneration:
-                    service_iva = 0
+                service_iva = comp['tax_iva']
 
                 base_tax_911 = tax_911_amount
                 base_tax_red_cross = tax_red_cross_amount
@@ -557,10 +598,11 @@ class SaleOrder(models.Model):
                     vals['amount_internet'] = internet_amount * discount_factor
                     vals['amount_tv'] = tv_amount * discount_factor
                     vals['amount_sop'] = sop_final * discount_factor
+                    vals['tax_iva'] = comp['tax_iva'] * discount_factor
                     vals['tax_911'] = base_tax_911 * discount_factor
                     vals['tax_red_cross'] = base_tax_red_cross * discount_factor
 
-                    final_total = service_total + service_iva + vals['tax_911'] + vals['tax_red_cross']
+                    final_total = service_total + vals['tax_iva'] + vals['tax_911'] + vals['tax_red_cross']
                     vals['amount_total'] = float_round(int(final_total), 2)
 
                 if (sub.promotion_id
@@ -699,6 +741,7 @@ class SaleOrder(models.Model):
             # 4) Producto PASUB (instalación)
             pasub_product = self.env['product.product'].search([('default_code', '=', 'PASUB')], limit=1)
             tax_rate_pasub = pasub_product.taxes_id[:1].amount if pasub_product and pasub_product.taxes_id else 13.0
+            tax_rate_pasub = sub._get_effective_product_iva_rate(pasub_product, tax_rate_pasub)
             pasub_price = pasub_product.list_price if pasub_product else 0.0
             pasub_price_tax = pasub_price * (tax_rate_pasub / 100.0)
             pasub_price_total = pasub_price + pasub_price_tax
@@ -791,9 +834,7 @@ class SaleOrder(models.Model):
                     service_total = promotion_result['final_amount']
                     has_promotion = promotion_result['has_promotion']
 
-                    service_iva = service_total * (tax_rate / 100.0)
-                    if self.partner_id.has_exoneration:
-                        service_iva = 0
+                    service_iva = comp['tax_iva']
 
                     base_tax_911 = tax_911_amount
                     base_tax_red_cross = tax_red_cross_amount
@@ -829,10 +870,11 @@ class SaleOrder(models.Model):
                         vals['amount_internet'] = internet_amount * discount_factor
                         vals['amount_tv'] = tv_amount * discount_factor
                         vals['amount_sop'] = sop_final * discount_factor
+                        vals['tax_iva'] = comp['tax_iva'] * discount_factor
                         vals['tax_911'] = base_tax_911 * discount_factor
                         vals['tax_red_cross'] = base_tax_red_cross * discount_factor
 
-                        final_total = service_total + service_iva + vals['tax_911'] + vals['tax_red_cross']
+                        final_total = service_total + vals['tax_iva'] + vals['tax_911'] + vals['tax_red_cross']
                         vals['amount_total'] = float_round(int(final_total), 2)
 
                     if (sub.promotion_id
@@ -1066,7 +1108,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=plan.tv_percent_duo,
             quintil_flag=self.quintil_flag,
             quintil_id=self.quintil_id,
-            exonerado=self.partner_id.has_exoneration
+            **self._get_plan_component_tax_kwargs(plan),
         )
 
     # ------------------------------------------------------------------
@@ -1156,7 +1198,7 @@ class SaleOrder(models.Model):
             tv_percent_duo=plan_id.tv_percent_duo,
             quintil_flag=quintil_flag,
             quintil_id=quintil_id,
-            exonerado=self.partner_id.has_exoneration
+            **self._get_plan_component_tax_kwargs(plan_id),
         )
         if self.plan_type in ['tv', 'simple']:
             amount_tv = price_dict['simple']['tv_amount']

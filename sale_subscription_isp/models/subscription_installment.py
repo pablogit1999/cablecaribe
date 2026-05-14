@@ -139,6 +139,33 @@ class SubscriptionInstallment(models.Model):
     last_quintil_id = fields.Many2one('cable.caribe.quintil')
     last_plan_id = fields.Many2one('smartolt.plan')
 
+    def _is_product_exonerated_for_partner(self, partner, product):
+        return bool(
+            partner
+            and hasattr(partner, '_is_cabys_exoneration_allowed')
+            and partner._is_cabys_exoneration_allowed(product=product)
+        )
+
+    def _get_effective_product_iva_rate(self, partner, product, default_rate):
+        if partner and hasattr(partner, '_get_effective_sale_iva_rate'):
+            return partner._get_effective_sale_iva_rate(product, default_rate)
+        return default_rate or 0.0
+
+    def _get_invoice_tax_ids_for_product(self, partner, product):
+        if not product:
+            return []
+
+        if self._is_product_exonerated_for_partner(partner, product):
+            sale_iva_exonerated = self.env['account.tax'].search(
+                [('iva_tax_code', '=', '08'), ('name', '=', 'IVA EXONERADO'), ('type_tax_use', '=', 'sale')],
+                limit=1
+            )
+            if not sale_iva_exonerated:
+                raise UserError("No se encontro el impuesto de IVA EXONERADO")
+            return sale_iva_exonerated.ids
+
+        return product.taxes_id.ids
+
     @api.onchange('product_id' ,'product_qty')
     def _onchange_product_id(self):
         for rec in self:
@@ -174,9 +201,10 @@ class SubscriptionInstallment(models.Model):
 
             base_amount = (product.list_price or 0.0) * (rec.product_qty or 0.0)
             iva_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
+            iva_rate = rec._get_effective_product_iva_rate(rec.partner_id, product, iva_rate)
             rec.product_price = product.list_price
             rec.amount_sop = base_amount
-            rec.tax_iva = 0.0 if rec.partner_id.has_exoneration else (base_amount * (iva_rate / 100.0))
+            rec.tax_iva = base_amount * (iva_rate / 100.0)
 
             tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
             tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
@@ -615,6 +643,9 @@ class SubscriptionInstallment(models.Model):
             raise UserError("No se encontró el producto MORA. Debe configurarlo primero.")
 
         tax_rate_mora = mora_product.taxes_id[:1].amount if mora_product.taxes_id else 13.0
+        tax_rate_mora = self._get_effective_product_iva_rate(
+            original_installment.partner_id, mora_product, tax_rate_mora
+        )
         mora_amount = mora_product.list_price if mora_product else 0.0
         pasub_price_tax = mora_amount * (tax_rate_mora / 100.0)
         pasub_price_total = mora_amount + pasub_price_tax
@@ -722,10 +753,6 @@ class SubscriptionInstallment(models.Model):
         tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
         tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
 
-        sale_iva = self.env['account.tax'].search(
-            [('tax_code', '=', '01'), ('name', '=', 'IVA'), ('type_tax_use', '=', 'sale')])
-        sale_iva_0 = self.env['account.tax'].search(
-            [('tax_code', '=', '01'), ('name', '=', 'IVA 0%'), ('type_tax_use', '=', 'sale')])
         code_discount = self.env['discount.code'].search([('code', '=', '07')])
 
         for installment in installments:
@@ -738,7 +765,7 @@ class SubscriptionInstallment(models.Model):
                     'quantity': 1,
                     'price_unit': installment.amount_sop,
                     'account_id': mora_product.property_account_income_id.id or mora_product.categ_id.property_account_income_categ_id.id or income_account.id,
-                    'tax_ids': [(6, 0, mora_product.taxes_id.ids)] if mora_product else [],
+                    'tax_ids': [(6, 0, self._get_invoice_tax_ids_for_product(partner, mora_product))],
                 }))
             elif installment.is_installation_fee:
                 # Cuota de instalación - usar producto PASUB
@@ -748,7 +775,7 @@ class SubscriptionInstallment(models.Model):
                     'quantity': 1,
                     'price_unit': installment.amount_sop,
                     'account_id': pasub_product.property_account_income_id.id or pasub_product.categ_id.property_account_income_categ_id.id or income_account.id,
-                    'tax_ids': [(6, 0, pasub_product.taxes_id.ids)] if pasub_product else [],
+                    'tax_ids': [(6, 0, self._get_invoice_tax_ids_for_product(partner, pasub_product))],
                 }))
             elif installment.product_id.additional_service:
                 unit_price = installment.product_price or installment.product_id.list_price
@@ -761,16 +788,11 @@ class SubscriptionInstallment(models.Model):
                     'quantity': installment.product_qty,
                     'price_unit': unit_price,
                     'account_id': installment.product_id.property_account_income_id.id or installment.product_id.categ_id.property_account_income_categ_id.id or income_account.id,
-                    'tax_ids': [(6, 0, additional_product.taxes_id.ids)] if additional_product else [],
+                    'tax_ids': [(6, 0, self._get_invoice_tax_ids_for_product(partner, additional_product))],
                 }))
                 total_911 += installment.tax_911
                 total_red_cross += installment.tax_red_cross
             else:
-                if installment.subscription_id.partner_id.has_exoneration:
-                    sale_iva = self.env['account.tax'].search(
-                        [('iva_tax_code', '=', '08'), ('name', '=', 'IVA EXONERADO'), ('type_tax_use', '=', 'sale')])
-                    if not sale_iva:
-                        raise UserError("No se encontró  el impuesto de IVA EXONERADO")
                 # Cuotas de servicio normal - descomponer en componentes
                 if installment.amount_internet > 0:
                     invoice_vals['invoice_line_ids'].append((0, 0, {
@@ -779,7 +801,7 @@ class SubscriptionInstallment(models.Model):
                         'quantity': 1,
                         'price_unit': installment.amount_internet,
                         'account_id': internet_product.property_account_income_id.id or internet_product.categ_id.property_account_income_categ_id.id or income_account.id,
-                        'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
+                        'tax_ids': [(6, 0, self._get_invoice_tax_ids_for_product(partner, internet_product))],
                         # 'discount': installment.promotion_discount_percent,
                         # 'discount_code_id': code_discount.id,
                     }))
@@ -793,7 +815,7 @@ class SubscriptionInstallment(models.Model):
                         'quantity': 1,
                         'price_unit': installment.amount_tv,
                         'account_id': tv_product.property_account_income_id.id or tv_product.categ_id.property_account_income_categ_id.id or income_account.id,
-                        'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
+                        'tax_ids': [(6, 0, self._get_invoice_tax_ids_for_product(partner, tv_product))],
                         # 'discount': installment.promotion_discount_percent,
                         # 'discount_code_id': code_discount.id,
                     }))
@@ -805,7 +827,7 @@ class SubscriptionInstallment(models.Model):
                         'quantity': 1,
                         'price_unit': installment.amount_sop,
                         'account_id': sop_product.property_account_income_id.id or sop_product.categ_id.property_account_income_categ_id.id or income_account.id,
-                        'tax_ids': [(6, 0, sale_iva.ids)] if sale_iva else [],
+                        'tax_ids': [(6, 0, self._get_invoice_tax_ids_for_product(partner, sop_product))],
                         # 'discount': installment.promotion_discount_percent,
                         # 'discount_code_id': code_discount.id,
                     }))
@@ -817,7 +839,6 @@ class SubscriptionInstallment(models.Model):
                 'quantity': 1,
                 'price_unit': total_911,
                 'account_id': tax_911_product.property_account_income_id.id or tax_account.id,
-                # 'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
             }))
 
         if total_red_cross > 0:
@@ -827,7 +848,6 @@ class SubscriptionInstallment(models.Model):
                 'quantity': 1,
                 'price_unit': total_red_cross,
                 'account_id': tax_red_cross_product.property_account_income_id.id or tax_account.id,
-                # 'tax_ids': [(6, 0, sale_iva_0.ids)] if sale_iva_0 else [],
             }))
 
         invoice = self.env['account.move'].create(invoice_vals)
@@ -1024,8 +1044,7 @@ class SubscriptionInstallment(models.Model):
             product = self.env['product.product'].search([('default_code', '=', 'MORA')], limit=1)
 
         iva_rate = product.taxes_id[:1].amount if product and product.taxes_id else 0.0
-        if self.partner_id.has_exoneration:
-            iva_rate = 0.0
+        iva_rate = self._get_effective_product_iva_rate(self.partner_id, product, iva_rate)
 
         tax_911_product = self.env['product.product'].search([('default_code', '=', '99')], limit=1)
         tax_red_cross_product = self.env['product.product'].search([('default_code', '=', '02')], limit=1)
@@ -1078,7 +1097,7 @@ class SubscriptionInstallment(models.Model):
                 tv_percent_duo=plan_id.tv_percent_duo,
                 quintil_flag=rec.subscription_id.quintil_flag,
                 quintil_id=rec.subscription_id.quintil_id,
-                exonerado=rec.partner_id.has_exoneration
+                **rec.subscription_id._get_plan_component_tax_kwargs(plan_id),
             )
             if rec.subscription_id.plan_type in ['tv','simple']:
                 rec.amount_tv = price_dict['simple']['tv_amount']

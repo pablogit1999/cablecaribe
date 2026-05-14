@@ -96,6 +96,41 @@ class PartnerElectronic(models.Model):
         string='Allowed CABYS Codes'
     )
 
+    def _get_product_cabys_code(self, product):
+        if not product:
+            return False
+        return (
+            getattr(product, 'cabys_code', False)
+            or getattr(getattr(product, 'product_tmpl_id', False), 'cabys_code', False)
+            or getattr(getattr(product, 'categ_id', False), 'cabys_code', False)
+        )
+
+    def _is_cabys_exoneration_allowed(self, product=None, cabys_code=False):
+        self.ensure_one()
+        if not self.has_exoneration:
+            return False
+
+        cabys_code = cabys_code or self._get_product_cabys_code(product)
+        if not cabys_code:
+            return False
+
+        allowed_codes = {
+            (line.name or '').strip()
+            for line in self.allowed_cabys_ids
+            if line.name
+        }
+        return cabys_code.strip() in allowed_codes
+
+    def _get_effective_sale_iva_rate(self, product, default_rate):
+        self.ensure_one()
+        default_rate = default_rate or 0.0
+        if not self._is_cabys_exoneration_allowed(product=product):
+            return default_rate
+
+        exoneration_rate = self.percentage_exoneration or default_rate
+        exoneration_rate = min(exoneration_rate, default_rate)
+        return max(default_rate - exoneration_rate, 0.0)
+
     # -------------------------------------------------------------------------
     # ONCHANGE METHODS
     # -------------------------------------------------------------------------

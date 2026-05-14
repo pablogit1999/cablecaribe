@@ -194,7 +194,9 @@ class CableCaribePlan(models.Model):
     @api.model
     def _get_plan_price_dict(self, *, name, amount, amount_duo, internet_percent,
                              sop_percent, internet_percent_duo, sop_percent_duo, tv_percent, tv_percent_duo,
-                             quintil_flag=False, quintil_id=False, exonerado=False):
+                             quintil_flag=False, quintil_id=False, exonerado=False, effective_tax_rate=None,
+                             effective_internet_tax_rate=None, effective_tv_tax_rate=None,
+                             effective_sop_tax_rate=None):
         """Devuelve un diccionario con todos los valores calculados del plan,
         sin escribir nada en la BD.
         """
@@ -211,57 +213,70 @@ class CableCaribePlan(models.Model):
 
         # IVA principal
         tax_rate = product.taxes_id[:1].amount if product.taxes_id else 0.0
+        applied_tax_rate = tax_rate
+        if exonerado:
+            applied_tax_rate = effective_tax_rate if effective_tax_rate is not None else 0.0
 
+        internet_tax_rate = effective_internet_tax_rate if effective_internet_tax_rate is not None else applied_tax_rate
+        tv_tax_rate = effective_tv_tax_rate if effective_tv_tax_rate is not None else applied_tax_rate
+        sop_tax_rate = effective_sop_tax_rate if effective_sop_tax_rate is not None else applied_tax_rate
 
-        tax_factor = 1 + (tax_rate / 100.0)
+        internet_tax_factor = 1 + (internet_tax_rate / 100.0)
+        tv_tax_factor = 1 + (tv_tax_rate / 100.0)
+        sop_tax_factor = 1 + (sop_tax_rate / 100.0)
 
         # === PLAN SIMPLE ===
         sop_amount = amount * (sop_percent / 100.0)
         base_amount = amount - quintil - sop_amount
-        internet_amount = base_amount * (internet_percent / 100.0) / tax_factor
-        tv_amount = base_amount * (tv_percent / 100.0) / tax_factor
+        internet_amount = base_amount * (internet_percent / 100.0) / internet_tax_factor
+        tv_amount = base_amount * (tv_percent / 100.0) / tv_tax_factor
+        sop_amount_base = sop_amount / sop_tax_factor
         plan_amount = tv_amount + internet_amount
-        subtotal = plan_amount + (sop_amount / tax_factor)
+        subtotal = plan_amount + sop_amount_base
 
         amount_911 = internet_amount * (tax_911.list_price if tax_911 else 0.0) / 100.0
         amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100.0
 
-        iva = subtotal * tax_rate / 100.0
+        iva = (
+            internet_amount * internet_tax_rate / 100.0
+            + tv_amount * tv_tax_rate / 100.0
+            + sop_amount_base * sop_tax_rate / 100.0
+        )
         price_unit = subtotal + iva + amount_911 + amount_red_cross
         total = round(price_unit, 0)
 
         # === PLAN DÚO ===
         sop_amount_duo = amount_duo * (sop_percent_duo / 100.0)
         base_amount_duo = amount_duo - quintil - sop_amount_duo
-        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / tax_factor
-        tv_amount_duo = base_amount_duo * (tv_percent_duo / 100.0) / tax_factor
+        internet_amount_duo = base_amount_duo * (internet_percent_duo / 100.0) / internet_tax_factor
+        tv_amount_duo = base_amount_duo * (tv_percent_duo / 100.0) / tv_tax_factor
+        sop_amount_duo_base = sop_amount_duo / sop_tax_factor
         plan_amount_duo = tv_amount_duo + internet_amount_duo
-        subtotal_duo = plan_amount_duo + (sop_amount_duo / tax_factor)
+        subtotal_duo = plan_amount_duo + sop_amount_duo_base
 
         amount_911_duo = internet_amount_duo * (tax_911.list_price if tax_911 else 0.0) / 100.0
         amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100.0
 
-        iva_duo = subtotal_duo * tax_rate / 100.0
+        iva_duo = (
+            internet_amount_duo * internet_tax_rate / 100.0
+            + tv_amount_duo * tv_tax_rate / 100.0
+            + sop_amount_duo_base * sop_tax_rate / 100.0
+        )
         price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
         total_duo = round(price_unit_duo, 0)
 
-        if exonerado:
-            iva = 0.0
-            iva_duo = 0.0
-            price_unit = subtotal + iva + amount_911 + amount_red_cross
-            total = round(price_unit, 0)
-            price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
-            total_duo = round(price_unit_duo, 0)
-
-
         return {
             'tax_rate': tax_rate,
+            'applied_tax_rate': applied_tax_rate,
+            'internet_tax_rate': internet_tax_rate,
+            'tv_tax_rate': tv_tax_rate,
+            'sop_tax_rate': sop_tax_rate,
             'simple': {
                 'base_amount': base_amount,
                 'internet_amount': internet_amount,
                 'tv_amount': tv_amount,
                 'plan_amount': plan_amount,
-                'sop_amount': sop_amount/ tax_factor,
+                'sop_amount': sop_amount_base,
                 'sop_with_taxes': sop_amount,
                 'subtotal': subtotal,
                 'amount_911': amount_911,
@@ -274,7 +289,7 @@ class CableCaribePlan(models.Model):
                 'internet_amount_duo': internet_amount_duo,
                 'tv_amount_duo': tv_amount_duo,
                 'plan_amount_duo': plan_amount_duo,
-                'sop_amount_duo': sop_amount_duo/ tax_factor,
+                'sop_amount_duo': sop_amount_duo_base,
                 'sop_with_taxes_duo': sop_amount_duo,
                 'subtotal_duo': subtotal_duo,
                 'amount_911_duo': amount_911_duo,
