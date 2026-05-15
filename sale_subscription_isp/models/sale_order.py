@@ -46,8 +46,9 @@ class SaleOrder(models.Model):
                                           help="Anterior y nuevo", store=True)
 
     def _get_plan_product(self, plan=None):
-        self.ensure_one()
-        plan = plan or self.sale_plan_id
+        if self:
+            self.ensure_one()
+            plan = plan or self.sale_plan_id
         if not plan:
             return self.env['product.product']
         return self.env['product.product'].search([('name', '=', plan.name)], limit=1)
@@ -67,8 +68,10 @@ class SaleOrder(models.Model):
             return self.partner_id._get_effective_sale_iva_rate(product, default_rate)
         return default_rate or 0.0
 
-    def _get_plan_component_tax_kwargs(self, plan=None):
-        self.ensure_one()
+    def _get_plan_component_tax_kwargs(self, plan=None, partner=None):
+        if self:
+            self.ensure_one()
+            partner = partner or self.partner_id
         internet_product = self._get_plan_product(plan)
         tv_product = self.env['product.product'].search([('default_code', '=', 'TV')], limit=1)
         sop_product = self.env['product.product'].search([('default_code', '=', 'SOPORTE')], limit=1)
@@ -77,16 +80,28 @@ class SaleOrder(models.Model):
         tv_tax_rate = tv_product.taxes_id[:1].amount if tv_product and tv_product.taxes_id else internet_tax_rate
         sop_tax_rate = sop_product.taxes_id[:1].amount if sop_product and sop_product.taxes_id else internet_tax_rate
 
+        def is_exonerated(product):
+            return bool(
+                partner
+                and hasattr(partner, '_is_cabys_exoneration_allowed')
+                and partner._is_cabys_exoneration_allowed(product=product)
+            )
+
+        def get_effective_rate(product, default_rate):
+            if partner and hasattr(partner, '_get_effective_sale_iva_rate'):
+                return partner._get_effective_sale_iva_rate(product, default_rate)
+            return default_rate or 0.0
+
         return {
             'exonerado': any([
-                self._is_product_exonerated_for_partner(internet_product),
-                self._is_product_exonerated_for_partner(tv_product),
-                self._is_product_exonerated_for_partner(sop_product),
+                is_exonerated(internet_product),
+                is_exonerated(tv_product),
+                is_exonerated(sop_product),
             ]),
-            'effective_tax_rate': self._get_effective_product_iva_rate(internet_product, internet_tax_rate),
-            'effective_internet_tax_rate': self._get_effective_product_iva_rate(internet_product, internet_tax_rate),
-            'effective_tv_tax_rate': self._get_effective_product_iva_rate(tv_product, tv_tax_rate),
-            'effective_sop_tax_rate': self._get_effective_product_iva_rate(sop_product, sop_tax_rate),
+            'effective_tax_rate': get_effective_rate(internet_product, internet_tax_rate),
+            'effective_internet_tax_rate': get_effective_rate(internet_product, internet_tax_rate),
+            'effective_tv_tax_rate': get_effective_rate(tv_product, tv_tax_rate),
+            'effective_sop_tax_rate': get_effective_rate(sop_product, sop_tax_rate),
         }
 
     alert_flag = fields.Boolean(
@@ -373,13 +388,13 @@ class SaleOrder(models.Model):
         self.alert_flag = False
         # self.action_confirm()
 
-    def _create_order_line(self, smartolt_plan_id, plan_type='simple', quintil_flag=False, quintil_id=None):
+    def _create_order_line(self, smartolt_plan_id, plan_type='simple', quintil_flag=False, quintil_id=None, partner=None):
         plan_type_selected = plan_type
         product_id = self.env['product.product'].search([('name', '=', smartolt_plan_id.name)], limit=1)
         if not product_id:
             return None
         order_lines = []
-        component_tax_kwargs = self._get_plan_component_tax_kwargs(smartolt_plan_id)
+        component_tax_kwargs = self._get_plan_component_tax_kwargs(smartolt_plan_id, partner=partner)
         prices = smartolt_plan_id._get_plan_price_dict(
             name=smartolt_plan_id.name,
             amount=smartolt_plan_id.amount,

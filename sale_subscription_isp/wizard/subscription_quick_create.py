@@ -549,7 +549,7 @@ class SubscriptionQuickCreate(models.TransientModel):
         })
 
         order_lines_vals = self.env['sale.order']._create_order_line(self.smartolt_plan_id, effective_plan_type,
-                                                                     self.quintil_flag)
+                                                                     self.quintil_flag, partner=partner)
         if order_lines_vals:
             subscription_vals.update({
                 'order_line': order_lines_vals,
