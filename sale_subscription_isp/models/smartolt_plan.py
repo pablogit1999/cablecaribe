@@ -195,6 +195,7 @@ class CableCaribePlan(models.Model):
     def _get_plan_price_dict(self, *, name, amount, amount_duo, internet_percent,
                              sop_percent, internet_percent_duo, sop_percent_duo, tv_percent, tv_percent_duo,
                              quintil_flag=False, quintil_id=False, exonerado=False, effective_tax_rate=None,
+                             internet_tax_rate=None, tv_tax_rate=None, sop_tax_rate=None,
                              effective_internet_tax_rate=None, effective_tv_tax_rate=None,
                              effective_sop_tax_rate=None):
         """Devuelve un diccionario con todos los valores calculados del plan,
@@ -217,13 +218,19 @@ class CableCaribePlan(models.Model):
         if exonerado:
             applied_tax_rate = effective_tax_rate if effective_tax_rate is not None else 0.0
 
-        internet_tax_rate = effective_internet_tax_rate if effective_internet_tax_rate is not None else applied_tax_rate
-        tv_tax_rate = effective_tv_tax_rate if effective_tv_tax_rate is not None else applied_tax_rate
-        sop_tax_rate = effective_sop_tax_rate if effective_sop_tax_rate is not None else applied_tax_rate
+        internet_base_tax_rate = internet_tax_rate if internet_tax_rate is not None else tax_rate
+        tv_base_tax_rate = tv_tax_rate if tv_tax_rate is not None else tax_rate
+        sop_base_tax_rate = sop_tax_rate if sop_tax_rate is not None else tax_rate
 
-        internet_tax_factor = 1 + (internet_tax_rate / 100.0)
-        tv_tax_factor = 1 + (tv_tax_rate / 100.0)
-        sop_tax_factor = 1 + (sop_tax_rate / 100.0)
+        internet_effective_tax_rate = (
+            effective_internet_tax_rate if effective_internet_tax_rate is not None else applied_tax_rate
+        )
+        tv_effective_tax_rate = effective_tv_tax_rate if effective_tv_tax_rate is not None else applied_tax_rate
+        sop_effective_tax_rate = effective_sop_tax_rate if effective_sop_tax_rate is not None else applied_tax_rate
+
+        internet_tax_factor = 1 + (internet_base_tax_rate / 100.0)
+        tv_tax_factor = 1 + (tv_base_tax_rate / 100.0)
+        sop_tax_factor = 1 + (sop_base_tax_rate / 100.0)
 
         # === PLAN SIMPLE ===
         sop_amount = amount * (sop_percent / 100.0)
@@ -238,9 +245,9 @@ class CableCaribePlan(models.Model):
         amount_red_cross = internet_amount * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100.0
 
         iva = (
-            internet_amount * internet_tax_rate / 100.0
-            + tv_amount * tv_tax_rate / 100.0
-            + sop_amount_base * sop_tax_rate / 100.0
+            internet_amount * internet_effective_tax_rate / 100.0
+            + tv_amount * tv_effective_tax_rate / 100.0
+            + sop_amount_base * sop_effective_tax_rate / 100.0
         )
         price_unit = subtotal + iva + amount_911 + amount_red_cross
         total = round(price_unit, 0)
@@ -258,9 +265,9 @@ class CableCaribePlan(models.Model):
         amount_red_cross_duo = internet_amount_duo * (tax_red_cross.list_price if tax_red_cross else 0.0) / 100.0
 
         iva_duo = (
-            internet_amount_duo * internet_tax_rate / 100.0
-            + tv_amount_duo * tv_tax_rate / 100.0
-            + sop_amount_duo_base * sop_tax_rate / 100.0
+            internet_amount_duo * internet_effective_tax_rate / 100.0
+            + tv_amount_duo * tv_effective_tax_rate / 100.0
+            + sop_amount_duo_base * sop_effective_tax_rate / 100.0
         )
         price_unit_duo = subtotal_duo + iva_duo + amount_911_duo + amount_red_cross_duo
         total_duo = round(price_unit_duo, 0)
@@ -268,9 +275,12 @@ class CableCaribePlan(models.Model):
         return {
             'tax_rate': tax_rate,
             'applied_tax_rate': applied_tax_rate,
-            'internet_tax_rate': internet_tax_rate,
-            'tv_tax_rate': tv_tax_rate,
-            'sop_tax_rate': sop_tax_rate,
+            'internet_tax_rate': internet_base_tax_rate,
+            'tv_tax_rate': tv_base_tax_rate,
+            'sop_tax_rate': sop_base_tax_rate,
+            'effective_internet_tax_rate': internet_effective_tax_rate,
+            'effective_tv_tax_rate': tv_effective_tax_rate,
+            'effective_sop_tax_rate': sop_effective_tax_rate,
             'simple': {
                 'base_amount': base_amount,
                 'internet_amount': internet_amount,
