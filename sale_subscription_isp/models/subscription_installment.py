@@ -276,6 +276,14 @@ class SubscriptionInstallment(models.Model):
                 # No hay más moras pendientes, reactivar servicio
                 rec.subscription_id.action_set_subscription_state_progress()
 
+    def activate_dummy(self):
+        """Marcar cuota como pagada, linkear factura y referencia"""
+        for rec in self:
+            reactive = self.subscription_id._can_reactivate_service()
+            if reactive and rec.subscription_id.subscription_state == '8_cut':
+                # No hay más moras pendientes, reactivar servicio
+                rec.subscription_id.action_set_subscription_state_progress()
+
     def mark_as_pending(self):
         """Marcar cuota como pendiente, linkear factura y referencia"""
         for rec in self:
