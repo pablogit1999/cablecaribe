@@ -18,7 +18,7 @@ class SubscriptionInstallment(models.Model):
     _name = "subscription.installment"
     _description = "Cuota de suscripción (pendiente/pagada)"
     _inherit = ['mail.thread', 'mail.activity.mixin']
-    _order = "is_overdue_fee desc, start asc"
+    _order = "start asc"
 
     name = fields.Char(string="No. Cuota", required=True)
     subscription_id = fields.Many2one(
