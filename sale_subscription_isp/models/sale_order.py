@@ -1470,7 +1470,7 @@ class SaleOrder(models.Model):
     def action_set_subscription_state_progress(self):
         """3_progress"""
         for order in self:
-            if order.subscription_state in ['8_cut', '10_to_reinstall']:
+            if order.subscription_state in ['8_cut', '10_to_reinstall', '11_removed']:
                 order.reactivate_contract_and_recompute_installments()
             order.subscription_state = '3_progress'
             company = self.company_id or self.env.company
