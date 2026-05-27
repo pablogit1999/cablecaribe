@@ -33,6 +33,7 @@
         'wizard/wizard_contracts_to_cut_views.xml',
         'wizard/wizard_aged_balance_views.xml',
         "wizard/wizard_contracts_inventory.xml",
+        'wizard/mass_cut_config_wizard_views.xml',
 
     ],
     "assets": {

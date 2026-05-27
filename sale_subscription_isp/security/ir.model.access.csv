@@ -10,4 +10,5 @@ sale_subscription_isp.access_sale_subscription_plan,access_sale_subscription_pla
 access_wizard_contracts_to_cut_user,wizard.contracts.to.cut user,model_wizard_contracts_to_cut,base.group_user,1,1,1,0
 access_wizard_aged_balance_user,wizard.aged.balance user,model_wizard_aged_balance,base.group_user,1,1,1,0
 access_wizard_contracts_inventory_user,wizard.contracts.inventory user,model_wizard_contracts_inventory,base.group_user,1,1,1,0
+access_mass_cut_config_wizard_sale_manager,mass.cut.config.wizard sale manager,model_mass_cut_config_wizard,sales_team.group_sale_manager,1,1,1,0
 sale_subscription_isp.access_subscription_recurring_service,access_subscription_recurring_service,sale_subscription_isp.model_subscription_recurring_service,base.group_user,1,1,1,1

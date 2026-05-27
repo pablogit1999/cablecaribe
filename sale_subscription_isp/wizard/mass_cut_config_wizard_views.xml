@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mass_cut_config_wizard_form" model="ir.ui.view">
+        <field name="name">mass.cut.config.wizard.form</field>
+        <field name="model">mass.cut.config.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Configurar corte masivo">
+                <sheet>
+                    <group>
+                        <field name="execution_date"/>
+                        <field name="cutting_days"/>
+                    </group>
+                    <footer>
+                        <button
+                                name="action_apply"
+                                string="Aplicar"
+                                type="object"
+                                class="btn-primary"
+                                groups="sales_team.group_sale_manager"
+                        />
+                        <button string="Cancelar" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mass_cut_config_wizard" model="ir.actions.act_window">
+        <field name="name">Configurar corte masivo</field>
+        <field name="res_model">mass.cut.config.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="groups_id" eval="[(4, ref('sales_team.group_sale_manager'))]"/>
+    </record>
+
+    <menuitem
+            id="menu_mass_cut_config_wizard"
+            name="Configurar corte masivo"
+            parent="sale_subscription_isp.menu_cable_caribe_reports"
+            action="action_mass_cut_config_wizard"
+            groups="sales_team.group_sale_manager"
+            sequence="110"
+    />
+</odoo>
