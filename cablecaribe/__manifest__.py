@@ -30,6 +30,8 @@ Personalizaciones para la integración de Cable Caribe con Odoo.
 
         "security/ir.model.access.csv",
 
+        "security/ir_rule_tecnicos.xml",
+
         "data/ir_cron.xml",
 
         "views/res_partner.xml",

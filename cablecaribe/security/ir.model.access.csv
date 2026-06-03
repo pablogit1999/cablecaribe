@@ -2,4 +2,6 @@ id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_res_partner_zone_user,access_res_partner_zone_user,model_res_partner_zone,base.group_user,1,1,1,1
 access_tecnico_fsm_task,access_tecnico_fsm_task,project.model_project_task,cablecaribe.group_cablecaribe_tecnicos,1,1,1,0
 access_tecnico_stock_picking,access_tecnico_stock_picking,stock.model_stock_picking,cablecaribe.group_cablecaribe_tecnicos,1,1,0,0
+access_tecnico_stock_move,access_tecnico_stock_move,stock.model_stock_move,cablecaribe.group_cablecaribe_tecnicos,1,1,0,0
+access_tecnico_stock_move_line,access_tecnico_stock_move_line,stock.model_stock_move_line,cablecaribe.group_cablecaribe_tecnicos,1,1,1,0
 access_tecnico_subscription,access_tecnico_subscription,sale.model_sale_order,cablecaribe.group_cablecaribe_tecnicos,1,0,0,0
